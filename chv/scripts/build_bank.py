@@ -1,0 +1,92 @@
+"""Build a fork bank (and paired source episodes) with the frozen warm start pi_0.
+
+Examples
+  # R pilot: 64 pilot states, 8 siblings, 32 continuations (two blocks of up to 16)
+  python -m chv.scripts.build_bank --pool pilot --K 8 --R 32 --out banks/pilot.jsonl ...
+  # Audit bank: 300 targets, 8 siblings, R continuations + R independent outcome-check continuations
+  python -m chv.scripts.build_bank --pool audit_target --K 8 --R 8 --outcome_R 8 --out banks/audit.jsonl ...
+
+One pi_0 episode is sampled per target question; a non-final search decision is chosen with
+--select_seed (42). Questions without one are written to the exclusion log. For dev/audit pools the
+paired source questions (from splits.json) also get one pi_0 episode each, written to --sources_out.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import random
+from pathlib import Path
+
+from chv.fork import build_forks, select_fork_turn
+from chv.search_episode import EnvFactory, Question, new_episode, run_episodes
+
+
+def load_pool(splits_path, questions_path, pool):
+    splits = json.loads(Path(splits_path).read_text())
+    qs = {}
+    for line in Path(questions_path).read_text().splitlines():
+        d = json.loads(line)
+        qs[d["qid"]] = Question(**d)
+    return splits, [qs[q] for q in splits["pools"][pool]], qs
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--splits", required=True)
+    ap.add_argument("--questions", required=True, help="questions JSONL from chv.splits --questions_out")
+    ap.add_argument("--pool", required=True, choices=["pilot", "train", "dev_target", "audit_target"])
+    ap.add_argument("--limit", type=int, default=None, help="use only the first N questions of the pool")
+    ap.add_argument("--K", type=int, required=True)
+    ap.add_argument("--R", type=int, required=True)
+    ap.add_argument("--outcome_R", type=int, default=0)
+    ap.add_argument("--model", required=True, help="path to the warm-start pi_0")
+    ap.add_argument("--search_url", default="http://127.0.0.1:8000/retrieve")
+    ap.add_argument("--seed", type=int, default=0, help="sampling seed")
+    ap.add_argument("--select_seed", type=int, default=42)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--sources_out", default=None)
+    args = ap.parse_args()
+
+    from chv.policy_vllm import VLLMPolicy
+
+    splits, pool, qs = load_pool(args.splits, args.questions, args.pool)
+    if args.limit:
+        pool = pool[:args.limit]
+    policy = VLLMPolicy(args.model)
+    envs = EnvFactory(args.search_url)
+
+    episodes = run_episodes([new_episode(q) for q in pool], policy, envs, seed=args.seed)
+    rng = random.Random(args.select_seed)
+    chosen, turns, excluded = [], [], []
+    for ep in episodes:
+        t = select_fork_turn(ep, rng)
+        if t is None:
+            excluded.append({"qid": ep.q.qid, "reason": "no non-final search decision", "n_turns": len(ep.turns)})
+        else:
+            chosen.append(ep)
+            turns.append(t)
+
+    forks = build_forks(chosen, turns, policy, envs, K=args.K, R=args.R, seed=args.seed + 10_000,
+                        outcome_R=args.outcome_R)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w") as f:
+        for fk in forks:
+            f.write(json.dumps(fk.to_dict()) + "\n")
+    with out.with_suffix(".exclusions.json").open("w") as f:
+        json.dump({"n_pool": len(pool), "n_forks": len(forks), "excluded": excluded}, f, indent=1)
+
+    split = args.pool.replace("_target", "")
+    if args.sources_out and split in splits.get("pairs", {}):
+        pairing = splits["pairs"][split]
+        src_qs = [qs[pairing[fk.qid]] for fk in forks]
+        src_eps = run_episodes([new_episode(q) for q in src_qs], policy, envs, seed=args.seed + 20_000)
+        with open(args.sources_out, "w") as f:
+            for fk, ep in zip(forks, src_eps):
+                f.write(json.dumps({"target_fork_id": fk.fork_id, "source": ep.to_dict()}) + "\n")
+    print(json.dumps({"forks": len(forks), "excluded": len(excluded)}))
+
+
+if __name__ == "__main__":
+    main()

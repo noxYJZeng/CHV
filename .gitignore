@@ -164,3 +164,7 @@ ray_results/
 *.bak
 *.orig
 *.rej
+
+# CHV local
+.venv-local/
+__pycache__/
