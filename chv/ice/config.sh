@@ -1,10 +1,15 @@
-# Shared settings for the ICE job scripts. Edit once, then `source chv/ice/config.sh`.
-# The Slurm partition/QoS/GPU strings below are placeholders: check `sinfo` and the ICE docs.
-export CHV_ROOT=${CHV_ROOT:-$HOME/CHV}                    # this repository
-export DATA=${DATA:-$HOME/scratch/chv_data}               # large files: corpus, index, banks, runs
-export PI0=${PI0:-$DATA/models/qwen3-1.7b-seed-sft}       # warm-start checkpoint (pi_0)
+# Shared settings for the ICE job scripts (values checked on ICE on 2026-10-03).
+# Submit every job from the repository root: `cd $CHV_ROOT && sbatch chv/ice/<job>.sbatch`.
+export CHV_ROOT=${CHV_ROOT:-$HOME/scratch/CHV}
+export DATA=${DATA:-$HOME/scratch/chv_data}                     # banks, runs, eval outputs, pi_0
+export SEARCHR1_DIR=${SEARCHR1_DIR:-$HOME/scratch/data/searchR1} # existing e5_Flat.index + wiki-18.jsonl
+export ENVS=${ENVS:-$HOME/scratch/conda-envs}
+export PY_CHV=${PY_CHV:-$ENVS/chv/bin/python}                   # clone of the sdar env (vllm 0.11.0, peft, ray)
+export PY_RET=${PY_RET:-$ENVS/retriever/bin/python}             # faiss 1.8.0, torch 2.6
+export PI0=${PI0:-$DATA/models/qwen3-1.7b-chv-sft}
+export BASE_MODEL=${BASE_MODEL:-Qwen/Qwen3-1.7B}
+export HF_HOME=${HF_HOME:-$HOME/scratch/.cache/huggingface}
+# The retriever job writes its URL here; other jobs read it unless SEARCH_URL is set.
+export RETRIEVER_URL_FILE=$DATA/retriever_url
+if [[ -z "${SEARCH_URL:-}" && -f "$RETRIEVER_URL_FILE" ]]; then export SEARCH_URL=$(cat "$RETRIEVER_URL_FILE"); fi
 export SEARCH_URL=${SEARCH_URL:-http://127.0.0.1:8000/retrieve}
-export CONDA_SEED=${CONDA_SEED:-seed}                     # SEED README: python 3.12, vllm 0.11.0
-export CONDA_RETRIEVER=${CONDA_RETRIEVER:-retriever}      # SEED README: python 3.10, faiss-gpu 1.8.0
-export SLURM_GPU=${SLURM_GPU:-"--gres=gpu:H100:1"}        # placeholder
-export SLURM_PARTITION=${SLURM_PARTITION:-""}             # e.g. "-p <gpu partition>"

@@ -13,6 +13,7 @@ from typing import Callable, Dict, List, Optional, Sequence
 import numpy as np
 import torch
 
+from chv.checkpoint import load_checkpoint, save_checkpoint
 from chv.fork import build_forks, select_fork_turn
 from chv.scorer import skill_prompt
 from chv.search_episode import Episode, EnvFactory, Question, new_episode, run_episodes
@@ -45,6 +46,7 @@ class Stage2Config:
     branch_K: int = 4
     seed: int = 17
     save_every: int = 25
+    ckpt_every: int = 5  # resumable checkpoint frequency (ICE jobs stop after 16 h)
 
     def __post_init__(self):
         if self.condition not in CONDITIONS:
@@ -197,10 +199,20 @@ class Stage2Trainer:
         return log
 
     def train(self) -> None:
-        for u in range(self.cfg.updates):
+        state = load_checkpoint(str(self.out), self.pm.model, "actor", self.opt)
+        start = 0
+        if state:
+            start, self.env_steps = state["next_update"], state["env_steps"]
+            if self.on_update:
+                self.on_update(self.pm)  # push the restored actor to the sampler
+        for u in range(start, self.cfg.updates):
             if self.cfg.env_step_cap and self.env_steps >= self.cfg.env_step_cap:
                 break
             self.step(u)
             if (u + 1) % self.cfg.save_every == 0:
                 self.pm.model.save_pretrained(str(self.out / f"update_{u + 1}"), selected_adapters=["actor"])
+            if (u + 1) % self.cfg.ckpt_every == 0:
+                save_checkpoint(str(self.out), self.pm.model, "actor", self.opt,
+                                {"next_update": u + 1, "env_steps": self.env_steps})
         self.pm.model.save_pretrained(str(self.out / "final"), selected_adapters=["actor"])
+        (self.out / "DONE").write_text(json.dumps({"env_steps": self.env_steps}))

@@ -28,6 +28,7 @@ from typing import Callable, Dict, List, Optional, Sequence
 import numpy as np
 import torch
 
+from chv.checkpoint import load_checkpoint, save_checkpoint
 from chv.fork import Fork
 from chv.reward import group_advantages, writer_reward
 from chv.scorer import DeltaScorer
@@ -60,6 +61,7 @@ class TrainConfig:
     lora_alpha: int = 32
     lora_dropout: float = 0.0
     save_every: int = 25
+    ckpt_every: int = 5  # resumable checkpoint frequency (ICE jobs stop after 16 h)
 
     def __post_init__(self):
         if self.reward_mode not in REWARD_MODES:
@@ -74,6 +76,7 @@ class WriterTrainer:
                  out_dir: str, generate_fn: Optional[GenerateFn] = None, chat_template_kwargs: Optional[Dict] = None):
         """``model`` is a PEFT model whose adapter is the writer; with the adapter disabled it is pi_0."""
         self.model, self.tok, self.cfg = model, tokenizer, cfg
+        self.adapter = model.active_adapter if isinstance(model.active_adapter, str) else model.active_adapter[0]
         self.kw = {"enable_thinking": False} if chat_template_kwargs is None else chat_template_kwargs
         self.forks = list(forks)
         self.episodes = episodes
@@ -246,10 +249,14 @@ class WriterTrainer:
         return path
 
     def train(self) -> None:
-        for u in range(self.cfg.updates):
+        state = load_checkpoint(str(self.out), self.model, self.adapter, self.opt)
+        start = state["next_update"] if state else 0
+        for u in range(start, self.cfg.updates):
             self.step(u)
             if (u + 1) % self.cfg.save_every == 0 or u + 1 == self.cfg.updates:
                 self.save(f"update_{u + 1}")
+            if (u + 1) % self.cfg.ckpt_every == 0 or u + 1 == self.cfg.updates:
+                save_checkpoint(str(self.out), self.model, self.adapter, self.opt, {"next_update": u + 1})
 
 
 def load_bank(path: str) -> List[Fork]:

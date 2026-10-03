@@ -108,3 +108,23 @@ def test_default_hf_generation_path(tmp_path):
     tr = WriterTrainer(model, tok, forks, eps, cfg, str(tmp_path), chat_template_kwargs={})
     log = tr.step(0)  # random tiny model: outputs are not JSON, so every group is all-equal (zero advantage)
     assert log["valid_json_mean"] == 0.0 and log["zero_adv_group_mean"] == 1.0 and log["loss"] == 0.0
+
+
+def test_writer_resume(tmp_path):
+    forks, eps = _data()
+    cfg = TrainConfig(updates=2, sources_per_update=2, targets_per_update=2, targets_per_skill=1, M=4, lr=1e-2,
+                      ckpt_every=1, save_every=100, seed=5)
+    m1, tok = _model()
+    WriterTrainer(m1, tok, forks, eps, cfg, str(tmp_path), generate_fn=stub_generate, chat_template_kwargs={}).train()
+    saved = {n: p.detach().clone() for n, p in m1.named_parameters() if p.requires_grad}
+    m2, tok2 = _model()
+    cfg.updates = 3
+    WriterTrainer(m2, tok2, forks, eps, cfg, str(tmp_path), generate_fn=stub_generate, chat_template_kwargs={}).train()
+    logs = [json.loads(l)["update"] for l in (tmp_path / "log.jsonl").read_text().splitlines()]
+    assert logs == [0, 1, 2]
+    assert (tmp_path / "update_3" / "adapter_config.json").exists()
+    m3, _ = _model()
+    from chv.checkpoint import load_checkpoint
+    opt = torch.optim.AdamW([p for p in m3.parameters() if p.requires_grad], lr=1e-2)
+    assert load_checkpoint(str(tmp_path), m3, "default", opt) == {"next_update": 3}
+    assert not all(torch.equal(saved[n], p) for n, p in m3.named_parameters() if p.requires_grad)  # moved on

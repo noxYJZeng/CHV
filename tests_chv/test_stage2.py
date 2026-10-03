@@ -118,3 +118,26 @@ def test_advantage_formulas():
     loo = loo_branch_advantages([1.0, 0.0, 0.0, 0.0])
     assert loo[0] > 0 > loo[1] and np.isclose(loo[1], loo[2])
     assert np.allclose(loo_branch_advantages([1.0, 1.0, 1.0]), 0)
+
+
+def test_resume_continues_from_checkpoint(tmp_path, env_factory):
+    cfg = Stage2Config(condition="seed_sync", updates=2, questions_per_update=2, group_size=2, lr=5e-2,
+                       ckpt_every=1, seed=4)
+    pm1 = _pm()
+    Stage2Trainer(pm1, Samplers(), env_factory, _questions(), cfg, str(tmp_path)).train()
+    saved = _snapshot(pm1, "actor")
+    steps_after_2 = json.loads((tmp_path / "log.jsonl").read_text().splitlines()[-1])["env_steps"]
+
+    pm2 = _pm()  # fresh process: new random LoRA init
+    cfg.updates = 4
+    synced = []
+    tr = Stage2Trainer(pm2, Samplers(), env_factory, _questions(), cfg, str(tmp_path), on_update=synced.append)
+    state = __import__("chv.checkpoint", fromlist=["load_checkpoint"]).load_checkpoint(
+        str(tmp_path), pm2.model, "actor", tr.opt)
+    assert state == {"next_update": 2, "env_steps": steps_after_2}
+    assert all(torch.equal(saved[n], p) for n, p in _snapshot(pm2, "actor").items())
+    assert len(tr.opt.state) > 0  # optimizer moments restored
+    tr.train()
+    logs = [json.loads(l) for l in (tmp_path / "log.jsonl").read_text().splitlines()]
+    assert [l["update"] for l in logs] == [0, 1, 2, 3]
+    assert logs[2]["env_steps"] > steps_after_2 and (tmp_path / "DONE").exists()

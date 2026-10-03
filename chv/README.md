@@ -29,15 +29,20 @@ Versions: tag `stage1-v1` (branch `chv`) is the Stage-1-only code; branch `stage
 
 ## Order of jobs on ICE
 
-All jobs are submitted from the repository root after editing `chv/ice/config.sh`.
+Cluster facts (checked 2026-10-03): account `coc`, QOS `coc-ice`; use partition `ice-gpu` (H100 x8,
+H200 x8, L40S x8 nodes); GPU jobs are limited to 16 h, so trainers checkpoint every 5 updates and
+resume automatically. The Search-R1 index and corpus already exist in `~/scratch/data/searchR1`.
+Paths and environments are set in `chv/ice/config.sh`. Run everything from the repository root.
 
-1. `bash chv/ice/setup_envs.sh` (once), then `bash chv/ice/00_data_cpu.sh` (CPU only).
-2. `sbatch ... chv/ice/retriever.sbatch` and set `SEARCH_URL` to the node it prints.
-3. `STAGE=data`, then `STAGE=sft` of `chv/ice/warmstart.sbatch` to produce pi_0.
-4. `STAGE=smoke`, `STAGE=pilot`, `STAGE=banks` of `chv/ice/banks.sbatch`.
-5. `MODE=chv|likelihood SEED=17|29|43 chv/ice/train_writer.sbatch` (6 runs), plus `MODE=same_question`
-   and `MODE=trajectory` with `UPDATES=50` (1 seed each).
-6. `SPLIT=dev chv/ice/eval_ha.sbatch` for tuning and the Oct 29 gate; `SPLIT=audit` once, at the end.
+1. `bash chv/ice/setup_envs.sh` once (clones the `sdar` env into `chv`, installs this repo, runs CPU tests).
+2. `bash chv/ice/prepare_data.sh` (CPU): Search-R1 parquet, question pools, test panels.
+3. `sbatch chv/ice/retriever.sbatch` (2 x L40S); it writes its URL to `$DATA/retriever_url`.
+4. `STAGE=data sbatch chv/ice/warmstart.sbatch`, then `STAGE=sft` -> pi_0.
+5. `STAGE=smoke`, then `STAGE=pilot`, then `STAGE=banks` with `chv/ice/banks.sbatch`.
+6. `MODE=chv|likelihood SEED=17|29|43 sbatch chv/ice/train_writer.sbatch` (6 runs);
+   `MODE=same_question|trajectory UPDATES=50` (1 seed each).
+7. `SPLIT=dev sbatch chv/ice/eval_ha.sbatch` (tuning, Oct 29 gate); `SPLIT=audit` once at the end.
+8. Stage 2 (only if the gate passes): `COND=... SEED=17 ENV_STEP_CAP=... bash chv/ice/chain.sh 3 chv/ice/stage2.sbatch`.
 
 ## Pipeline
 
