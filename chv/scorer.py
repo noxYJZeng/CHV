@@ -39,8 +39,11 @@ def skill_prompt(observation: str, skill: str) -> str:
 
 
 class DeltaScorer:
-    def __init__(self, model, tokenizer, chat_template_kwargs: Optional[Dict] = None, batch_size: int = 8):
+    def __init__(self, model, tokenizer, chat_template_kwargs: Optional[Dict] = None, batch_size: int = 8,
+                 span_only: bool = True):
+        """``span_only=False`` scores every response token (SEED's likelihood-gain baseline does this)."""
         self.model = model.eval()
+        self.span_only = span_only
         self.tok = tokenizer
         self.kw = {"enable_thinking": False} if chat_template_kwargs is None else chat_template_kwargs
         self.batch_size = batch_size
@@ -52,6 +55,8 @@ class DeltaScorer:
 
     def _response_ids_and_mask(self, response: str) -> Tuple[List[int], List[bool], bool]:
         enc = self.tok(response, add_special_tokens=False, return_offsets_mapping=True)
+        if not self.span_only:
+            return enc["input_ids"], [True] * len(enc["input_ids"]), True
         span = scored_span(response)
         if span is None:  # invalid action: fall back to all response tokens
             return enc["input_ids"], [True] * len(enc["input_ids"]), False

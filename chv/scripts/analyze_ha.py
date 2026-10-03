@@ -35,10 +35,11 @@ def main():
     for line in Path(args.deltas).read_text().splitlines():
         d = json.loads(line)
         by_writer[d["writer"]][d["fork_id"]] = d["deltas"]
-    keys = args.chv + [args.baseline] + args.extra
-    missing = [k for k in keys if k not in by_writer]
+    missing = [k for k in args.chv + [args.baseline] if k not in by_writer]
     if missing:
         raise SystemExit(f"missing writers in deltas file: {missing}")
+    extra = [k for k in args.extra if k in by_writer]
+    keys = args.chv + [args.baseline] + extra
     ids = [f.fork_id for f in forks if all(f.fork_id in by_writer[k] for k in keys)]
     fmap = {f.fork_id: f for f in forks}
     returns = [fmap[i].returns_matrix() for i in ids]

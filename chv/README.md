@@ -21,9 +21,23 @@ used to write this code and will be disclosed in the report.
 | `splits.py` | Disjoint pilot / train / dev / audit question pools and same-source target-source pairing |
 | `writer_prompt.py` | Writer prompt (SEED episode-only format, reusable-procedure instruction), copying diagnostics |
 | `policy_vllm.py` | vLLM sampling with per-request seeds and optional LoRA |
-| `scripts/` | `build_bank`, `r_pilot`, `write_skills`, `score_skills`, `analyze_ha` |
+| `writer_trainer.py` | Stage-1 GRPO on a LoRA writer; scorer = base with adapter disabled; reward modes `chv`, `likelihood` (SEED's skill_gen reward), `same_question`, `trajectory` |
+| `scripts/` | `build_sft_data`, `build_bank`, `r_pilot`, `train_writer`, `write_skills`, `score_skills`, `analyze_ha` |
+| `ice/` | ICE setup and Slurm job scripts (`config.sh` holds placeholders for partition/GPU flags) |
 
-Not yet implemented: the Stage-1 writer GRPO trainer, and Stage 2.
+Not yet implemented: Stage 2 (policy training with frozen writers and the branch-advantage baseline).
+
+## Order of jobs on ICE
+
+All jobs are submitted from the repository root after editing `chv/ice/config.sh`.
+
+1. `bash chv/ice/setup_envs.sh` (once), then `bash chv/ice/00_data_cpu.sh` (CPU only).
+2. `sbatch ... chv/ice/retriever.sbatch` and set `SEARCH_URL` to the node it prints.
+3. `STAGE=data`, then `STAGE=sft` of `chv/ice/warmstart.sbatch` to produce pi_0.
+4. `STAGE=smoke`, `STAGE=pilot`, `STAGE=banks` of `chv/ice/banks.sbatch`.
+5. `MODE=chv|likelihood SEED=17|29|43 chv/ice/train_writer.sbatch` (6 runs), plus `MODE=same_question`
+   and `MODE=trajectory` with `UPDATES=50` (1 seed each).
+6. `SPLIT=dev chv/ice/eval_ha.sbatch` for tuning and the Oct 29 gate; `SPLIT=audit` once, at the end.
 
 ## Pipeline
 

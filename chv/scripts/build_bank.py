@@ -46,6 +46,8 @@ def main():
     ap.add_argument("--select_seed", type=int, default=42)
     ap.add_argument("--out", required=True)
     ap.add_argument("--sources_out", default=None)
+    ap.add_argument("--episodes_out", default=None,
+                    help="save the full pi_0 episode of every target question (training source episodes)")
     args = ap.parse_args()
 
     from chv.policy_vllm import VLLMPolicy
@@ -57,6 +59,10 @@ def main():
     envs = EnvFactory(args.search_url)
 
     episodes = run_episodes([new_episode(q) for q in pool], policy, envs, seed=args.seed)
+    if args.episodes_out:
+        with open(args.episodes_out, "w") as f:
+            for ep in episodes:
+                f.write(json.dumps(ep.to_dict()) + "\n")
     rng = random.Random(args.select_seed)
     chosen, turns, excluded = [], [], []
     for ep in episodes:

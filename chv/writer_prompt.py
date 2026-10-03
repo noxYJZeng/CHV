@@ -41,9 +41,13 @@ FAILURE_INSTRUCTION = ("Write one episode_skill that extracts the failed traject
 
 
 def format_trajectory(ep: Episode) -> str:
-    # Mirrors SEEDEpisodeAnalyzer._format_episode_steps (observation = prompt shown at that step).
-    return "".join(f"Step {i}\nObservation: {t.prompt}\nResponse: {t.response}\nAction valid: {str(t.valid).lower()}\n"
-                   for i, t in enumerate(ep.turns))
+    """Mirrors SEEDEpisodeAnalyzer._format_episode_steps with SEED's raw observations
+    (``anchor`` obs): the question at step 0, then the information returned by the previous step."""
+    lines = []
+    for i, t in enumerate(ep.turns):
+        obs = ep.q.question if i == 0 else ep.turns[i - 1].information
+        lines.append(f"Step {i}\nObservation: {obs}\nResponse: {t.response}\nAction valid: {str(t.valid).lower()}\n")
+    return "".join(lines)
 
 
 def writer_prompt(ep: Episode) -> str:
