@@ -1,0 +1,120 @@
+import json
+
+import numpy as np
+import pytest
+import torch
+
+transformers = pytest.importorskip("transformers")
+peft = pytest.importorskip("peft")
+
+from chv.search_episode import Question  # noqa: E402
+from chv.stage2.advantages import grpo_advantages, loo_branch_advantages  # noqa: E402
+from chv.stage2.models import PolicyModel  # noqa: E402
+from chv.stage2.trainer import Stage2Config, Stage2Trainer  # noqa: E402
+from tests_chv.conftest import FakePolicy  # noqa: E402
+
+TINY = "hf-internal-testing/tiny-random-LlamaForCausalLM"
+TEMPLATE = "{% for m in messages %}<|{{ m['role'] }}|>{{ m['content'] }}{% endfor %}{% if add_generation_prompt %}<|assistant|>{% endif %}"
+
+
+def _pm(with_writer=False):
+    try:
+        tok = transformers.AutoTokenizer.from_pretrained(TINY)
+        base = transformers.AutoModelForCausalLM.from_pretrained(TINY)
+    except Exception as e:
+        pytest.skip(f"tiny model unavailable: {e}")
+    tok.chat_template = TEMPLATE
+    torch.manual_seed(0)
+    cfg = peft.LoraConfig(r=4, lora_alpha=8, target_modules="all-linear", task_type="CAUSAL_LM")
+    model = peft.get_peft_model(base, cfg, adapter_name="actor")
+    if with_writer:
+        model.add_adapter("writer", cfg)
+        for n, p in model.named_parameters():
+            if ".writer." in n:
+                p.data.normal_(0, 0.02)
+                p.requires_grad_(False)
+    return PolicyModel(model, tok, chat_template_kwargs={}, micro_batch=4)
+
+
+class TwoSearchPolicy(FakePolicy):
+    """Searches twice (so turn 0 is a non-final search decision), then answers."""
+
+    def generate(self, prompts, n=1, temperature=1.0, seed=None):
+        out = super().generate(prompts, n, temperature, seed)
+        return [[r if "already taken 1 step" not in p else "<think>more</think><search>again</search>" for r in row]
+                for p, row in zip(prompts, out)]
+
+
+class Samplers:
+    def __init__(self):
+        self.calls = []
+        self.policy = TwoSearchPolicy(0.5)
+
+    def __call__(self, view):
+        outer = self
+
+        class View:
+            def generate(self, prompts, n=1, temperature=1.0, seed=None):
+                outer.calls.append((view, "writer" if "episode_skill" in prompts[0] else "act"))
+                if "episode_skill" in prompts[0]:
+                    return [['{"episode_skill": "Search the key entity, then verify before answering."}'] * n
+                            for _ in prompts]
+                return outer.policy.generate(prompts, n, temperature, seed)
+
+        return View()
+
+
+def _questions(n=4):
+    return [Question(f"nq-{i}", f"What is the capital of country {i}?", {"target": ["Paris"]}, "nq") for i in range(n)]
+
+
+def _snapshot(pm, tag):
+    return {n: p.detach().clone() for n, p in pm.model.named_parameters() if f".{tag}." in n}
+
+
+@pytest.mark.parametrize("cond", ["seed_sync", "frozen_sft", "frozen_chv", "branch_adv", "grpo"])
+def test_one_update_per_condition(tmp_path, env_factory, cond):
+    pm = _pm(with_writer=cond == "frozen_chv")
+    samplers = Samplers()
+    cfg = Stage2Config(condition=cond, updates=1, questions_per_update=2, group_size=4, minibatches=2, lr=5e-2,
+                       forks_per_update=2, branch_K=3, seed=1)
+    tr = Stage2Trainer(pm, samplers, env_factory, _questions(), cfg, str(tmp_path))
+    probe = ["Your question: what?\nNow it's your turn to respond."] * 2, ["<search>x</search>", "<answer>y</answer>"]
+    base_before = [x.clone() for x in pm.token_logprobs(*probe, "base")]
+    actor_before, writer_before = _snapshot(pm, "actor"), _snapshot(pm, "writer")
+
+    log = tr.step(0)
+
+    assert np.isfinite(log["loss"])
+    assert any(not torch.equal(actor_before[n], p) for n, p in _snapshot(pm, "actor").items())
+    assert all(torch.equal(writer_before[n], p) for n, p in _snapshot(pm, "writer").items())
+    for a, b in zip(base_before, pm.token_logprobs(*probe, "base")):
+        assert torch.allclose(a, b)
+    opd = cond in ("seed_sync", "frozen_sft", "frozen_chv")
+    assert (log["teacher_rows"] > 0) == opd
+    assert (log["opd_loss"] != 0.0) == opd
+    assert (log["branch_rows"] > 0) == (cond == "branch_adv")
+    if opd:
+        expected_view = {"seed_sync": "actor", "frozen_sft": "base", "frozen_chv": "writer"}[cond]
+        assert {v for v, kind in samplers.calls if kind == "writer"} == {expected_view}
+    if cond == "branch_adv":
+        assert log["env_steps"] > 2 * 4 * 3 - 1  # main episodes (3 turns each) plus branch continuations
+
+
+def test_env_step_cap_stops_training(tmp_path, env_factory):
+    pm = _pm()
+    cfg = Stage2Config(condition="grpo", updates=10, questions_per_update=2, group_size=2, env_step_cap=10, seed=2)
+    tr = Stage2Trainer(pm, Samplers(), env_factory, _questions(), cfg, str(tmp_path))
+    tr.train()
+    logs = [json.loads(l) for l in (tmp_path / "log.jsonl").read_text().splitlines()]
+    assert len(logs) == 1 and logs[0]["env_steps"] >= 10  # one update reaches the cap, then training stops
+    assert (tmp_path / "final").exists()
+
+
+def test_advantage_formulas():
+    adv = grpo_advantages([1, 0, 0, 1, 1, 1], ["a", "a", "a", "a", "b", "b"])
+    assert np.allclose(adv[:4], (np.array([1, 0, 0, 1]) - 0.5) / (np.std([1, 0, 0, 1], ddof=1) + 1e-6))
+    assert np.allclose(adv[4:], 0)
+    loo = loo_branch_advantages([1.0, 0.0, 0.0, 0.0])
+    assert loo[0] > 0 > loo[1] and np.isclose(loo[1], loo[2])
+    assert np.allclose(loo_branch_advantages([1.0, 1.0, 1.0]), 0)

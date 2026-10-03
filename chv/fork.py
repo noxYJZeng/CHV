@@ -27,6 +27,7 @@ class Sibling:
     action: str
     returns: List[float]  # R continuation rewards (EM)
     outcome_returns: List[float] = field(default_factory=list)  # independent outcome-check bank
+    env_steps: int = 0  # environment steps used by all continuations of this sibling
 
     @property
     def G(self) -> float:
@@ -95,7 +96,9 @@ def build_forks(
             conts = grouped.get((f, k), [])
             rewards = [float(c.reward or 0.0) for c in conts]
             action = conts[0].turns[len(state.turns)].action if conts else ""
-            sibs.append(Sibling(response=resp, action=action, returns=rewards[:R], outcome_returns=rewards[R:]))
+            steps = sum(len(c.turns) - len(state.turns) for c in conts)
+            sibs.append(Sibling(response=resp, action=action, returns=rewards[:R], outcome_returns=rewards[R:],
+                                env_steps=steps))
         forks.append(Fork(fork_id=f"{ep.q.qid}@{t}", qid=ep.q.qid, data_source=ep.q.data_source, turn_index=t,
                           state=state.to_dict(), prompt=prompt, siblings=sibs))
     return forks

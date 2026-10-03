@@ -1,0 +1,206 @@
+"""Stage-2 trainer: one update loop shared by all conditions."""
+
+from __future__ import annotations
+
+import json
+import random
+import time
+from collections import defaultdict
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Callable, Dict, List, Optional, Sequence
+
+import numpy as np
+import torch
+
+from chv.fork import build_forks, select_fork_turn
+from chv.scorer import skill_prompt
+from chv.search_episode import Episode, EnvFactory, Question, new_episode, run_episodes
+from chv.stage2.advantages import episode_score, grpo_advantages, loo_branch_advantages
+from chv.stage2.losses import seed_actor_loss
+from chv.stage2.models import PolicyModel
+from chv.writer_prompt import parse_skill, writer_prompt
+
+CONDITIONS = ("seed_sync", "frozen_sft", "frozen_chv", "branch_adv", "grpo")
+WRITER_VIEW = {"seed_sync": "actor", "frozen_sft": "base", "frozen_chv": "writer"}
+MAX_SKILL_TOKENS = 192
+
+
+@dataclass
+class Stage2Config:
+    condition: str = "seed_sync"
+    updates: int = 100
+    questions_per_update: int = 64
+    group_size: int = 8
+    env_step_cap: int = 0  # 0 = no cap; otherwise stop once cumulative env steps (incl. branches) reach it
+    temperature: float = 1.0
+    lr: float = 1e-5
+    minibatches: int = 4
+    clip_ratio: float = 0.2
+    opd_coef: float = 0.01
+    opd_gate_beta: float = 5.0
+    kl_coef: float = 0.001
+    grad_clip: float = 1.0
+    forks_per_update: int = 32
+    branch_K: int = 4
+    seed: int = 17
+    save_every: int = 25
+
+    def __post_init__(self):
+        if self.condition not in CONDITIONS:
+            raise ValueError(f"condition must be one of {CONDITIONS}")
+
+
+@dataclass
+class Row:
+    prompt: str
+    response: str
+    adv: float
+    kind: str  # "main" | "branch"
+    teacher_prompt: Optional[str] = None
+
+
+class Stage2Trainer:
+    def __init__(self, pm: PolicyModel, samplers: Callable[[str], object], envs: EnvFactory,
+                 questions: Sequence[Question], cfg: Stage2Config, out_dir: str,
+                 on_update: Optional[Callable[[PolicyModel], None]] = None):
+        """``samplers(view)`` returns a Policy for view in {"actor", "base", "writer"}; ``on_update`` syncs the
+        actor weights into the sampler after each optimizer update (vLLM)."""
+        if cfg.condition == "frozen_chv" and not pm.has_writer:
+            raise ValueError("frozen_chv needs the Stage-1 writer adapter loaded as 'writer'")
+        self.pm, self.samplers, self.envs, self.cfg = pm, samplers, envs, cfg
+        self.questions = list(questions)
+        self.on_update = on_update
+        self.opt = torch.optim.AdamW(pm.actor_parameters(), lr=cfg.lr)
+        self.env_steps = 0
+        self.out = Path(out_dir)
+        self.out.mkdir(parents=True, exist_ok=True)
+        (self.out / "config.json").write_text(json.dumps(asdict(cfg), indent=1))
+        if on_update:
+            on_update(pm)
+
+    # ------------------------------------------------------------------ data
+    def _skills(self, eps: List[Episode]) -> List[str]:
+        sampler = self.samplers(WRITER_VIEW[self.cfg.condition])
+        outs = sampler.generate([writer_prompt(ep) for ep in eps], n=1, temperature=0.0, seed=0)
+        skills = []
+        for o in outs:
+            s = parse_skill(o[0]) or ""
+            ids = self.pm.tok(s, add_special_tokens=False)["input_ids"]
+            skills.append(self.pm.tok.decode(ids[:MAX_SKILL_TOKENS]) if len(ids) > MAX_SKILL_TOKENS else s)
+        return skills
+
+    def collect(self, u: int):
+        cfg = self.cfg
+        rng = random.Random(cfg.seed * 1_000_003 + u)
+        qs = rng.sample(self.questions, min(cfg.questions_per_update, len(self.questions)))
+        actor = self.samplers("actor")
+        eps = run_episodes([new_episode(q) for q in qs for _ in range(cfg.group_size)], actor, self.envs,
+                           temperature=cfg.temperature, seed=cfg.seed * 7919 + u)
+        steps = sum(len(ep.turns) for ep in eps)
+        scores = [episode_score(ep.reward or 0.0, sum(not t.valid for t in ep.turns)) for ep in eps]
+        groups = [ep.q.qid for ep in eps]
+        adv = grpo_advantages(scores, groups)
+        rows = [Row(t.prompt, t.response, float(a), "main") for ep, a in zip(eps, adv) for t in ep.turns]
+        stats = {"em": float(np.mean([ep.reward or 0.0 for ep in eps])),
+                 "turns": float(np.mean([len(ep.turns) for ep in eps]))}
+
+        if cfg.condition in WRITER_VIEW:
+            skills = self._skills(eps)
+            i = 0
+            for ep, skill in zip(eps, skills):
+                for _ in ep.turns:
+                    if skill:
+                        rows[i].teacher_prompt = skill_prompt(rows[i].prompt, skill)
+                    i += 1
+            stats["skill_parse_rate"] = float(np.mean([bool(s) for s in skills]))
+
+        if cfg.condition == "branch_adv":
+            means = defaultdict(list)
+            for g, s in zip(groups, scores):
+                means[g].append(s)
+            cand = [ep for ep, g, s in zip(eps, groups, scores) if s < np.mean(means[g])]
+            rng.shuffle(cand)
+            chosen, turns = [], []
+            for ep in cand:
+                t = select_fork_turn(ep, rng)
+                if t is not None:
+                    chosen.append(ep)
+                    turns.append(t)
+                if len(chosen) >= cfg.forks_per_update:
+                    break
+            forks = build_forks(chosen, turns, actor, self.envs, K=cfg.branch_K, R=1, seed=cfg.seed * 104_729 + u,
+                                temperature=cfg.temperature) if chosen else []
+            for fk in forks:
+                a = loo_branch_advantages([s.G for s in fk.siblings])
+                rows += [Row(fk.prompt, s.response, float(ak), "branch") for s, ak in zip(fk.siblings, a)]
+                steps += sum(s.env_steps for s in fk.siblings)
+            stats["forks"] = len(forks)
+        return rows, steps, stats
+
+    # ------------------------------------------------------------------ update
+    def _pad(self, seqs: List[torch.Tensor]) -> torch.Tensor:
+        L = max(len(s) for s in seqs)
+        out = torch.zeros(len(seqs), L, device=seqs[0].device)
+        for i, s in enumerate(seqs):
+            out[i, :len(s)] = s
+        return out
+
+    def update(self, rows: List[Row], u: int) -> Dict[str, float]:
+        cfg, pm = self.cfg, self.pm
+        prompts, resps = [r.prompt for r in rows], [r.response for r in rows]
+        old = pm.token_logprobs(prompts, resps, "actor")
+        ref = pm.token_logprobs(prompts, resps, "base")
+        t_idx = [i for i, r in enumerate(rows) if r.teacher_prompt]
+        teacher = {}
+        if t_idx:
+            tl = pm.token_logprobs([rows[i].teacher_prompt for i in t_idx], [resps[i] for i in t_idx], "actor")
+            teacher = dict(zip(t_idx, tl))
+
+        order = list(range(len(rows)))
+        random.Random(cfg.seed + u).shuffle(order)
+        logs = defaultdict(list)
+        for mb in np.array_split(order, max(1, min(cfg.minibatches, len(order)))):
+            mb = list(mb)
+            lp = pm.token_logprobs([prompts[i] for i in mb], [resps[i] for i in mb], "actor", grad=True)
+            mask = self._pad([torch.ones_like(x) for x in lp])
+            advs = self._pad([torch.full_like(x, rows[i].adv) for x, i in zip(lp, mb)])
+            teacher_lp = opd_mask = None
+            if any(i in teacher for i in mb):
+                teacher_lp = self._pad([teacher.get(i, old[i]) for i in mb])
+                opd_mask = torch.tensor([float(i in teacher) for i in mb], device=mask.device)
+            out = seed_actor_loss(log_prob=self._pad(lp), old_log_prob=self._pad([old[i] for i in mb]), advantages=advs,
+                                  response_mask=mask, ref_log_prob=self._pad([ref[i] for i in mb]),
+                                  teacher_log_prob=teacher_lp, opd_mask=opd_mask, clip_ratio=cfg.clip_ratio,
+                                  opd_coef=cfg.opd_coef, opd_gate_beta=cfg.opd_gate_beta, kl_coef=cfg.kl_coef)
+            self.opt.zero_grad(set_to_none=True)
+            out["loss"].backward()
+            torch.nn.utils.clip_grad_norm_(pm.actor_parameters(), cfg.grad_clip)
+            self.opt.step()
+            for k, v in out.items():
+                logs[k].append(float(v))
+        if self.on_update:
+            self.on_update(pm)
+        return {k: float(np.mean(v)) for k, v in logs.items()}
+
+    def step(self, u: int) -> Dict:
+        t0 = time.time()
+        rows, steps, stats = self.collect(u)
+        self.env_steps += steps
+        losses = self.update(rows, u)
+        log = {"update": u, "env_steps": self.env_steps, "rows": len(rows),
+               "branch_rows": sum(r.kind == "branch" for r in rows),
+               "teacher_rows": sum(bool(r.teacher_prompt) for r in rows), **stats, **losses,
+               "seconds": time.time() - t0}
+        with (self.out / "log.jsonl").open("a") as f:
+            f.write(json.dumps(log) + "\n")
+        return log
+
+    def train(self) -> None:
+        for u in range(self.cfg.updates):
+            if self.cfg.env_step_cap and self.env_steps >= self.cfg.env_step_cap:
+                break
+            self.step(u)
+            if (u + 1) % self.cfg.save_every == 0:
+                self.pm.model.save_pretrained(str(self.out / f"update_{u + 1}"), selected_adapters=["actor"])
+        self.pm.model.save_pretrained(str(self.out / "final"), selected_adapters=["actor"])

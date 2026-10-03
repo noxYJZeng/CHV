@@ -25,7 +25,7 @@ used to write this code and will be disclosed in the report.
 | `scripts/` | `build_sft_data`, `build_bank`, `r_pilot`, `train_writer`, `write_skills`, `score_skills`, `analyze_ha` |
 | `ice/` | ICE setup and Slurm job scripts (`config.sh` holds placeholders for partition/GPU flags) |
 
-Not yet implemented: Stage 2 (policy training with frozen writers and the branch-advantage baseline).
+Versions: tag `stage1-v1` (branch `chv`) is the Stage-1-only code; branch `stage2` adds `chv/stage2/`.
 
 ## Order of jobs on ICE
 
@@ -76,3 +76,30 @@ The tests check that prompts match SEED's `SearchMemory` + `SEARCH_TEMPLATE` byt
 fork continuations keep the prefix and the forced sibling action, the HA / bootstrap / decision
 logic, the reward properties, split disjointness, and that batched scorer log-probs match an
 unbatched reference (tiny random model).
+
+## Stage 2 (branch `stage2`, conditional on the Oct 29 gate)
+
+All conditions run in one trainer (`chv/stage2/trainer.py`), so they differ only in where skills and
+advantages come from:
+
+| Condition | Skill writer for OPD | Policy-loss signal |
+| --- | --- | --- |
+| `seed_sync` | current policy (synchronous SEED) | episode GRPO + gated OPD |
+| `frozen_sft` | pi_0 (adapter off) | episode GRPO + gated OPD |
+| `frozen_chv` | pi_0 + frozen Stage-1 CHV writer LoRA | episode GRPO + gated OPD |
+| `branch_adv` | none | episode GRPO + sibling rows at forks with leave-one-out advantages (BPO-style) |
+| `grpo` | none | episode GRPO |
+
+Shared recipe: actor = pi_0 + LoRA adapter "actor"; SEED's own loss functions from
+`verl/trainer/ppo/core_algos.py` (PPO clip 0.2, OPD gate beta 5, OPD coefficient 0.01, low-variance
+KL to pi_0 with coefficient 0.001); SEED's invalid-action penalty 0.01; a common environment-step cap
+that counts branch continuations. Rollouts use vLLM with the actor LoRA re-synced after every update.
+
+Why our own trainer instead of SEED's verl trainer: `branch_adv` needs extra fork rows inside the
+batch, which cannot be verified without GPUs inside verl; one shared trainer keeps the four
+conditions comparable and is fully unit-tested on CPU. Differences from SEED's published recipe
+(LoRA instead of full fine-tuning; the writer uses the CHV prompt) are the same for every condition.
+
+Evaluation: `chv/scripts/eval_policy.py` (fixed panels of at most 1,000 questions per test set,
+greedy, macro EM; paired bootstrap within datasets; a 90% interval inside +-1 EM supports
+equivalence). Job script: `chv/ice/stage2.sbatch`.

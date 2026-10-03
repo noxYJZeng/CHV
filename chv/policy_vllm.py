@@ -24,7 +24,8 @@ class VLLMPolicy:
                                             tokenize=False, enable_thinking=False)
 
     def generate(self, prompts: List[str], n: int = 1, temperature: float = 1.0, seed: Optional[int] = None,
-                 lora_path: Optional[str] = None, max_tokens: Optional[int] = None) -> List[List[str]]:
+                 lora_path: Optional[str] = None, max_tokens: Optional[int] = None,
+                 lora_id: int = 1) -> List[List[str]]:
         """``n`` samples per prompt. Each request gets its own seed (seed + index) so that identical
         prompts, e.g. the R continuations of one sibling, still produce independent samples."""
         from vllm import SamplingParams
@@ -32,6 +33,6 @@ class VLLMPolicy:
 
         params = [SamplingParams(n=n, temperature=temperature, top_p=1.0, max_tokens=max_tokens or self.max_tokens,
                                  seed=None if seed is None else seed * 1_000_003 + i) for i in range(len(prompts))]
-        lora = LoRARequest("writer", 1, lora_path) if lora_path else None
+        lora = LoRARequest(f"lora{lora_id}", lora_id, lora_path) if lora_path else None
         outs = self.llm.generate([self._chat(p) for p in prompts], params, lora_request=lora, use_tqdm=False)
         return [[c.text for c in o.outputs] for o in outs]

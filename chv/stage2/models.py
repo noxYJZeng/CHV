@@ -1,0 +1,138 @@
+"""Actor / writer / pi_0 views of one PEFT model, plus samplers.
+
+The base weights are pi_0 (the warm start). Adapter "actor" is the trainable policy; optional
+adapter "writer" is the frozen Stage-1 CHV writer. ``which`` selects the view:
+  "actor"  -> pi_0 + actor LoRA      (current policy)
+  "writer" -> pi_0 + writer LoRA     (frozen CHV writer)
+  "base"   -> pi_0, all adapters off (frozen SFT writer, KL reference)
+"""
+
+from __future__ import annotations
+
+import contextlib
+import os
+from typing import Dict, List, Optional, Sequence
+
+import torch
+
+DEFAULT_MAX_TOKENS = 512
+
+
+class PolicyModel:
+    def __init__(self, peft_model, tokenizer, chat_template_kwargs: Optional[Dict] = None, micro_batch: int = 8):
+        self.model, self.tok = peft_model, tokenizer
+        self.kw = {"enable_thinking": False} if chat_template_kwargs is None else chat_template_kwargs
+        self.micro_batch = micro_batch
+        self.model.set_adapter("actor")
+
+    @property
+    def has_writer(self) -> bool:
+        return "writer" in self.model.peft_config
+
+    def actor_parameters(self):
+        return [p for n, p in self.model.named_parameters() if ".actor." in n]
+
+    @contextlib.contextmanager
+    def use(self, which: str):
+        if which == "base":
+            with self.model.disable_adapter():
+                yield
+            return
+        if which not in ("actor", "writer"):
+            raise ValueError(which)
+        self.model.set_adapter(which)
+        try:
+            yield
+        finally:
+            self.model.set_adapter("actor")
+            for n, p in self.model.named_parameters():  # set_adapter may flip requires_grad; keep writer frozen
+                if ".writer." in n:
+                    p.requires_grad_(False)
+
+    # ------------------------------------------------------------------ tokens
+    def prompt_ids(self, observation: str) -> List[int]:
+        text = self.tok.apply_chat_template([{"role": "user", "content": observation}], add_generation_prompt=True,
+                                            tokenize=False, **self.kw)
+        return self.tok(text, add_special_tokens=False)["input_ids"]
+
+    def response_ids(self, response: str) -> List[int]:
+        ids = self.tok(response, add_special_tokens=False)["input_ids"]
+        return ids + [self.tok.eos_token_id]  # sampled responses end with EOS
+
+    def token_logprobs(self, prompts: Sequence[str], responses: Sequence[str], which: str,
+                       grad: bool = False) -> List[torch.Tensor]:
+        """Per-token log-probs of each response given its prompt under the selected view."""
+        dev = next(self.model.parameters()).device
+        pad = self.tok.pad_token_id if self.tok.pad_token_id is not None else 0
+        out: List[torch.Tensor] = []
+        ctx = contextlib.nullcontext() if grad else torch.no_grad()
+        with ctx, self.use(which):
+            for i in range(0, len(prompts), self.micro_batch):
+                ps = [self.prompt_ids(p) for p in prompts[i:i + self.micro_batch]]
+                rs = [self.response_ids(r) for r in responses[i:i + self.micro_batch]]
+                L = max(len(p) + len(r) for p, r in zip(ps, rs))
+                ids = torch.full((len(ps), L), pad, dtype=torch.long, device=dev)
+                att = torch.zeros((len(ps), L), dtype=torch.long, device=dev)
+                for j, (p, r) in enumerate(zip(ps, rs)):
+                    ids[j, :len(p) + len(r)] = torch.tensor(p + r, device=dev)
+                    att[j, :len(p) + len(r)] = 1
+                logp = torch.log_softmax(self.model(input_ids=ids, attention_mask=att).logits[:, :-1].float(), -1)
+                tok_lp = logp.gather(-1, ids[:, 1:, None])[..., 0]
+                for j, (p, r) in enumerate(zip(ps, rs)):
+                    out.append(tok_lp[j, len(p) - 1:len(p) - 1 + len(r)])
+        return out
+
+
+class HFSampler:
+    """Policy-protocol sampler on top of PolicyModel (CPU tests, small runs)."""
+
+    def __init__(self, pm: PolicyModel, which: str, max_new_tokens: int = DEFAULT_MAX_TOKENS):
+        self.pm, self.which, self.max_new_tokens = pm, which, max_new_tokens
+
+    @torch.no_grad()
+    def generate(self, prompts, n=1, temperature=1.0, seed=None):
+        tok = self.pm.tok
+        dev = next(self.pm.model.parameters()).device
+        if seed is not None:
+            torch.manual_seed(seed)
+        out = []
+        with self.pm.use(self.which):
+            for p in prompts:
+                ids = torch.tensor([self.pm.prompt_ids(p)], device=dev)
+                kwargs = dict(do_sample=temperature > 0, max_new_tokens=self.max_new_tokens, num_return_sequences=n,
+                              pad_token_id=tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id)
+                if temperature > 0:
+                    kwargs.update(temperature=temperature, top_p=1.0)
+                gen = self.pm.model.generate(input_ids=ids, attention_mask=torch.ones_like(ids), **kwargs)
+                out.append([tok.decode(g[ids.shape[1]:], skip_special_tokens=True) for g in gen])
+        return out
+
+
+class VLLMSamplers:
+    """vLLM views for GPU runs: base pi_0, the frozen writer LoRA, and the actor LoRA synced each update."""
+
+    def __init__(self, base_model: str, writer_lora: Optional[str], sync_dir: str, max_tokens: int = DEFAULT_MAX_TOKENS,
+                 gpu_memory_utilization: float = 0.35, max_lora_rank: int = 64):
+        from chv.policy_vllm import VLLMPolicy
+
+        self.policy = VLLMPolicy(base_model, max_tokens=max_tokens, enable_lora=True, max_lora_rank=max_lora_rank,
+                                 gpu_memory_utilization=gpu_memory_utilization)
+        self.writer_lora, self.sync_dir, self.actor_path = writer_lora, sync_dir, None
+        self.version = 0
+
+    def sync_actor(self, pm: PolicyModel) -> None:
+        self.version += 1
+        path = f"{self.sync_dir}/actor_v{self.version}"
+        pm.model.save_pretrained(path, selected_adapters=["actor"])
+        self.actor_path = f"{path}/actor" if os.path.isdir(f"{path}/actor") else path  # PEFT nests named adapters
+
+    def view(self, which: str):
+        outer = self
+        lora = {"actor": lambda: outer.actor_path, "writer": lambda: outer.writer_lora, "base": lambda: None}[which]
+
+        class _View:
+            def generate(self, prompts, n=1, temperature=1.0, seed=None):
+                return outer.policy.generate(prompts, n=n, temperature=temperature, seed=seed, lora_path=lora(),
+                                             lora_id=outer.version if which == "actor" else 10_000)
+
+        return _View()
