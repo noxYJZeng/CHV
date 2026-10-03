@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# One-time setup on the ICE login node (no GPU). Clones the existing sdar env so that project is untouched.
+# Check (no install, no clone): the existing sdar env imports this repo's code when run from the repo root.
+# Unit tests run locally (python -m pytest tests_chv); the sdar env is left unmodified.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 source chv/ice/config.sh
-module load anaconda3/2023.03
-[ -d "$ENVS/chv" ] || conda create -y -p "$ENVS/chv" --clone "$ENVS/sdar"
-"$PY_CHV" -m pip install -e . --no-deps          # SEED code, keeping the sdar package versions
-"$PY_CHV" -m pip install pytest
-"$PY_CHV" -c "import vllm, peft, torch, transformers; print('vllm', vllm.__version__, 'peft', peft.__version__, 'torch', torch.__version__)"
-"$PY_CHV" -m pytest tests_chv -q                 # CPU unit tests
+"$PY_CHV" - <<'PY'
+import vllm, peft, torch, transformers
+import chv.stage2.trainer, chv.writer_trainer, seed.prompting, verl.trainer.ppo.core_algos as c
+assert "/CHV/" in c.__file__, c.__file__
+print("ok: vllm", vllm.__version__, "peft", peft.__version__, "torch", torch.__version__, "verl from", c.__file__)
+PY

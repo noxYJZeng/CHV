@@ -4,7 +4,8 @@ export CHV_ROOT=${CHV_ROOT:-$HOME/scratch/CHV}
 export DATA=${DATA:-$HOME/scratch/chv_data}                     # banks, runs, eval outputs, pi_0
 export SEARCHR1_DIR=${SEARCHR1_DIR:-$HOME/scratch/data/searchR1} # existing e5_Flat.index + wiki-18.jsonl
 export ENVS=${ENVS:-$HOME/scratch/conda-envs}
-export PY_CHV=${PY_CHV:-$ENVS/chv/bin/python}                   # clone of the sdar env (vllm 0.11.0, peft, ray)
+export PY_CHV=${PY_CHV:-$ENVS/sdar/bin/python}                  # existing sdar env (vllm 0.11.0, peft, ray); no install:
+#   jobs run from the repo root, so this repo's verl/seed/agent_system shadow any installed copies
 export PY_RET=${PY_RET:-$ENVS/retriever/bin/python}             # faiss 1.8.0, torch 2.6
 export PI0=${PI0:-$DATA/models/qwen3-1.7b-chv-sft}
 export BASE_MODEL=${BASE_MODEL:-Qwen/Qwen3-1.7B}

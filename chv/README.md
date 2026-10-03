@@ -34,8 +34,8 @@ H200 x8, L40S x8 nodes); GPU jobs are limited to 16 h, so trainers checkpoint ev
 resume automatically. The Search-R1 index and corpus already exist in `~/scratch/data/searchR1`.
 Paths and environments are set in `chv/ice/config.sh`. Run everything from the repository root.
 
-1. `bash chv/ice/setup_envs.sh` once (clones the `sdar` env into `chv`, installs this repo, runs CPU tests).
-2. `bash chv/ice/prepare_data.sh` (CPU): Search-R1 parquet, question pools, test panels.
+1. `sbatch chv/ice/setup_cpu.sbatch` (CPU): checks that the existing `sdar` env runs this repo (no clone, no
+   install), then prepares the data. Unit tests run locally.
 3. `sbatch chv/ice/retriever.sbatch` (2 x L40S); it writes its URL to `$DATA/retriever_url`.
 4. `STAGE=data sbatch chv/ice/warmstart.sbatch`, then `STAGE=sft` -> pi_0.
 5. `STAGE=smoke`, then `STAGE=pilot`, then `STAGE=banks` with `chv/ice/banks.sbatch`.
