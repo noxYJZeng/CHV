@@ -9,7 +9,7 @@ DEFAULT_MAX_TOKENS = 512  # SEED's data.max_response_length for search
 
 class VLLMPolicy:
     def __init__(self, model_path: str, max_tokens: int = DEFAULT_MAX_TOKENS, enable_lora: bool = False,
-                 max_lora_rank: int = 16, gpu_memory_utilization: Optional[float] = None, tensor_parallel_size: int = 1,
+                 max_lora_rank: int = 64, gpu_memory_utilization: Optional[float] = None, tensor_parallel_size: int = 1,
                  max_model_len: int = 8192):
         import os
 

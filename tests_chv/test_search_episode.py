@@ -70,3 +70,35 @@ def test_retriever_error_fails_fast(question, env_factory):
     env_factory.env_cls = Broken
     with pytest.raises(RetrieverError):
         run_episodes([new_episode(question)], FakePolicy(0.5), env_factory, seed=0)
+
+
+def test_sample_fork_episodes_retries_then_excludes(env_factory):
+    from chv.fork import sample_fork_episodes
+    from chv.search_episode import Question
+
+    qs = [Question(f"nq-{i}", f"q{i}?", {"target": ["Paris"]}, "nq") for i in range(3)]
+
+    class Policy:
+        """q0 always searches twice; q1 answers directly on the first try only; q2 always answers directly."""
+
+        def __init__(self):
+            self.first = set()
+
+        def generate(self, prompts, n=1, temperature=1.0, seed=None):
+            out = []
+            for p in prompts:
+                q = p.split("Your question: ")[1].split("\n")[0]
+                steps = 0 if "already taken" not in p else int(p.split("already taken ")[1].split(" ")[0])
+                direct = q == "q2?" or (q == "q1?" and q not in self.first)
+                if steps == 0:
+                    self.first.add(q)
+                if direct or steps >= 2:
+                    out.append(["<answer>Paris</answer>"] * n)
+                else:
+                    out.append([f"<search>s{steps}</search>"] * n)
+            return out
+
+    eps, turns, tries, excluded = sample_fork_episodes(qs, Policy(), env_factory, seed=0, max_tries=3)
+    assert [e.q.qid for e in eps] == ["nq-0", "nq-1"] and tries == [1, 2]
+    assert all(t in (0, 1) for t in turns)
+    assert excluded == [{"qid": "nq-2", "reason": "no non-final search decision", "tries": 3, "n_turns_last": 1}]

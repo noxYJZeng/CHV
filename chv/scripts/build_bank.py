@@ -18,7 +18,7 @@ import json
 import random
 from pathlib import Path
 
-from chv.fork import build_forks, select_fork_turn
+from chv.fork import build_forks, sample_fork_episodes
 from chv.search_episode import EnvFactory, Question, new_episode, run_episodes
 
 
@@ -44,6 +44,7 @@ def main():
     ap.add_argument("--search_url", default="http://127.0.0.1:8000/retrieve")
     ap.add_argument("--seed", type=int, default=0, help="sampling seed")
     ap.add_argument("--select_seed", type=int, default=42)
+    ap.add_argument("--max_tries", type=int, default=4, help="re-sample episodes without a fork candidate")
     ap.add_argument("--out", required=True)
     ap.add_argument("--sources_out", default=None)
     ap.add_argument("--episodes_out", default=None,
@@ -58,20 +59,12 @@ def main():
     policy = VLLMPolicy(args.model)
     envs = EnvFactory(args.search_url)
 
-    episodes = run_episodes([new_episode(q) for q in pool], policy, envs, seed=args.seed)
-    if args.episodes_out:
+    chosen, turns, tries, excluded = sample_fork_episodes(pool, policy, envs, seed=args.seed,
+                                                          select_seed=args.select_seed, max_tries=args.max_tries)
+    if args.episodes_out:  # the episodes the forks come from (training source episodes)
         with open(args.episodes_out, "w") as f:
-            for ep in episodes:
+            for ep in chosen:
                 f.write(json.dumps(ep.to_dict()) + "\n")
-    rng = random.Random(args.select_seed)
-    chosen, turns, excluded = [], [], []
-    for ep in episodes:
-        t = select_fork_turn(ep, rng)
-        if t is None:
-            excluded.append({"qid": ep.q.qid, "reason": "no non-final search decision", "n_turns": len(ep.turns)})
-        else:
-            chosen.append(ep)
-            turns.append(t)
 
     forks = build_forks(chosen, turns, policy, envs, K=args.K, R=args.R, seed=args.seed + 10_000,
                         outcome_R=args.outcome_R)
@@ -81,7 +74,8 @@ def main():
         for fk in forks:
             f.write(json.dumps(fk.to_dict()) + "\n")
     with out.with_suffix(".exclusions.json").open("w") as f:
-        json.dump({"n_pool": len(pool), "n_forks": len(forks), "excluded": excluded}, f, indent=1)
+        json.dump({"n_pool": len(pool), "n_forks": len(forks), "max_tries": args.max_tries,
+                   "tries_histogram": {k: tries.count(k) for k in sorted(set(tries))}, "excluded": excluded}, f, indent=1)
 
     split = args.pool.replace("_target", "")
     if args.sources_out and split in splits.get("pairs", {}):

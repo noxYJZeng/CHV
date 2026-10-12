@@ -21,6 +21,40 @@ def select_fork_turn(ep: Episode, rng: random.Random) -> Optional[int]:
     return rng.choice(cands) if cands else None
 
 
+def sample_fork_episodes(questions, policy, env_factory, seed: int, select_seed: int = 42, max_tries: int = 4,
+                         temperature: float = 1.0):
+    """One pi_0 episode per question with a selected fork turn. Questions whose episode has no non-final
+    search decision are re-sampled (new seed) up to ``max_tries`` times, then excluded.
+
+    Returns (episodes, turns, tries, excluded) with episodes/turns/tries aligned to the kept questions in
+    their original order.
+    """
+    from chv.search_episode import new_episode, run_episodes
+
+    rng = random.Random(select_seed)
+    found = {}
+    pending = list(range(len(questions)))
+    last_len = {}
+    for attempt in range(max_tries):
+        eps = run_episodes([new_episode(questions[i]) for i in pending], policy, env_factory,
+                           temperature=temperature, seed=seed + 1_000 * attempt)
+        still = []
+        for i, ep in zip(pending, eps):
+            t = select_fork_turn(ep, rng)
+            if t is None:
+                still.append(i)
+                last_len[i] = len(ep.turns)
+            else:
+                found[i] = (ep, t, attempt + 1)
+        pending = still
+        if not pending:
+            break
+    kept = sorted(found)
+    excluded = [{"qid": questions[i].qid, "reason": "no non-final search decision", "tries": max_tries,
+                 "n_turns_last": last_len[i]} for i in pending]
+    return ([found[i][0] for i in kept], [found[i][1] for i in kept], [found[i][2] for i in kept], excluded)
+
+
 @dataclass
 class Sibling:
     response: str
