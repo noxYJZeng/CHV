@@ -25,14 +25,18 @@ from chv.search_episode import Episode
 from chv.writer_prompt import copied_strings, parse_skill, writer_prompt
 
 
-def openai_annotator(base_url: str, api_key: str, model: str, timeout: int = 120) -> Callable[[str], str]:
+def openai_annotator(base_url: str, api_key: str, model: str, timeout: int = 300,
+                     no_thinking: bool = False) -> Callable[[str], str]:
+    """``no_thinking`` sends ``chat_template_kwargs`` (vLLM OpenAI server) to disable Qwen3 thinking."""
     import requests
 
     def call(prompt: str) -> str:
+        body = {"model": model, "temperature": 0.0, "max_tokens": 1024,
+                "messages": [{"role": "user", "content": prompt}]}
+        if no_thinking:
+            body["chat_template_kwargs"] = {"enable_thinking": False}
         r = requests.post(f"{base_url.rstrip('/')}/chat/completions", timeout=timeout,
-                          headers={"Authorization": f"Bearer {api_key}"},
-                          json={"model": model, "temperature": 0.0, "max_tokens": 1024,
-                                "messages": [{"role": "user", "content": prompt}]})
+                          headers={"Authorization": f"Bearer {api_key}"}, json=body)
         r.raise_for_status()
         return r.json()["choices"][0]["message"]["content"]
 
@@ -89,6 +93,7 @@ def main():
     ap.add_argument("--temperature", type=float, default=0.4, help="SEED's SFT rollout temperature")
     ap.add_argument("--val_ratio", type=float, default=0.05)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--workers", type=int, default=16, help="concurrent annotation requests")
     ap.add_argument("--out_dir", required=True)
     args = ap.parse_args()
 
@@ -102,8 +107,8 @@ def main():
     eps = run_episodes([new_episode(q) for q in qs for _ in range(args.rollouts)], policy,
                        EnvFactory(args.search_url), temperature=args.temperature, seed=args.seed)
     ann = openai_annotator(os.environ["OPENAI_BASE_URL"], os.environ.get("OPENAI_API_KEY", "EMPTY"),
-                           os.environ["OPENAI_MODEL"])
-    print(json.dumps(export(annotate(eps, ann), Path(args.out_dir), args.val_ratio, args.seed)))
+                           os.environ["OPENAI_MODEL"], no_thinking=os.environ.get("CHV_ANNOTATOR_NO_THINK") == "1")
+    print(json.dumps(export(annotate(eps, ann, workers=args.workers), Path(args.out_dir), args.val_ratio, args.seed)))
 
 
 if __name__ == "__main__":

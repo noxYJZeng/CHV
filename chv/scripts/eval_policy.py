@@ -24,6 +24,7 @@ def main():
     ap.add_argument("--search_url", default="http://127.0.0.1:8000/retrieve")
     ap.add_argument("--out")
     ap.add_argument("--compare", nargs=2)
+    ap.add_argument("--limit_per_source", type=int, default=None, help="smoke tests only")
     args = ap.parse_args()
 
     if args.make_panels:
@@ -38,7 +39,7 @@ def main():
     from chv.search_episode import EnvFactory, Question, new_episode, run_episodes
 
     panels = json.loads(Path(args.panels).read_text())
-    qs = [Question(**q) for rows in panels.values() for q in rows]
+    qs = [Question(**q) for rows in panels.values() for q in rows[:args.limit_per_source]]
     policy = VLLMPolicy(args.model, enable_lora=args.lora is not None)
 
     class View:

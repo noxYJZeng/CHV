@@ -9,9 +9,14 @@ DEFAULT_MAX_TOKENS = 512  # SEED's data.max_response_length for search
 
 class VLLMPolicy:
     def __init__(self, model_path: str, max_tokens: int = DEFAULT_MAX_TOKENS, enable_lora: bool = False,
-                 max_lora_rank: int = 16, gpu_memory_utilization: float = 0.85, tensor_parallel_size: int = 1,
+                 max_lora_rank: int = 16, gpu_memory_utilization: Optional[float] = None, tensor_parallel_size: int = 1,
                  max_model_len: int = 8192):
+        import os
+
         from vllm import LLM
+
+        if gpu_memory_utilization is None:  # the in-job retriever shares the GPU (E5 index ~33 GB in fp16)
+            gpu_memory_utilization = float(os.environ.get("CHV_VLLM_GPU_UTIL", "0.85"))
 
         self.llm = LLM(model=model_path, enable_lora=enable_lora, max_lora_rank=max_lora_rank,
                        gpu_memory_utilization=gpu_memory_utilization, tensor_parallel_size=tensor_parallel_size,

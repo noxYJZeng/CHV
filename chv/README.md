@@ -29,20 +29,15 @@ Versions: tag `stage1-v1` (branch `chv`) is the Stage-1-only code; branch `stage
 
 ## Order of jobs on ICE
 
-Cluster facts (checked 2026-10-03): account `coc`, QOS `coc-ice`; use partition `ice-gpu` (H100 x8,
-H200 x8, L40S x8 nodes); GPU jobs are limited to 16 h, so trainers checkpoint every 5 updates and
-resume automatically. The Search-R1 index and corpus already exist in `~/scratch/data/searchR1`.
-Paths and environments are set in `chv/ice/config.sh`. Run everything from the repository root.
+Cluster facts (checked 2026-10-03): account `coc`, QOS `coc-ice`; partition `ice-gpu` (H100, H200, L40S);
+GPU jobs are limited to 16 h, so trainers checkpoint every 5 updates and resume. Each GPU job that needs
+search starts its own E5 retriever on its GPU (`chv/ice/lib.sh`), so no job depends on a separate 16 h
+retriever job. The existing `sdar` env runs this repo from the repository root (no install).
 
-1. `sbatch chv/ice/setup_cpu.sbatch` (CPU): checks that the existing `sdar` env runs this repo (no clone, no
-   install), then prepares the data. Unit tests run locally.
-3. `sbatch chv/ice/retriever.sbatch` (2 x L40S); it writes its URL to `$DATA/retriever_url`.
-4. `STAGE=data sbatch chv/ice/warmstart.sbatch`, then `STAGE=sft` -> pi_0.
-5. `STAGE=smoke`, then `STAGE=pilot`, then `STAGE=banks` with `chv/ice/banks.sbatch`.
-6. `MODE=chv|likelihood SEED=17|29|43 sbatch chv/ice/train_writer.sbatch` (6 runs);
-   `MODE=same_question|trajectory UPDATES=50` (1 seed each).
-7. `SPLIT=dev sbatch chv/ice/eval_ha.sbatch` (tuning, Oct 29 gate); `SPLIT=audit` once at the end.
-8. Stage 2 (only if the gate passes): `COND=... SEED=17 ENV_STEP_CAP=... bash chv/ice/chain.sh 3 chv/ice/stage2.sbatch`.
+1. `sbatch chv/ice/setup_cpu.sbatch` (CPU): import check and data preparation.
+2. `bash chv/ice/submit_pipeline.sh`: smoke test -> warm-start data (local Qwen3-8B annotator) -> SFT
+   (pi_0) -> R pilot -> banks -> 8 writer runs -> dev HA report, chained with `afterok`.
+3. Stage 2 (only if the Oct 29 gate passes): `COND=... SEED=17 ENV_STEP_CAP=... bash chv/ice/chain.sh 3 chv/ice/stage2.sbatch`.
 
 ## Pipeline
 

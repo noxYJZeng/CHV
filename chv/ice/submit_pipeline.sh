@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Submit the Stage-1 chain with dependencies (run from the repo root on the login node):
+#   smoke -> warm-start data -> SFT (pi_0) -> R pilot -> banks -> 8 writer runs (2 links each) -> dev HA report
+# afterok: a failed step stops everything after it. Job ids are appended to $DATA/logs/pipeline_jobs.txt.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+source chv/ice/config.sh
+mkdir -p "$DATA/logs"
+log="$DATA/logs/pipeline_jobs.txt"; echo "== $(date)" >> "$log"
+sub() { local name=$1; shift; local id; id=$(sbatch --parsable "$@"); echo "$name $id" | tee -a "$log" >&2; echo "$id"; }
+
+dep=""
+if [ "${SKIP_SMOKE:-0}" != 1 ]; then dep=$(sub smoke chv/ice/smoke.sbatch); fi
+after() { [ -n "$1" ] && echo "--dependency=afterok:$1" || true; }
+WS=$(sub warmstart_data $(after "$dep") chv/ice/warmstart_data.sbatch)
+SFT=$(sub sft --dependency=afterok:"$WS" chv/ice/sft.sbatch)
+PILOT=$(STAGE=pilot sub pilot --dependency=afterok:"$SFT" chv/ice/banks.sbatch)
+BANKS=$(STAGE=banks sub banks --dependency=afterok:"$PILOT" chv/ice/banks.sbatch)
+finals=()
+for m in chv likelihood; do
+  for s in 17 29 43; do
+    a=$(MODE=$m SEED=$s sub "writer_${m}_s${s}_1" --dependency=afterok:"$BANKS" chv/ice/train_writer.sbatch)
+    b=$(MODE=$m SEED=$s sub "writer_${m}_s${s}_2" --dependency=afterany:"$a" chv/ice/train_writer.sbatch)
+    finals+=("$b")
+  done
+done
+for m in same_question trajectory; do
+  MODE=$m SEED=17 UPDATES=50 sub "writer_${m}_s17" --dependency=afterok:"$BANKS" chv/ice/train_writer.sbatch >/dev/null
+done
+SPLIT=dev sub eval_dev --dependency=afterok:$(IFS=:; echo "${finals[*]}") chv/ice/eval_ha.sbatch >/dev/null
+echo "submitted; see $log" >&2

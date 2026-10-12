@@ -73,8 +73,10 @@ GenerateFn = Callable[[List[str], int], List[List[Dict]]]  # prompts, n -> [{"te
 
 class WriterTrainer:
     def __init__(self, model, tokenizer, forks: Sequence[Fork], episodes: Dict[str, Episode], cfg: TrainConfig,
-                 out_dir: str, generate_fn: Optional[GenerateFn] = None, chat_template_kwargs: Optional[Dict] = None):
-        """``model`` is a PEFT model whose adapter is the writer; with the adapter disabled it is pi_0."""
+                 out_dir: str, generate_fn: Optional[GenerateFn] = None, chat_template_kwargs: Optional[Dict] = None,
+                 on_update: Optional[Callable[[object], None]] = None):
+        """``model`` is a PEFT model whose adapter is the writer; with the adapter disabled it is pi_0.
+        ``on_update(model)`` runs after every optimizer step (and once at start), e.g. to sync vLLM."""
         self.model, self.tok, self.cfg = model, tokenizer, cfg
         self.adapter = model.active_adapter if isinstance(model.active_adapter, str) else model.active_adapter[0]
         self.kw = {"enable_thinking": False} if chat_template_kwargs is None else chat_template_kwargs
@@ -92,6 +94,7 @@ class WriterTrainer:
         self.fmt_cfg = SkillGenRewardConfig(downstream_gain_coef=cfg.downstream_coef)
         self.opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=cfg.lr)
         self.generate_fn = generate_fn or self._hf_generate
+        self.on_update = on_update
         self.out = Path(out_dir)
         self.out.mkdir(parents=True, exist_ok=True)
         (self.out / "config.json").write_text(json.dumps(asdict(cfg), indent=1))
@@ -236,6 +239,8 @@ class WriterTrainer:
                 items.append({"prompt_ids": p_ids, "completion_ids": c_ids, "adv": float(a)})
 
         loss = self._policy_loss(items)
+        if self.on_update:
+            self.on_update(self.model)
         log = {"update": u, "loss": loss, "seconds": time.time() - t0,
                **{f"{k}_mean": float(np.mean(v)) for k, v in stats.items()},
                "downstream_std": float(np.std(stats["downstream"]))}
@@ -251,6 +256,8 @@ class WriterTrainer:
     def train(self) -> None:
         state = load_checkpoint(str(self.out), self.model, self.adapter, self.opt)
         start = state["next_update"] if state else 0
+        if self.on_update:
+            self.on_update(self.model)  # sampler starts from the current (possibly restored) writer
         for u in range(start, self.cfg.updates):
             self.step(u)
             if (u + 1) % self.cfg.save_every == 0 or u + 1 == self.cfg.updates:

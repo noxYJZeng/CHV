@@ -19,6 +19,7 @@ def main():
     ap.add_argument("--episodes", required=True, help="pi_0 episodes of the training questions (source episodes)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--dtype", default="bfloat16")
+    ap.add_argument("--generator", choices=["vllm", "hf"], default="vllm", help="skill sampling backend")
     for f in fields(TrainConfig):
         ap.add_argument(f"--{f.name}", type=type(f.default), default=f.default)
     args = ap.parse_args()
@@ -34,7 +35,32 @@ def main():
                                                 device_map="cuda" if torch.cuda.is_available() else None)
     model = get_peft_model(base, LoraConfig(r=cfg.lora_r, lora_alpha=cfg.lora_alpha, lora_dropout=cfg.lora_dropout,
                                             target_modules="all-linear", task_type="CAUSAL_LM"))
-    WriterTrainer(model, tok, load_bank(args.bank), load_episodes(args.episodes), cfg, args.out).train()
+    gen_fn = sync = None
+    if args.generator == "vllm":
+        from chv.policy_vllm import VLLMPolicy
+
+        policy = VLLMPolicy(args.model, enable_lora=True, max_lora_rank=max(16, cfg.lora_r))
+        sync_state = {"v": 0, "path": None}
+
+        def sync(m):
+            import shutil
+
+            old = sync_state["path"]
+            sync_state["v"] += 1
+            path = f"{args.out}/writer_sync/v{sync_state['v']}"
+            m.save_pretrained(path)
+            sync_state["path"] = path
+            if old:  # keep one synced copy on disk
+                shutil.rmtree(old, ignore_errors=True)
+
+        def gen_fn(prompts, n):
+            outs = policy.generate(prompts, n=n, temperature=cfg.temperature, seed=cfg.seed * 1_000 + sync_state["v"],
+                                   lora_path=sync_state["path"], lora_id=sync_state["v"],
+                                   max_tokens=cfg.max_new_tokens)
+            return [[{"text": t} for t in row] for row in outs]
+
+    WriterTrainer(model, tok, load_bank(args.bank), load_episodes(args.episodes), cfg, args.out,
+                  generate_fn=gen_fn, on_update=sync).train()
 
 
 if __name__ == "__main__":

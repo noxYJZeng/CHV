@@ -10,7 +10,4 @@ export PY_RET=${PY_RET:-$ENVS/retriever/bin/python}             # faiss 1.8.0, t
 export PI0=${PI0:-$DATA/models/qwen3-1.7b-chv-sft}
 export BASE_MODEL=${BASE_MODEL:-Qwen/Qwen3-1.7B}
 export HF_HOME=${HF_HOME:-$HOME/scratch/.cache/huggingface}
-# The retriever job writes its URL here; other jobs read it unless SEARCH_URL is set.
-export RETRIEVER_URL_FILE=$DATA/retriever_url
-if [[ -z "${SEARCH_URL:-}" && -f "$RETRIEVER_URL_FILE" ]]; then export SEARCH_URL=$(cat "$RETRIEVER_URL_FILE"); fi
-export SEARCH_URL=${SEARCH_URL:-http://127.0.0.1:8000/retrieve}
+export ANNOTATOR_MODEL=${ANNOTATOR_MODEL:-Qwen/Qwen3-8B}       # local warm-start annotator (no API)

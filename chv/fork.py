@@ -72,6 +72,8 @@ def build_forks(
     Continuations use the frozen policy without any skill. ``outcome_R`` extra continuations per
     sibling are run with a disjoint seed to form the independent outcome-check bank.
     """
+    if not episodes:
+        return []
     states = [prefix(ep, t) for ep, t in zip(episodes, turn_indices)]
     prompts = [build_prompt(s.q.question, s.turns) for s in states]
     sib_responses = policy.generate(prompts, n=K, temperature=temperature, seed=seed)

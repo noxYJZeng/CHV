@@ -8,8 +8,7 @@
 #SBATCH -o slurm-%x-%j.out
 # SPLIT=dev (tuning, Oct 29 gate) | audit (once, after settings are frozen)
 set -euo pipefail
-source "$SLURM_SUBMIT_DIR/chv/ice/config.sh"
-cd "$CHV_ROOT"
+source "$SLURM_SUBMIT_DIR/chv/ice/config.sh"; cd "$CHV_ROOT"
 SPLIT=${SPLIT:?set SPLIT}; B="$DATA/chv/banks"; E="$DATA/chv/eval/$SPLIT"; mkdir -p "$E"
 "$PY_CHV" -m chv.scripts.write_skills --sources "$B/${SPLIT}_sources.jsonl" --model "$PI0" --name sft --out "$E/sft.jsonl"
 skills=("$E/sft.jsonl")

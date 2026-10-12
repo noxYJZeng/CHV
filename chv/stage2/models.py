@@ -112,7 +112,7 @@ class VLLMSamplers:
     """vLLM views for GPU runs: base pi_0, the frozen writer LoRA, and the actor LoRA synced each update."""
 
     def __init__(self, base_model: str, writer_lora: Optional[str], sync_dir: str, max_tokens: int = DEFAULT_MAX_TOKENS,
-                 gpu_memory_utilization: float = 0.35, max_lora_rank: int = 64):
+                 gpu_memory_utilization: Optional[float] = None, max_lora_rank: int = 64):
         from chv.policy_vllm import VLLMPolicy
 
         self.policy = VLLMPolicy(base_model, max_tokens=max_tokens, enable_lora=True, max_lora_rank=max_lora_rank,
@@ -121,10 +121,15 @@ class VLLMSamplers:
         self.version = 0
 
     def sync_actor(self, pm: PolicyModel) -> None:
+        import shutil
+
+        old = f"{self.sync_dir}/actor_v{self.version}" if self.version else None
         self.version += 1
         path = f"{self.sync_dir}/actor_v{self.version}"
         pm.model.save_pretrained(path, selected_adapters=["actor"])
         self.actor_path = f"{path}/actor" if os.path.isdir(f"{path}/actor") else path  # PEFT nests named adapters
+        if old:  # keep one synced copy on disk
+            shutil.rmtree(old, ignore_errors=True)
 
     def view(self, which: str):
         outer = self
