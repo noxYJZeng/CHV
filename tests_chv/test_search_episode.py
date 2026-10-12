@@ -55,3 +55,18 @@ def test_forks_keep_prefix_and_fix_first_action(question, env_factory):
     assert all(len(s.returns) == 3 and len(s.outcome_returns) == 2 for s in f.siblings)
     assert f.state["turns"] == [vars(x) for x in ep.turns[:t]]
     assert f.returns_matrix().shape == (4, 3)
+
+
+def test_retriever_error_fails_fast(question, env_factory):
+    import pytest
+
+    from chv.search_episode import RetrieverError
+    from tests_chv.conftest import FakeSearchEnv
+
+    class Broken(FakeSearchEnv):
+        def _execute_tool(self, g, n, q):
+            return '\n<information>{"result": "Search error: connection refused"}</information>\n'
+
+    env_factory.env_cls = Broken
+    with pytest.raises(RetrieverError):
+        run_episodes([new_episode(question)], FakePolicy(0.5), env_factory, seed=0)

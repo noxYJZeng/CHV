@@ -101,12 +101,22 @@ class EnvFactory:
         return env
 
 
+class RetrieverError(RuntimeError):
+    """The search tool returned an error string instead of passages; never train or build banks on it."""
+
+
+# SEED's SearchToolGroup reports retriever failures as ordinary observations; these are its messages.
+_RETRIEVER_ERRORS = ('"result": "Search error', '"result": "Search request failed')
+
+
 def _step(env, ep: Episode, prompt: str, response: str) -> None:
     actions, valids = search_projection([response])
     action = actions[0]
     out = env.step(action)
     obs = out["observations"]
     raw = obs[0]["content"] if obs else ""
+    if any(m in raw for m in _RETRIEVER_ERRORS):
+        raise RetrieverError(f"retriever failed for {ep.q.qid}: {raw[:300]}")
     ep.turns.append(Turn(prompt=prompt, response=response, action=action, valid=bool(valids[0]),
                          information=raw.strip(), information_raw=raw))
     if out["done"]:

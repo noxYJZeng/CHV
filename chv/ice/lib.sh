@@ -27,7 +27,8 @@ _wait_http() {  # url, data ('' for GET), pid, log, max_minutes
 
 start_retriever() {  # [gpu index within the job, default 0]; exports SEARCH_URL
   local gpu=${1:-0} port=$((20000 + SLURM_JOB_ID % 20000)) log="$DATA/logs/retriever-$SLURM_JOB_ID.log"
-  CUDA_VISIBLE_DEVICES=$gpu "$PY_RET" examples/search/retriever/retrieval_server.py \
+  # chv/retrieval_server.py: SEED's E5 retriever behind one worker thread (GPU faiss is not thread-safe)
+  CUDA_VISIBLE_DEVICES=$gpu "$PY_RET" chv/retrieval_server.py \
       --index_path "$SEARCHR1_DIR/e5_Flat.index" --corpus_path "$SEARCHR1_DIR/wiki-18.jsonl" --topk 3 \
       --retriever_name e5 --retriever_model intfloat/e5-base-v2 --faiss_gpu --port "$port" > "$log" 2>&1 &
   RETRIEVER_PID=$!
