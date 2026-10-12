@@ -4,7 +4,7 @@
 #SBATCH -t 12:00:00
 #SBATCH -o slurm-%x-%j.out
 #SBATCH -J chv-banks
-#SBATCH --gres=gpu:h100:1
+#SBATCH --gres=gpu:h200:1
 #SBATCH --mem=200G
 # STAGE=pilot (64 states, K=8, 32 continuations; chooses R) | banks (train K=4, dev and audit K=8)
 set -euo pipefail

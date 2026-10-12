@@ -1,5 +1,6 @@
 # Helpers sourced by GPU jobs (after config.sh). Each job runs its own retriever so that no job depends on a
-# separate 16 h retriever job. The E5 flat index is loaded in fp16 (~33 GB) on one GPU of the job; start it
+# separate 16 h retriever job. The E5 flat index is loaded in fp16 (~33 GB) on one GPU of the job, but moving it
+# there needs another ~32 GB of temporary memory, which fails on an 80 GB H100: use H200 for retriever jobs. Start it
 # BEFORE vLLM, which sizes itself from the free memory (CHV_VLLM_GPU_UTIL).
 mkdir -p "$DATA/logs"
 RETRIEVER_PID=""

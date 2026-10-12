@@ -4,7 +4,7 @@
 #SBATCH -t 04:00:00
 #SBATCH -o slurm-%x-%j.out
 #SBATCH -J chv-wsdata
-#SBATCH --gres=gpu:h100:2
+#SBATCH --gres=gpu:h200:2
 #SBATCH --mem=200G
 # Warm-start SFT data: base-model episodes (GPU 0, with the retriever) annotated by a local $ANNOTATOR_MODEL (GPU 1)
 # using the CHV writer prompt.
