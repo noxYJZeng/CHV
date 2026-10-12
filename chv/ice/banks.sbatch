@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #SBATCH -p ice-gpu
 #SBATCH -c 16
-#SBATCH -t 16:00:00
+#SBATCH -t 12:00:00
 #SBATCH -o slurm-%x-%j.out
 #SBATCH -J chv-banks
 #SBATCH --gres=gpu:h100:1

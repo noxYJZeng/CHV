@@ -7,14 +7,16 @@ cd "$(dirname "$0")/../.."
 source chv/ice/config.sh
 mkdir -p "$DATA/logs"
 log="$DATA/logs/pipeline_jobs.txt"; echo "== $(date)" >> "$log"
-sub() { local name=$1; shift; local id; id=$(sbatch --parsable "$@"); echo "$name $id" | tee -a "$log" >&2; echo "$id"; }
+sub() {  # log first (never through a pipe), then report; a closed stdout/stderr must not abort the submission
+  local name=$1; shift; local id; id=$(sbatch --parsable "$@"); echo "$name $id" >> "$log"
+  { echo "$name $id" >&2; } 2>/dev/null || true; echo "$id"; }
 
 dep=""
 if [ "${SKIP_SMOKE:-0}" != 1 ]; then dep=$(sub smoke chv/ice/smoke.sbatch); fi
 after() { [ -n "$1" ] && echo "--dependency=afterok:$1" || true; }
 WS=$(sub warmstart_data $(after "$dep") chv/ice/warmstart_data.sbatch)
 SFT=$(sub sft --dependency=afterok:"$WS" chv/ice/sft.sbatch)
-PILOT=$(STAGE=pilot sub pilot --dependency=afterok:"$SFT" chv/ice/banks.sbatch)
+PILOT=$(STAGE=pilot sub pilot --dependency=afterok:"$SFT" -t 06:00:00 chv/ice/banks.sbatch)
 BANKS=$(STAGE=banks sub banks --dependency=afterok:"$PILOT" chv/ice/banks.sbatch)
 finals=()
 for m in chv likelihood; do

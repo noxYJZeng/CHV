@@ -4,7 +4,7 @@
 #SBATCH --gres=gpu:h100:1
 #SBATCH -c 8
 #SBATCH --mem=96G
-#SBATCH -t 16:00:00
+#SBATCH -t 06:00:00
 #SBATCH -o slurm-%x-%j.out
 # SPLIT=dev (tuning, Oct 29 gate) | audit (once, after settings are frozen)
 set -euo pipefail
