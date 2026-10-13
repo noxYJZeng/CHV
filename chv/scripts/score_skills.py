@@ -19,6 +19,7 @@ def main():
     ap.add_argument("--scorer", required=True, help="path to the frozen warm start pi_0")
     ap.add_argument("--out", required=True)
     ap.add_argument("--batch_size", type=int, default=8)
+    ap.add_argument("--all_tokens", action="store_true", help="score every response token, not just the query/answer span")
     args = ap.parse_args()
 
     import torch
@@ -29,7 +30,7 @@ def main():
 
     tok = AutoTokenizer.from_pretrained(args.scorer)
     model = AutoModelForCausalLM.from_pretrained(args.scorer, torch_dtype=torch.bfloat16, device_map="cuda")
-    scorer = DeltaScorer(model, tok, batch_size=args.batch_size)
+    scorer = DeltaScorer(model, tok, batch_size=args.batch_size, span_only=not args.all_tokens)
 
     forks = {f.fork_id: f for f in (Fork.from_dict(json.loads(l)) for l in Path(args.bank).read_text().splitlines())}
     base = {}
