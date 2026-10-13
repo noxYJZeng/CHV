@@ -1,4 +1,8 @@
-"""Generate one skill (greedy) per paired source episode with a writer (base model + optional LoRA)."""
+"""Generate skills per paired source episode with a writer (base model + optional LoRA).
+
+Default: one greedy skill per source. ``--n`` > 1 with ``--temperature`` > 0 samples candidates (one row
+per sample, with a ``sample`` index); ``--model`` may be any chat model (e.g. a stronger writer).
+"""
 
 from __future__ import annotations
 
@@ -20,27 +24,37 @@ def main():
     ap.add_argument("--name", required=True, help="writer name, e.g. chv_s17 or sft")
     ap.add_argument("--out", required=True)
     ap.add_argument("--max_new_tokens", type=int, default=512)
+    ap.add_argument("--n", type=int, default=1, help="skills per source")
+    ap.add_argument("--temperature", type=float, default=0.0)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--limit", type=int, default=None, help="first N sources")
     args = ap.parse_args()
+    if args.n > 1 and args.temperature <= 0:
+        raise SystemExit("--n > 1 needs --temperature > 0")
 
     from chv.policy_vllm import VLLMPolicy
     from chv.tokens import WRITER_MAX_PROMPT_TOKENS
 
-    rows = [json.loads(l) for l in Path(args.sources).read_text().splitlines()]
+    rows = [json.loads(l) for l in Path(args.sources).read_text().splitlines()][:args.limit]
     eps = [Episode.from_dict(r["source"]) for r in rows]
     policy = VLLMPolicy(args.model, enable_lora=args.lora is not None)
-    outs = policy.generate([writer_prompt(ep) for ep in eps], n=1, temperature=0.0, seed=0, lora_path=args.lora,
+    outs = policy.generate([writer_prompt(ep) for ep in eps], n=args.n, temperature=args.temperature, seed=args.seed, lora_path=args.lora,
                            max_tokens=args.max_new_tokens, max_prompt_tokens=WRITER_MAX_PROMPT_TOKENS)
     tok = policy.tok
     with open(args.out, "w") as f:
-        for r, ep, o in zip(rows, eps, outs):
-            skill = parse_skill(o[0]) or ""
-            ids = tok(skill, add_special_tokens=False)["input_ids"]
-            truncated = len(ids) > MAX_SKILL_TOKENS
-            if truncated:
-                skill = tok.decode(ids[:MAX_SKILL_TOKENS])
-            f.write(json.dumps({"writer": args.name, "target_fork_id": r["target_fork_id"], "skill": skill,
-                                "parsed": bool(skill), "truncated": truncated,
-                                "copied": copied_strings(skill, ep), "raw": o[0]}) + "\n")
+        for r, ep, row in zip(rows, eps, outs):
+            for j, raw in enumerate(row):
+                skill = parse_skill(raw) or ""
+                ids = tok(skill, add_special_tokens=False)["input_ids"]
+                truncated = len(ids) > MAX_SKILL_TOKENS
+                if truncated:
+                    skill = tok.decode(ids[:MAX_SKILL_TOKENS])
+                rec = {"writer": args.name, "target_fork_id": r["target_fork_id"], "source_qid": ep.q.qid,
+                       "skill": skill, "parsed": bool(skill), "truncated": truncated,
+                       "copied": copied_strings(skill, ep), "raw": raw}
+                if args.n > 1:
+                    rec["sample"] = j
+                f.write(json.dumps(rec) + "\n")
 
 
 if __name__ == "__main__":
