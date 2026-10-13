@@ -85,7 +85,7 @@ def main():
         with open(args.sources_out, "w") as f:
             for fk, ep in zip(forks, src_eps):
                 f.write(json.dumps({"target_fork_id": fk.fork_id, "source": ep.to_dict()}) + "\n")
-    print(json.dumps({"forks": len(forks), "excluded": len(excluded)}))
+    print(json.dumps({"forks": len(forks), "excluded": len(excluded), "prompts_truncated_to_4096": policy.truncated}))
 
 
 if __name__ == "__main__":

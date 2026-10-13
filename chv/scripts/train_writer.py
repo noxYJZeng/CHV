@@ -38,6 +38,7 @@ def main():
     gen_fn = sync = None
     if args.generator == "vllm":
         from chv.policy_vllm import VLLMPolicy
+        from chv.tokens import WRITER_MAX_PROMPT_TOKENS
 
         policy = VLLMPolicy(args.model, enable_lora=True, max_lora_rank=max(16, cfg.lora_r))
         sync_state = {"v": 0, "path": None}
@@ -56,7 +57,7 @@ def main():
         def gen_fn(prompts, n):
             outs = policy.generate(prompts, n=n, temperature=cfg.temperature, seed=cfg.seed * 1_000 + sync_state["v"],
                                    lora_path=sync_state["path"], lora_id=sync_state["v"],
-                                   max_tokens=cfg.max_new_tokens)
+                                   max_tokens=cfg.max_new_tokens, max_prompt_tokens=WRITER_MAX_PROMPT_TOKENS)
             return [[{"text": t} for t in row] for row in outs]
 
     WriterTrainer(model, tok, load_bank(args.bank), load_episodes(args.episodes), cfg, args.out,

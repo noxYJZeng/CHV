@@ -39,7 +39,7 @@ def _pm(with_writer=False):
 class TwoSearchPolicy(FakePolicy):
     """Searches twice (so turn 0 is a non-final search decision), then answers."""
 
-    def generate(self, prompts, n=1, temperature=1.0, seed=None):
+    def generate(self, prompts, n=1, temperature=1.0, seed=None, **kw):
         out = super().generate(prompts, n, temperature, seed)
         return [[r if "already taken 1 step" not in p else "<think>more</think><search>again</search>" for r in row]
                 for p, row in zip(prompts, out)]
@@ -54,7 +54,7 @@ class Samplers:
         outer = self
 
         class View:
-            def generate(self, prompts, n=1, temperature=1.0, seed=None):
+            def generate(self, prompts, n=1, temperature=1.0, seed=None, **kw):
                 outer.calls.append((view, "writer" if "episode_skill" in prompts[0] else "act"))
                 if "episode_skill" in prompts[0]:
                     return [['{"episode_skill": "Search the key entity, then verify before answering."}'] * n

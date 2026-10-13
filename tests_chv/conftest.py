@@ -29,7 +29,7 @@ class FakePolicy:
         self.p = p_correct
         self.calls = 0
 
-    def generate(self, prompts, n=1, temperature=1.0, seed=None):
+    def generate(self, prompts, n=1, temperature=1.0, seed=None, **kw):
         rng = random.Random(seed if seed is not None else self.calls)
         self.calls += 1
         outs = []

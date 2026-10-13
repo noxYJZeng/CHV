@@ -11,13 +11,17 @@ sub() {  # log first (never through a pipe), then report; a closed stdout/stderr
   local name=$1; shift; local id; id=$(sbatch --parsable "$@"); echo "$name $id" >> "$log"
   { echo "$name $id" >&2; } 2>/dev/null || true; echo "$id"; }
 
+# START_AT=smoke|warmstart|sft|pilot|banks skips the earlier steps (their outputs must already exist).
+START_AT=${START_AT:-$([ "${SKIP_SMOKE:-0}" = 1 ] && echo warmstart || echo smoke)}
+order=(smoke warmstart sft pilot banks); start=0
+for i in "${!order[@]}"; do [ "${order[$i]}" = "$START_AT" ] && start=$i; done
 dep=""
-if [ "${SKIP_SMOKE:-0}" != 1 ]; then dep=$(sub smoke chv/ice/smoke.sbatch); fi
 after() { [ -n "$1" ] && echo "--dependency=afterok:$1" || true; }
-WS=$(sub warmstart_data $(after "$dep") chv/ice/warmstart_data.sbatch)
-SFT=$(sub sft --dependency=afterok:"$WS" chv/ice/sft.sbatch)
-PILOT=$(STAGE=pilot sub pilot --dependency=afterok:"$SFT" -t 06:00:00 chv/ice/banks.sbatch)
-BANKS=$(STAGE=banks sub banks --dependency=afterok:"$PILOT" chv/ice/banks.sbatch)
+[ $start -le 0 ] && dep=$(sub smoke chv/ice/smoke.sbatch)
+[ $start -le 1 ] && dep=$(sub warmstart_data $(after "$dep") chv/ice/warmstart_data.sbatch)
+[ $start -le 2 ] && dep=$(sub sft $(after "$dep") chv/ice/sft.sbatch)
+[ $start -le 3 ] && dep=$(STAGE=pilot sub pilot $(after "$dep") -t 06:00:00 chv/ice/banks.sbatch)
+BANKS=$(STAGE=banks sub banks $(after "$dep") chv/ice/banks.sbatch)
 finals=()
 for m in chv likelihood; do
   for s in 17 29 43; do

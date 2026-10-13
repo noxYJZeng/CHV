@@ -16,6 +16,7 @@ import torch
 from chv.checkpoint import load_checkpoint, save_checkpoint
 from chv.fork import build_forks, select_fork_turn
 from chv.scorer import skill_prompt
+from chv.tokens import WRITER_MAX_PROMPT_TOKENS
 from chv.search_episode import Episode, EnvFactory, Question, new_episode, run_episodes
 from chv.stage2.advantages import episode_score, grpo_advantages, loo_branch_advantages
 from chv.stage2.losses import seed_actor_loss
@@ -84,7 +85,8 @@ class Stage2Trainer:
     # ------------------------------------------------------------------ data
     def _skills(self, eps: List[Episode]) -> List[str]:
         sampler = self.samplers(WRITER_VIEW[self.cfg.condition])
-        outs = sampler.generate([writer_prompt(ep) for ep in eps], n=1, temperature=0.0, seed=0)
+        outs = sampler.generate([writer_prompt(ep) for ep in eps], n=1, temperature=0.0, seed=0,
+                                max_prompt_tokens=WRITER_MAX_PROMPT_TOKENS)
         skills = []
         for o in outs:
             s = parse_skill(o[0]) or ""

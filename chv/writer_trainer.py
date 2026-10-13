@@ -32,6 +32,7 @@ from chv.checkpoint import load_checkpoint, save_checkpoint
 from chv.fork import Fork
 from chv.reward import group_advantages, writer_reward
 from chv.scorer import DeltaScorer
+from chv.tokens import WRITER_MAX_PROMPT_TOKENS, chat_prompt_ids
 from chv.search_episode import Episode
 from chv.writer_prompt import copied_strings, parse_skill, writer_prompt
 from seed.skill_gen import SkillGenRewardConfig, compute_skill_gen_reward
@@ -101,9 +102,7 @@ class WriterTrainer:
 
     # ----------------------------------------------------------------- generation
     def _chat_ids(self, text: str) -> List[int]:
-        s = self.tok.apply_chat_template([{"role": "user", "content": text}], add_generation_prompt=True,
-                                         tokenize=False, **self.kw)
-        return self.tok(s, add_special_tokens=False)["input_ids"]
+        return chat_prompt_ids(self.tok, text, WRITER_MAX_PROMPT_TOKENS, self.kw)
 
     @torch.no_grad()
     def _hf_generate(self, prompts: List[str], n: int) -> List[List[Dict]]:

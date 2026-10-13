@@ -23,12 +23,13 @@ def main():
     args = ap.parse_args()
 
     from chv.policy_vllm import VLLMPolicy
+    from chv.tokens import WRITER_MAX_PROMPT_TOKENS
 
     rows = [json.loads(l) for l in Path(args.sources).read_text().splitlines()]
     eps = [Episode.from_dict(r["source"]) for r in rows]
     policy = VLLMPolicy(args.model, enable_lora=args.lora is not None)
     outs = policy.generate([writer_prompt(ep) for ep in eps], n=1, temperature=0.0, seed=0, lora_path=args.lora,
-                           max_tokens=args.max_new_tokens)
+                           max_tokens=args.max_new_tokens, max_prompt_tokens=WRITER_MAX_PROMPT_TOKENS)
     tok = policy.tok
     with open(args.out, "w") as f:
         for r, ep, o in zip(rows, eps, outs):

@@ -15,6 +15,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import torch
 
+from chv.tokens import POLICY_MAX_PROMPT_TOKENS, chat_prompt_ids
 from seed.prompting import build_augmented_observation_text
 
 _SPAN_RE = (re.compile(r"<search>(.*?)</search>", re.I | re.S), re.compile(r"<answer>(.*?)</answer>", re.I | re.S))
@@ -49,9 +50,7 @@ class DeltaScorer:
         self.batch_size = batch_size
 
     def _prompt_ids(self, observation: str) -> List[int]:
-        text = self.tok.apply_chat_template([{"role": "user", "content": observation}], add_generation_prompt=True,
-                                            tokenize=False, **self.kw)
-        return self.tok(text, add_special_tokens=False)["input_ids"]
+        return chat_prompt_ids(self.tok, observation, POLICY_MAX_PROMPT_TOKENS, self.kw)
 
     def _response_ids_and_mask(self, response: str) -> Tuple[List[int], List[bool], bool]:
         enc = self.tok(response, add_special_tokens=False, return_offsets_mapping=True)

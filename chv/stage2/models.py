@@ -15,6 +15,8 @@ from typing import Dict, List, Optional, Sequence
 
 import torch
 
+from chv.tokens import POLICY_MAX_PROMPT_TOKENS, WRITER_MAX_PROMPT_TOKENS, chat_prompt_ids
+
 DEFAULT_MAX_TOKENS = 512
 
 
@@ -50,10 +52,8 @@ class PolicyModel:
                     p.requires_grad_(False)
 
     # ------------------------------------------------------------------ tokens
-    def prompt_ids(self, observation: str) -> List[int]:
-        text = self.tok.apply_chat_template([{"role": "user", "content": observation}], add_generation_prompt=True,
-                                            tokenize=False, **self.kw)
-        return self.tok(text, add_special_tokens=False)["input_ids"]
+    def prompt_ids(self, observation: str, max_tokens: Optional[int] = POLICY_MAX_PROMPT_TOKENS) -> List[int]:
+        return chat_prompt_ids(self.tok, observation, max_tokens, self.kw)
 
     def response_ids(self, response: str) -> List[int]:
         ids = self.tok(response, add_special_tokens=False)["input_ids"]
@@ -90,7 +90,7 @@ class HFSampler:
         self.pm, self.which, self.max_new_tokens = pm, which, max_new_tokens
 
     @torch.no_grad()
-    def generate(self, prompts, n=1, temperature=1.0, seed=None):
+    def generate(self, prompts, n=1, temperature=1.0, seed=None, max_prompt_tokens=POLICY_MAX_PROMPT_TOKENS):
         tok = self.pm.tok
         dev = next(self.pm.model.parameters()).device
         if seed is not None:
@@ -98,7 +98,7 @@ class HFSampler:
         out = []
         with self.pm.use(self.which):
             for p in prompts:
-                ids = torch.tensor([self.pm.prompt_ids(p)], device=dev)
+                ids = torch.tensor([self.pm.prompt_ids(p, max_prompt_tokens)], device=dev)
                 kwargs = dict(do_sample=temperature > 0, max_new_tokens=self.max_new_tokens, num_return_sequences=n,
                               pad_token_id=tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id)
                 if temperature > 0:
@@ -136,8 +136,9 @@ class VLLMSamplers:
         lora = {"actor": lambda: outer.actor_path, "writer": lambda: outer.writer_lora, "base": lambda: None}[which]
 
         class _View:
-            def generate(self, prompts, n=1, temperature=1.0, seed=None):
+            def generate(self, prompts, n=1, temperature=1.0, seed=None, max_prompt_tokens=POLICY_MAX_PROMPT_TOKENS):
                 return outer.policy.generate(prompts, n=n, temperature=temperature, seed=seed, lora_path=lora(),
-                                             lora_id=outer.version if which == "actor" else 10_000)
+                                             lora_id=outer.version if which == "actor" else 10_000,
+                                             max_prompt_tokens=max_prompt_tokens)
 
         return _View()
