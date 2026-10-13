@@ -11,6 +11,15 @@ import numpy as np
 from chv.search_episode import Episode, EnvFactory, Policy, build_prompt, prefix, run_episodes
 
 
+def final_answer(ep: Episode) -> str:
+    """Text inside the episode's last <answer> tag ('' if it never answered), as SEED's EM scorer extracts it."""
+    import re
+
+    text = "".join(t.action for t in ep.turns)
+    found = re.findall(r"<answer>(.*?)</answer>", text, re.DOTALL)
+    return found[-1].strip() if found else ""
+
+
 def fork_candidates(ep: Episode) -> List[int]:
     """Non-final search decisions: turns whose action is a search and that are not the last turn."""
     return [t for t, turn in enumerate(ep.turns[:-1]) if turn.action.startswith("<search>")]
@@ -62,6 +71,7 @@ class Sibling:
     returns: List[float]  # R continuation rewards (EM)
     outcome_returns: List[float] = field(default_factory=list)  # independent outcome-check bank
     env_steps: int = 0  # environment steps used by all continuations of this sibling
+    answers: List[str] = field(default_factory=list)  # final answer text of every continuation (returns, then outcome)
 
     @property
     def G(self) -> float:
@@ -133,8 +143,9 @@ def build_forks(
             rewards = [float(c.reward or 0.0) for c in conts]
             action = conts[0].turns[len(state.turns)].action if conts else ""
             steps = sum(len(c.turns) - len(state.turns) for c in conts)
+            answers = [final_answer(c) for c in conts]
             sibs.append(Sibling(response=resp, action=action, returns=rewards[:R], outcome_returns=rewards[R:],
-                                env_steps=steps))
+                                env_steps=steps, answers=answers))
         forks.append(Fork(fork_id=f"{ep.q.qid}@{t}", qid=ep.q.qid, data_source=ep.q.data_source, turn_index=t,
                           state=state.to_dict(), prompt=prompt, siblings=sibs))
     return forks

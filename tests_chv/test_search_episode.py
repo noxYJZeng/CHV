@@ -102,3 +102,20 @@ def test_sample_fork_episodes_retries_then_excludes(env_factory):
     assert [e.q.qid for e in eps] == ["nq-0", "nq-1"] and tries == [1, 2]
     assert all(t in (0, 1) for t in turns)
     assert excluded == [{"qid": "nq-2", "reason": "no non-final search decision", "tries": 3, "n_turns_last": 1}]
+
+
+def test_forks_store_continuation_answers(question, env_factory):
+    from chv.fork import build_forks
+    from tests_chv.conftest import FakePolicy
+
+    class TwoSearch(FakePolicy):
+        def generate(self, prompts, n=1, temperature=1.0, seed=None):
+            out = super().generate(prompts, n, temperature, seed)
+            return [[r if "already taken 1 step" not in p else "<search>more</search>" for r in row]
+                    for p, row in zip(prompts, out)]
+
+    ep = run_episodes([new_episode(question)], TwoSearch(), env_factory, seed=3)[0]
+    f = build_forks([ep], [0], FakePolicy(0.5), env_factory, K=3, R=4, seed=7, outcome_R=2)[0]
+    for s in f.siblings:
+        assert len(s.answers) == 6 and set(s.answers) <= {"Paris", "Lyon"}
+        assert s.returns == [1.0 if a == "Paris" else 0.0 for a in s.answers[:4]]
