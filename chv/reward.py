@@ -26,6 +26,14 @@ def writer_reward(deltas: Sequence[Sequence[float]], Gs: Sequence[Sequence[float
     return float(np.mean([fork_covariance(d, g, beta) for d, g in zip(deltas, Gs)]))
 
 
+def ha_reward(deltas: Sequence[Sequence[float]], Gs: Sequence[Sequence[float]]) -> float:
+    """r(s) = mean over target forks with an unequal-return pair of (state HA - 0.5); 0 if there are none."""
+    from chv.ha import state_pair_score
+
+    scores = [sc - 0.5 for sc in (state_pair_score(d, g) for d, g in zip(deltas, Gs)) if sc is not None]
+    return float(np.mean(scores)) if scores else 0.0
+
+
 def group_advantages(rewards: Sequence[float], eps: float = 1e-6) -> np.ndarray:
     """GRPO advantages among the M skills written for one source episode."""
     r = np.asarray(rewards, float)

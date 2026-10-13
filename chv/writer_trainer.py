@@ -13,6 +13,11 @@ writers differ only in the downstream component):
                  tokens, zeroed for failed episodes (secondary baseline)
   trajectory     (2 * R(tau) - 1) * mean Delta_s over the source episode's query/answer tokens
                  (trajectory-level A * delta, LOPD-style ablation)
+
+For the target-based modes, ``target_reward`` picks the per-target score: ``cov`` (the covariance
+above) or ``ha`` (HA - 0.5 on the target's siblings: pairwise sign agreement of Delta with G, which
+does not shrink with |Delta|). ``min_gap`` keeps only target forks whose sibling returns span more
+than that range (forks with tied returns carry no signal for either score).
 """
 
 from __future__ import annotations
@@ -32,7 +37,7 @@ from chv.checkpoint import load_checkpoint, save_checkpoint
 from chv.fork import Fork, final_answer
 from chv.returns import RETURN_KINDS, f1_score, returns_matrix
 from chv.logprobs import response_logprobs
-from chv.reward import group_advantages, writer_reward
+from chv.reward import group_advantages, ha_reward, writer_reward
 from chv.scorer import DeltaScorer
 from chv.tokens import WRITER_MAX_PROMPT_TOKENS, chat_prompt_ids
 from chv.search_episode import Episode
@@ -41,6 +46,7 @@ from seed.skill_gen import SkillGenRewardConfig, compute_skill_gen_reward
 
 MAX_SKILL_TOKENS = 192
 REWARD_MODES = ("chv", "same_question", "likelihood", "trajectory")
+TARGET_REWARDS = ("cov", "ha")
 
 
 @dataclass
@@ -60,6 +66,8 @@ class TrainConfig:
     reward_mode: str = "chv"
     returns: str = "em"  # sibling-return definition: "em" (preregistered) or "f1" (amendment 2026-10-12)
     downstream_coef: float = 1.0
+    target_reward: str = "cov"  # per-target score for chv/same_question: "cov" (preregistered) or "ha"
+    min_gap: float = 0.0  # keep target forks with max(G) - min(G) > min_gap (0 keeps every fork)
     seed: int = 17
     lora_r: int = 16
     lora_alpha: int = 32
@@ -72,6 +80,8 @@ class TrainConfig:
             raise ValueError(f"reward_mode must be one of {REWARD_MODES}")
         if self.returns not in RETURN_KINDS:
             raise ValueError(f"returns must be one of {RETURN_KINDS}")
+        if self.target_reward not in TARGET_REWARDS:
+            raise ValueError(f"target_reward must be one of {TARGET_REWARDS}")
 
 
 GenerateFn = Callable[[List[str], int], List[List[Dict]]]  # prompts, n -> [{"text", "ids"}] per prompt
@@ -86,7 +96,9 @@ class WriterTrainer:
         self.model, self.tok, self.cfg = model, tokenizer, cfg
         self.adapter = model.active_adapter if isinstance(model.active_adapter, str) else model.active_adapter[0]
         self.kw = {"enable_thinking": False} if chat_template_kwargs is None else chat_template_kwargs
-        self.forks = list(forks)
+        self.forks = [f for f in forks if cfg.min_gap <= 0 or np.ptp(returns_matrix(f, cfg.returns).mean(1)) > cfg.min_gap]
+        if not self.forks:
+            raise ValueError(f"no training fork has a return gap above min_gap={cfg.min_gap}")
         self.episodes = episodes
         self.sources = [episodes[k] for k in sorted(episodes)]
         self.forks_by_src = defaultdict(list)
@@ -161,6 +173,8 @@ class WriterTrainer:
                 return 0.0
             deltas = [self._fork_deltas(f, skill) for f in targets]
             Gs = [returns_matrix(f, self.cfg.returns).mean(1) for f in targets]
+            if self.cfg.target_reward == "ha":
+                return ha_reward(deltas, Gs)
             return writer_reward(deltas, Gs, beta=self.cfg.gate_beta)
         if mode == "likelihood":
             return self._episode_gain(src, skill, all_tokens=True)

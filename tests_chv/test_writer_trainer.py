@@ -162,3 +162,19 @@ def test_policy_loss_runs_in_train_mode(tmp_path):
     tr._policy_loss_active = lambda active: (modes.append(model.training), orig(active))[1]
     tr.step(0)
     assert modes == [True] and model.training is False  # checkpointing needs train mode; restored afterwards
+
+
+def test_ha_reward_and_min_gap(tmp_path):
+    from chv.reward import ha_reward
+
+    assert ha_reward([[0.3, 0.1, 0.2]], [[1.0, 0.0, 0.5]]) == pytest.approx(0.5)
+    assert ha_reward([[0.1, 0.3]], [[1.0, 0.0]]) == pytest.approx(-0.5)
+    assert ha_reward([[0.1, 0.3]], [[1.0, 1.0]]) == 0.0  # tied returns carry no signal
+    model, tok = _model()
+    forks, eps = _data()
+    gaps = [np.ptp(f.returns_matrix().mean(1)) for f in forks]
+    cfg = TrainConfig(updates=1, sources_per_update=4, targets_per_update=4, targets_per_skill=2, M=4,
+                      reward_mode="chv", target_reward="ha", min_gap=0.25, returns="em", micro_batch=2, seed=1)
+    tr = WriterTrainer(model, tok, forks, eps, cfg, str(tmp_path), generate_fn=stub_generate, chat_template_kwargs={})
+    assert len(tr.forks) == sum(g > 0.25 for g in gaps) < len(forks)
+    assert np.isfinite(tr.step(0)["loss"])
