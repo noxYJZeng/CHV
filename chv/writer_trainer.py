@@ -193,6 +193,13 @@ class WriterTrainer:
         active = [it for it in items if abs(it["adv"]) > 1e-8]
         if not active:
             return 0.0
+        self.model.train()  # gradient checkpointing only runs in train mode; no dropout, so values are unchanged
+        try:
+            return self._policy_loss_active(active)
+        finally:
+            self.model.eval()
+
+    def _policy_loss_active(self, active: List[Dict]) -> float:
         self.opt.zero_grad(set_to_none=True)
         total = 0.0
         for i in range(0, len(active), self.cfg.micro_batch):
@@ -264,6 +271,8 @@ class WriterTrainer:
     def train(self) -> None:
         state = load_checkpoint(str(self.out), self.model, self.adapter, self.opt)
         start = state["next_update"] if state else 0
+        if not state and (self.out / "log.jsonl").exists():  # a crashed attempt before the first checkpoint
+            (self.out / "log.jsonl").rename(self.out / f"log.discarded.{int(time.time())}.jsonl")
         if self.on_update:
             self.on_update(self.model)  # sampler starts from the current (possibly restored) writer
         for u in range(start, self.cfg.updates):

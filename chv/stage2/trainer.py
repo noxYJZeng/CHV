@@ -164,6 +164,17 @@ class Stage2Trainer:
         order = list(range(len(rows)))
         random.Random(cfg.seed + u).shuffle(order)
         logs = defaultdict(list)
+        pm.model.train()  # gradient checkpointing only runs in train mode; no dropout, so values are unchanged
+        try:
+            self._minibatch_steps(rows, order, prompts, resps, old, ref, teacher, logs)
+        finally:
+            pm.model.eval()
+        if self.on_update:
+            self.on_update(pm)
+        return {k: float(np.mean(v)) for k, v in logs.items()}
+
+    def _minibatch_steps(self, rows, order, prompts, resps, old, ref, teacher, logs) -> None:
+        cfg, pm = self.cfg, self.pm
         for mb in np.array_split(order, max(1, min(cfg.minibatches, len(order)))):
             mb = list(mb)
             lp = pm.token_logprobs([prompts[i] for i in mb], [resps[i] for i in mb], "actor", grad=True)
@@ -183,9 +194,6 @@ class Stage2Trainer:
             self.opt.step()
             for k, v in out.items():
                 logs[k].append(float(v))
-        if self.on_update:
-            self.on_update(pm)
-        return {k: float(np.mean(v)) for k, v in logs.items()}
 
     def step(self, u: int) -> Dict:
         t0 = time.time()
@@ -203,6 +211,8 @@ class Stage2Trainer:
     def train(self) -> None:
         state = load_checkpoint(str(self.out), self.pm.model, "actor", self.opt)
         start = 0
+        if not state and (self.out / "log.jsonl").exists():  # a crashed attempt before the first checkpoint
+            (self.out / "log.jsonl").rename(self.out / f"log.discarded.{int(time.time())}.jsonl")
         if state:
             start, self.env_steps = state["next_update"], state["env_steps"]
             if self.on_update:

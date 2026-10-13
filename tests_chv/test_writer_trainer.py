@@ -150,3 +150,15 @@ def test_f1_returns_change_the_chv_reward(tmp_path):
     tr_f1 = WriterTrainer(model, tok, forks, eps, TrainConfig(targets_per_skill=2, reward_mode="chv", returns="f1"),
                           str(tmp_path / "f1"), generate_fn=stub_generate, chat_template_kwargs={})
     assert tr_f1.downstream("Search the author first.", src, targets) != 0.0
+
+
+def test_policy_loss_runs_in_train_mode(tmp_path):
+    model, tok = _model()
+    forks, eps = _data()
+    cfg = TrainConfig(updates=1, sources_per_update=2, targets_per_update=2, targets_per_skill=1, M=4, seed=6)
+    tr = WriterTrainer(model, tok, forks, eps, cfg, str(tmp_path), generate_fn=stub_generate, chat_template_kwargs={})
+    modes = []
+    orig = tr._policy_loss_active
+    tr._policy_loss_active = lambda active: (modes.append(model.training), orig(active))[1]
+    tr.step(0)
+    assert modes == [True] and model.training is False  # checkpointing needs train mode; restored afterwards
