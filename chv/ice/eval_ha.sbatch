@@ -23,4 +23,4 @@ for s in 17 29 43; do
 done
 "$PY_CHV" -m chv.scripts.score_skills --bank "$B/$SPLIT.jsonl" --skills "${skills[@]}" --scorer "$PI0" --out "$E/deltas.jsonl"
 "$PY_CHV" -m chv.scripts.analyze_ha --bank "$B/$SPLIT.jsonl" --deltas "$E/deltas.jsonl" --chv chv_s17 chv_s29 chv_s43 \
-    --baseline sft --extra likelihood_s17 likelihood_s29 likelihood_s43 --out "$E/report.json"
+    --baseline sft --extra likelihood_s17 likelihood_s29 likelihood_s43 --returns "$RETURNS" --out "$E/report_$RETURNS.json"

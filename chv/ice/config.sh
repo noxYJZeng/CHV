@@ -13,3 +13,4 @@ export HF_HOME=${HF_HOME:-$HOME/scratch/.cache/huggingface}
 export ANNOTATOR_MODEL=${ANNOTATOR_MODEL:-Qwen/Qwen3-8B}       # local warm-start annotator (no API)
 # QOS coc-ice limits (2026-10-12): at most 960 GPU-minutes per job (GPUs x time limit) and 1920 GPU-minutes of
 # remaining time across a user's running jobs, so time limits are kept close to the expected run time.
+export RETURNS=${RETURNS:-f1}   # sibling returns for writer reward and HA (amendment 1, 2026-10-12; preregistered: em)

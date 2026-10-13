@@ -29,7 +29,8 @@ import numpy as np
 import torch
 
 from chv.checkpoint import load_checkpoint, save_checkpoint
-from chv.fork import Fork
+from chv.fork import Fork, final_answer
+from chv.returns import RETURN_KINDS, f1_score, returns_matrix
 from chv.reward import group_advantages, writer_reward
 from chv.scorer import DeltaScorer
 from chv.tokens import WRITER_MAX_PROMPT_TOKENS, chat_prompt_ids
@@ -56,6 +57,7 @@ class TrainConfig:
     micro_batch: int = 4
     gate_beta: float = 5.0
     reward_mode: str = "chv"
+    returns: str = "em"  # sibling-return definition: "em" (preregistered) or "f1" (amendment 2026-10-12)
     downstream_coef: float = 1.0
     seed: int = 17
     lora_r: int = 16
@@ -67,6 +69,8 @@ class TrainConfig:
     def __post_init__(self):
         if self.reward_mode not in REWARD_MODES:
             raise ValueError(f"reward_mode must be one of {REWARD_MODES}")
+        if self.returns not in RETURN_KINDS:
+            raise ValueError(f"returns must be one of {RETURN_KINDS}")
 
 
 GenerateFn = Callable[[List[str], int], List[List[Dict]]]  # prompts, n -> [{"text", "ids"}] per prompt
@@ -141,6 +145,12 @@ class WriterTrainer:
             ds = [sc.deltas(t.prompt, [t.response], skill)[0] for t in ep.turns]
         return float(np.mean(ds)) if ds else 0.0
 
+    def _episode_return(self, ep: Episode) -> float:
+        """Source-episode return under the configured definition (trajectory-level ablation)."""
+        if self.cfg.returns == "f1":
+            return f1_score(final_answer(ep), list(ep.q.ground_truth.get("target", [])))
+        return float(ep.reward or 0.0)
+
     def downstream(self, skill: str, src: Episode, targets: List[Fork]) -> float:
         if not skill:
             return 0.0
@@ -149,11 +159,11 @@ class WriterTrainer:
             if not targets:
                 return 0.0
             deltas = [self._fork_deltas(f, skill) for f in targets]
-            Gs = [f.returns_matrix().mean(1) for f in targets]
+            Gs = [returns_matrix(f, self.cfg.returns).mean(1) for f in targets]
             return writer_reward(deltas, Gs, beta=self.cfg.gate_beta)
         if mode == "likelihood":
             return self._episode_gain(src, skill, all_tokens=True)
-        return (2.0 * float(src.reward or 0.0) - 1.0) * self._episode_gain(src, skill, all_tokens=False)
+        return (2.0 * self._episode_return(src) - 1.0) * self._episode_gain(src, skill, all_tokens=False)
 
     def targets_for(self, src: Episode, update_targets: List[Fork], rng: random.Random) -> List[Fork]:
         k = self.cfg.targets_per_skill

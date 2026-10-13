@@ -12,5 +12,5 @@ source "$SLURM_SUBMIT_DIR/chv/ice/config.sh"; cd "$CHV_ROOT"
 export CHV_VLLM_GPU_UTIL=0.35   # vLLM samples skills; the HF writer and frozen scorer share the GPU
 MODE=${MODE:-chv}; SEED=${SEED:-17}; UPDATES=${UPDATES:-100}
 "$PY_CHV" -m chv.scripts.train_writer --model "$PI0" --bank "$DATA/chv/banks/train.jsonl" \
-    --episodes "$DATA/chv/banks/train_episodes.jsonl" --reward_mode "$MODE" --seed "$SEED" --updates "$UPDATES" \
+    --episodes "$DATA/chv/banks/train_episodes.jsonl" --reward_mode "$MODE" --returns "$RETURNS" --seed "$SEED" --updates "$UPDATES" \
     --out "$DATA/chv/runs/writer_${MODE}_s${SEED}"

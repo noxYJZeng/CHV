@@ -128,3 +128,25 @@ def test_writer_resume(tmp_path):
     opt = torch.optim.AdamW([p for p in m3.parameters() if p.requires_grad], lr=1e-2)
     assert load_checkpoint(str(tmp_path), m3, "default", opt) == {"next_update": 3}
     assert not all(torch.equal(saved[n], p) for n, p in m3.named_parameters() if p.requires_grad)  # moved on
+
+
+def test_f1_returns_change_the_chv_reward(tmp_path):
+    from chv.fork import Fork, Sibling
+
+    model, tok = _model()
+    forks, eps = _data()
+    # targets where EM ties (all 0) but F1 separates the siblings
+    for f in forks:
+        golds = f.state.get("q", {}).get("ground_truth", {}).get("target") if f.state else None
+        f.state = {"q": {"ground_truth": {"target": ["Jane Austen"]}}}
+        f.siblings = [Sibling(s.response, s.action, returns=[0.0, 0.0], answers=[a, a])
+                      for s, a in zip(f.siblings, ["Jane Austen", "Austen", "Jane", "Dickens"])]
+    src = eps["nq-0"]
+    base = TrainConfig(targets_per_skill=2, reward_mode="chv", returns="em")
+    tr_em = WriterTrainer(model, tok, forks, eps, base, str(tmp_path / "em"), generate_fn=stub_generate,
+                          chat_template_kwargs={})
+    targets = [f for f in forks if f.qid != src.q.qid and f.data_source == src.q.data_source][:2]
+    assert tr_em.downstream("Search the author first.", src, targets) == 0.0  # EM: all returns tied
+    tr_f1 = WriterTrainer(model, tok, forks, eps, TrainConfig(targets_per_skill=2, reward_mode="chv", returns="f1"),
+                          str(tmp_path / "f1"), generate_fn=stub_generate, chat_template_kwargs={})
+    assert tr_f1.downstream("Search the author first.", src, targets) != 0.0
