@@ -87,6 +87,65 @@ def no_experience_prompt(data_source: str) -> str:
     return NO_EXPERIENCE_TEMPLATE.format(task_type=TASK_TYPES[data_source])
 
 
+STATE_TEMPLATE = """An agent is about to make its next decision. Return ONLY valid JSON.
+
+You need to complete one field:
+1. Write one episode_skill that tells the agent how to handle its next step in the current state below.{experience_instruction}
+
+Important constraints:
+- Write episode_skill as one short policy-facing skill (at most two sentences).
+- You may refer to entities in the current question. Do not state or guess the final answer.
+- Return only this top-level field: episode_skill.
+
+Return format:
+{{
+  "episode_skill": "string"
+}}
+{experience}
+Current state:
+- Question: {question}
+- Steps taken so far: {history}
+"""
+
+STATE_EXPERIENCE_INSTRUCTION = (" Use the lesson from the past experience below where it applies to the current state.")
+
+STATE_EXPERIENCE = """
+Past experience (another question of the same kind):
+- Task description: {question}
+- episode_success: {outcome}
+- Interaction trajectory: {trajectory}
+"""
+
+
+def format_state_history(fork) -> str:
+    """The steps before the fork decision (observation, response, returned information); empty at turn 0."""
+    from chv.search_episode import Turn
+
+    turns = [Turn(**t) if isinstance(t, dict) else t for t in fork.state.get("turns", [])]
+    if not turns:
+        return "none (this is the first step)"
+    return "".join(f"\nStep {i}\nResponse: {t.response}\nReturned information: {t.information or ''}\n"
+                   for i, t in enumerate(turns))
+
+
+def state_prompt(fork, source: Optional[Episode] = None) -> str:
+    """Target-state-conditioned writer prompt: the target's visible history (question and earlier steps),
+    optionally with a source episode. Sibling actions and returns are never shown."""
+    exp = ""
+    if source is not None:
+        success = (source.reward or 0.0) >= 1.0
+        exp = STATE_EXPERIENCE.format(question=source.q.question, outcome="success" if success else "failure",
+                                      trajectory=format_trajectory(source))
+    return STATE_TEMPLATE.format(experience_instruction=STATE_EXPERIENCE_INSTRUCTION if source is not None else "",
+                                 experience=exp, question=fork.state["q"]["question"], history=format_state_history(fork))
+
+
+def mentions_gold(skill: str, golds) -> bool:
+    """Whether a normalized gold answer string appears in the skill (answer-leak check)."""
+    s = f" {_norm(skill)} "
+    return any(_norm(str(g)) and f" {_norm(str(g))} " in s for g in golds)
+
+
 def parse_skill(text: str) -> Optional[str]:
     for m in re.finditer(r"\{.*?\}", text, re.S):
         try:

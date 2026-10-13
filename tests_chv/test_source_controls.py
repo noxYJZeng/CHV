@@ -35,3 +35,38 @@ def test_reliability_summary_separates_label_and_target_noise():
     out = summarize(rows, [4, 32])
     assert out["n=32"]["ha"]["label_reliability_rho"] > 0.8
     assert abs(out["n=32"]["ha"]["target_sampling_rho"]) < 0.2
+
+
+def test_state_upper_bound_detects_state_specific_winners():
+    from chv.scripts.state_upper_bound import upper_bound
+
+    rng = np.random.default_rng(1)
+    rows, null = [], []
+    for s in range(20):
+        true = rng.normal(0, 0.1, (8, 16))  # candidate x state effects, no candidate main effect
+        for j in range(8):
+            rows.append({"source_qid": f"s{s}", "ha_sel_A": (true[j] + rng.normal(0, .02, 16)).tolist(),
+                         "ha_sel_B": (true[j] + rng.normal(0, .02, 16)).tolist()})
+            null.append({"source_qid": f"s{s}", "ha_sel_A": rng.normal(0, .1, 16).tolist(),
+                         "ha_sel_B": rng.normal(0, .1, 16).tolist()})
+    assert upper_bound(rows, "ha")["ci95"][0] > 0.05
+    r = upper_bound(null, "ha")
+    assert r["ci95"][0] < 0 < r["ci95"][1]
+
+
+def test_state_prompt_hides_siblings_and_adds_experience():
+    from chv.fork import Fork, Sibling
+    from chv.search_episode import Episode, Question, Turn
+    from chv.writer_prompt import mentions_gold, state_prompt
+
+    fk = Fork(fork_id="nq-1@0", qid="nq-1", data_source="nq", turn_index=0, prompt="p",
+              state={"q": {"qid": "nq-1", "question": "Who wrote Dune?", "ground_truth": {"target": ["Frank Herbert"]},
+                           "data_source": "nq"}, "turns": []},
+              siblings=[Sibling("<search>SECRET_SIBLING</search>", "<search>SECRET_SIBLING</search>", [1.0])])
+    src = Episode(q=Question("nq-2", "Who wrote Emma?", {"target": ["Jane Austen"]}, "nq"),
+                  turns=[Turn("p", "<search>Emma author</search>", "<search>Emma author</search>", True, information="x")],
+                  done=True, reward=1.0)
+    p0, p1 = state_prompt(fk), state_prompt(fk, src)
+    assert "Who wrote Dune?" in p0 and "first step" in p0 and "SECRET_SIBLING" not in p0 + p1
+    assert "Past experience" not in p0 and "Who wrote Emma?" in p1 and "Past experience" in p1
+    assert mentions_gold("Search for Frank Herbert's works.", ["Frank Herbert"]) and not mentions_gold("Search the author.", ["Frank Herbert"])
