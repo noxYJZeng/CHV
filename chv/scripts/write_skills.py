@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 from chv.search_episode import Episode
-from chv.writer_prompt import copied_strings, parse_skill, writer_prompt
+from chv.writer_prompt import copied_strings, no_experience_prompt, parse_skill, writer_prompt
 
 MAX_SKILL_TOKENS = 192
 
@@ -27,7 +27,10 @@ def main():
     ap.add_argument("--n", type=int, default=1, help="skills per source")
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--limit", type=int, default=None, help="first N sources")
+    ap.add_argument("--limit", type=int, default=None, help="first N sources (after --data_source)")
+    ap.add_argument("--data_source", default=None, help="keep only sources of this type")
+    ap.add_argument("--no_experience", action="store_true",
+                    help="prompt with the task type only (no source episode); rows stay paired with the targets")
     args = ap.parse_args()
     if args.n > 1 and args.temperature <= 0:
         raise SystemExit("--n > 1 needs --temperature > 0")
@@ -35,10 +38,14 @@ def main():
     from chv.policy_vllm import VLLMPolicy
     from chv.tokens import WRITER_MAX_PROMPT_TOKENS
 
-    rows = [json.loads(l) for l in Path(args.sources).read_text().splitlines()][:args.limit]
+    rows = [json.loads(l) for l in Path(args.sources).read_text().splitlines()]
+    if args.data_source:
+        rows = [r for r in rows if r["source"]["q"]["data_source"] == args.data_source]
+    rows = rows[:args.limit]
     eps = [Episode.from_dict(r["source"]) for r in rows]
     policy = VLLMPolicy(args.model, enable_lora=args.lora is not None)
-    outs = policy.generate([writer_prompt(ep) for ep in eps], n=args.n, temperature=args.temperature, seed=args.seed, lora_path=args.lora,
+    prompts = [no_experience_prompt(ep.q.data_source) if args.no_experience else writer_prompt(ep) for ep in eps]
+    outs = policy.generate(prompts, n=args.n, temperature=args.temperature, seed=args.seed, lora_path=args.lora,
                            max_tokens=args.max_new_tokens, max_prompt_tokens=WRITER_MAX_PROMPT_TOKENS)
     tok = policy.tok
     with open(args.out, "w") as f:
@@ -49,9 +56,9 @@ def main():
                 truncated = len(ids) > MAX_SKILL_TOKENS
                 if truncated:
                     skill = tok.decode(ids[:MAX_SKILL_TOKENS])
-                rec = {"writer": args.name, "target_fork_id": r["target_fork_id"], "source_qid": ep.q.qid,
+                rec = {"writer": args.name, "target_fork_id": r["target_fork_id"], "source_qid": ep.q.qid, "source_type": ep.q.data_source,
                        "skill": skill, "parsed": bool(skill), "truncated": truncated,
-                       "copied": copied_strings(skill, ep), "raw": raw}
+                       "copied": [] if args.no_experience else copied_strings(skill, ep), "raw": raw}
                 if args.n > 1:
                     rec["sample"] = j
                 f.write(json.dumps(rec) + "\n")

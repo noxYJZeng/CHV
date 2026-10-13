@@ -57,6 +57,36 @@ def writer_prompt(ep: Episode) -> str:
                                   trajectory=format_trajectory(ep))
 
 
+NO_EXPERIENCE_TEMPLATE = """Write a skill for an agent and return ONLY valid JSON.
+
+You need to complete one field:
+1. Write one episode_skill for the task type below: the core decision rule and action ordering that make an agent succeed on this kind of question.
+
+Important constraints:
+- Write episode_skill as one short policy-facing skill.
+- The skill must be a reusable procedure for questions of this kind. Do not mention specific entities, titles, dates or answers.
+- Return only this top-level field: episode_skill.
+
+Return format:
+{{
+  "episode_skill": "string"
+}}
+
+Task type: {task_type}
+"""
+
+TASK_TYPES = {
+    "nq": "single-hop factoid questions answered with a search engine (up to 4 search or answer steps)",
+    "hotpotqa": "multi-hop questions that combine facts about two entities, answered with a search engine "
+                "(up to 4 search or answer steps)",
+}
+
+
+def no_experience_prompt(data_source: str) -> str:
+    """Writer prompt without a source episode: only the task type and the same format requirements."""
+    return NO_EXPERIENCE_TEMPLATE.format(task_type=TASK_TYPES[data_source])
+
+
 def parse_skill(text: str) -> Optional[str]:
     for m in re.finditer(r"\{.*?\}", text, re.S):
         try:
