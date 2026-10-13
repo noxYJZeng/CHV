@@ -31,12 +31,32 @@ def load_pool(splits_path, questions_path, pool):
     return splits, [qs[q] for q in splits["pools"][pool]], qs
 
 
+def stratified_limit(pool, n, seed):
+    """n questions split evenly across data sources (seeded), in pool order.
+
+    The train pool is stored grouped by source, so a plain prefix would take a single source.
+    """
+    import random
+    from collections import defaultdict
+
+    by = defaultdict(list)
+    for i, q in enumerate(pool):
+        by[q.data_source].append(i)
+    srcs = sorted(by)
+    rng = random.Random(seed)
+    keep = []
+    for j, s in enumerate(srcs):
+        k = n // len(srcs) + (1 if j < n % len(srcs) else 0)
+        keep += rng.sample(by[s], min(k, len(by[s])))
+    return [pool[i] for i in sorted(keep)]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--splits", required=True)
     ap.add_argument("--questions", required=True, help="questions JSONL from chv.splits --questions_out")
     ap.add_argument("--pool", required=True, choices=["pilot", "train", "dev_target", "audit_target"])
-    ap.add_argument("--limit", type=int, default=None, help="use only the first N questions of the pool")
+    ap.add_argument("--limit", type=int, default=None, help="use N questions of the pool, split evenly across data sources")
     ap.add_argument("--K", type=int, required=True)
     ap.add_argument("--R", type=int, required=True)
     ap.add_argument("--outcome_R", type=int, default=0)
@@ -55,7 +75,7 @@ def main():
 
     splits, pool, qs = load_pool(args.splits, args.questions, args.pool)
     if args.limit:
-        pool = pool[:args.limit]
+        pool = stratified_limit(pool, args.limit, args.select_seed)
     policy = VLLMPolicy(args.model)
     envs = EnvFactory(args.search_url)
 

@@ -55,3 +55,14 @@ def test_writer_prompt_and_copy_detection():
     assert parse_skill("no json here") is None
     assert copied_strings("Search for Finding Neverland, answer Marc Forster.", ep) == ["marc forster", "finding neverland"]
     assert copied_strings("Search the title first, then its director.", ep) == []
+
+
+def test_stratified_limit_mixes_sources():
+    from chv.scripts.build_bank import stratified_limit
+    from chv.search_episode import Question
+
+    pool = [Question(f"hotpotqa-{i}", "q", {"target": ["a"]}, "hotpotqa") for i in range(50)] + \
+           [Question(f"nq-{i}", "q", {"target": ["a"]}, "nq") for i in range(50)]
+    out = stratified_limit(pool, 21, seed=42)
+    assert len(out) == 21 and sum(q.data_source == "nq" for q in out) == 10
+    assert out == stratified_limit(pool, 21, seed=42) and [pool.index(q) for q in out] == sorted(pool.index(q) for q in out)
