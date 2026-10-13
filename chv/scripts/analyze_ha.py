@@ -15,6 +15,7 @@ import numpy as np
 
 from chv.fork import Fork
 from chv.ha import bootstrap_delta_ha, decide, hindsight_alignment, interval
+from chv.returns import returns_matrix
 
 
 def main():
@@ -27,6 +28,7 @@ def main():
     ap.add_argument("--reliability_ok", action="store_true", help="audit split-half reliability met (from r_pilot)")
     ap.add_argument("--B", type=int, default=10_000)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--returns", choices=["em", "f1"], default="em", help="em is preregistered; f1 only by amendment")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -42,11 +44,11 @@ def main():
     keys = args.chv + [args.baseline] + extra
     ids = [f.fork_id for f in forks if all(f.fork_id in by_writer[k] for k in keys)]
     fmap = {f.fork_id: f for f in forks}
-    returns = [fmap[i].returns_matrix() for i in ids]
+    returns = [returns_matrix(fmap[i], args.returns) for i in ids]
     Gs = [m.mean(1) for m in returns]
     deltas = {k: [by_writer[k][i] for i in ids] for k in keys}
 
-    report = {"n_states": len(ids), "ha": {}}
+    report = {"returns": args.returns, "n_states": len(ids), "ha": {}}
     for k in keys:
         r = hindsight_alignment(deltas[k], Gs)
         report["ha"][k] = {"ha": r.ha, "eligible_fraction": r.eligible_fraction}
