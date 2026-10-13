@@ -15,6 +15,7 @@ from typing import Dict, List, Optional, Sequence
 
 import torch
 
+from chv.logprobs import response_logprobs
 from chv.tokens import POLICY_MAX_PROMPT_TOKENS, WRITER_MAX_PROMPT_TOKENS, chat_prompt_ids
 
 DEFAULT_MAX_TOKENS = 512
@@ -62,7 +63,6 @@ class PolicyModel:
     def token_logprobs(self, prompts: Sequence[str], responses: Sequence[str], which: str,
                        grad: bool = False) -> List[torch.Tensor]:
         """Per-token log-probs of each response given its prompt under the selected view."""
-        dev = next(self.model.parameters()).device
         pad = self.tok.pad_token_id if self.tok.pad_token_id is not None else 0
         out: List[torch.Tensor] = []
         ctx = contextlib.nullcontext() if grad else torch.no_grad()
@@ -70,16 +70,7 @@ class PolicyModel:
             for i in range(0, len(prompts), self.micro_batch):
                 ps = [self.prompt_ids(p) for p in prompts[i:i + self.micro_batch]]
                 rs = [self.response_ids(r) for r in responses[i:i + self.micro_batch]]
-                L = max(len(p) + len(r) for p, r in zip(ps, rs))
-                ids = torch.full((len(ps), L), pad, dtype=torch.long, device=dev)
-                att = torch.zeros((len(ps), L), dtype=torch.long, device=dev)
-                for j, (p, r) in enumerate(zip(ps, rs)):
-                    ids[j, :len(p) + len(r)] = torch.tensor(p + r, device=dev)
-                    att[j, :len(p) + len(r)] = 1
-                logp = torch.log_softmax(self.model(input_ids=ids, attention_mask=att).logits[:, :-1].float(), -1)
-                tok_lp = logp.gather(-1, ids[:, 1:, None])[..., 0]
-                for j, (p, r) in enumerate(zip(ps, rs)):
-                    out.append(tok_lp[j, len(p) - 1:len(p) - 1 + len(r)])
+                out += response_logprobs(self.model, ps, rs, pad)
         return out
 
 

@@ -42,6 +42,8 @@ def main():
 
     tok = AutoTokenizer.from_pretrained(args.model)
     base = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=torch.bfloat16, device_map="cuda")
+    base.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    base.enable_input_require_grads()  # LoRA + checkpointing: activations of long writer prompts
     model = get_peft_model(base, LoraConfig(r=args.actor_lora_r, lora_alpha=2 * args.actor_lora_r,
                                             target_modules="all-linear", task_type="CAUSAL_LM"), adapter_name="actor")
     writer = args.writer_lora if cfg.condition == "frozen_chv" else None

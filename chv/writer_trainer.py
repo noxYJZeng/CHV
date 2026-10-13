@@ -31,6 +31,7 @@ import torch
 from chv.checkpoint import load_checkpoint, save_checkpoint
 from chv.fork import Fork, final_answer
 from chv.returns import RETURN_KINDS, f1_score, returns_matrix
+from chv.logprobs import response_logprobs
 from chv.reward import group_advantages, writer_reward
 from chv.scorer import DeltaScorer
 from chv.tokens import WRITER_MAX_PROMPT_TOKENS, chat_prompt_ids
@@ -200,12 +201,10 @@ class WriterTrainer:
                 p, c = it["prompt_ids"], it["completion_ids"]
                 if not c:
                     continue
-                ids = torch.tensor([p + c], device=dev)
-                pos = torch.arange(len(p) - 1, len(p) - 1 + len(c), device=dev)
-                tgt = ids[0, len(p):]
-                logp = torch.log_softmax(self.model(input_ids=ids).logits[0, pos].float(), -1).gather(-1, tgt[:, None])[:, 0]
+                pad = self.tok.pad_token_id if self.tok.pad_token_id is not None else 0
+                logp = response_logprobs(self.model, [p], [c], pad)[0]
                 with torch.no_grad(), self.model.disable_adapter():
-                    ref = torch.log_softmax(self.model(input_ids=ids).logits[0, pos].float(), -1).gather(-1, tgt[:, None])[:, 0]
+                    ref = response_logprobs(self.model, [p], [c], pad)[0]
                 diff = ref - logp
                 kl = (torch.exp(diff) - diff - 1).mean()
                 loss = (-it["adv"] * logp.mean() + self.cfg.kl_coef * kl) / len(active)

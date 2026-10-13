@@ -15,6 +15,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import torch
 
+from chv.logprobs import response_logprobs
 from chv.tokens import POLICY_MAX_PROMPT_TOKENS, chat_prompt_ids
 from seed.prompting import build_augmented_observation_text
 
@@ -68,30 +69,13 @@ class DeltaScorer:
     @torch.no_grad()
     def mean_logprobs(self, observations: Sequence[str], responses: Sequence[str]) -> np.ndarray:
         """Mean log-prob of each response's scored tokens given its observation."""
+        pad = self.tok.pad_token_id if self.tok.pad_token_id is not None else 0
+        items = [(self._prompt_ids(o), *self._response_ids_and_mask(r)[:2]) for o, r in zip(observations, responses)]
         out = []
-        dev = next(self.model.parameters()).device
-        items = []
-        for obs, resp in zip(observations, responses):
-            p = self._prompt_ids(obs)
-            r, m, _ = self._response_ids_and_mask(resp)
-            items.append((p, r, m))
         for i in range(0, len(items), self.batch_size):
             chunk = items[i:i + self.batch_size]
-            seqs = [p + r for p, r, _ in chunk]
-            L = max(len(s) for s in seqs)
-            pad = self.tok.pad_token_id if self.tok.pad_token_id is not None else 0
-            ids = torch.full((len(seqs), L), pad, dtype=torch.long)
-            att = torch.zeros((len(seqs), L), dtype=torch.long)
-            for j, s in enumerate(seqs):  # right padding
-                ids[j, :len(s)] = torch.tensor(s)
-                att[j, :len(s)] = 1
-            logits = self.model(input_ids=ids.to(dev), attention_mask=att.to(dev)).logits.float()
-            logp = torch.log_softmax(logits[:, :-1], dim=-1)
-            tgt = ids[:, 1:].to(dev)
-            tok_lp = logp.gather(-1, tgt.unsqueeze(-1)).squeeze(-1).cpu().numpy()
-            for j, (p, r, m) in enumerate(chunk):
-                pos = np.arange(len(p) - 1, len(p) - 1 + len(r))  # predicting response tokens
-                out.append(float(tok_lp[j, pos][np.asarray(m)].mean()))
+            lps = response_logprobs(self.model, [c[0] for c in chunk], [c[1] for c in chunk], pad)
+            out += [float(lp.cpu().numpy()[np.asarray(m)].mean()) for lp, (_, _, m) in zip(lps, chunk)]
         return np.asarray(out)
 
     def deltas(self, observation: str, responses: Sequence[str], skill: str, base: Optional[np.ndarray] = None) -> np.ndarray:
