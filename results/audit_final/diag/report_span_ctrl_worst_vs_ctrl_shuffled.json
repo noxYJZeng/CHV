@@ -1,0 +1,32 @@
+{
+ "returns": "f1",
+ "n_states": 300,
+ "ha": {
+  "ctrl_worst": {
+   "ha": 0.375655771142898,
+   "eligible_fraction": 0.72
+  },
+  "ctrl_shuffled": {
+   "ha": 0.5613367393381667,
+   "eligible_fraction": 0.72
+  }
+ },
+ "return_gap_quantiles": {
+  "p10": 0.0,
+  "p50": 0.125,
+  "p90": 1.0
+ },
+ "delta_ha": -0.18568096819526853,
+ "per_seed_diff": {
+  "ctrl_worst": -0.18568096819526853
+ },
+ "ci95": [
+  -0.22985635721419578,
+  -0.15171465308402127
+ ],
+ "ci90": [
+  -0.2233404969897722,
+  -0.15823588523222365
+ ],
+ "decision": "evidence_of_harm"
+}
