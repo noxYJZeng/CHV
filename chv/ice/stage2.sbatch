@@ -14,6 +14,7 @@ set -euo pipefail
 source "$SLURM_SUBMIT_DIR/chv/ice/config.sh"; cd "$CHV_ROOT"; source chv/ice/lib.sh
 start_retriever 0
 export CHV_VLLM_GPU_UTIL=0.3
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 COND=${COND:?set COND}; SEED=${SEED:-17}; CAP=${ENV_STEP_CAP:-0}
 OUT="$DATA/chv/runs/stage2_${COND}_s${SEED}"
 if [ ! -f "$OUT/DONE" ]; then

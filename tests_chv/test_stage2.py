@@ -143,3 +143,45 @@ def test_resume_continues_from_checkpoint(tmp_path, env_factory):
     logs = [json.loads(l) for l in (tmp_path / "log.jsonl").read_text().splitlines()]
     assert [l["update"] for l in logs] == [0, 1, 2, 3]
     assert logs[2]["env_steps"] > steps_after_2 and (tmp_path / "DONE").exists()
+
+
+def test_micro_batch_accumulation_matches_full_minibatch(tmp_path, env_factory):
+    from chv.stage2.trainer import Row
+
+    rows = [Row(f"Your question: q{i}?\nNow it's your turn to respond.", r, adv, "main",
+                teacher_prompt=(f"skill\nYour question: q{i}?" if i % 2 else None))
+            for i, (r, adv) in enumerate([("<search>a b</search>", 1.0), ("<answer>x</answer>", -0.5),
+                                          ("<search>c</search>", 0.3), ("<answer>y z w</answer>", -1.2),
+                                          ("<answer>v</answer>", 0.7)])]
+    grads = {}
+    for mbs in (1, 2, 64):
+        pm = _pm()
+        pm.micro_batch = mbs
+        cfg = Stage2Config(condition="frozen_sft", minibatches=1, grad_clip=1e9, seed=0)
+        tr = Stage2Trainer(pm, Samplers(), env_factory, _questions(), cfg, str(tmp_path / str(mbs)))
+        prompts, resps = [r.prompt for r in rows], [r.response for r in rows]
+        old = [x - 0.1 for x in pm.token_logprobs(prompts, resps, "actor")]  # off-policy: ratio != 1
+        ref = [x + 0.05 for x in old]
+        teacher = {i: pm.token_logprobs([rows[i].teacher_prompt], [resps[i]], "actor")[0] for i in (1, 3)}
+        captured = {}
+        tr.opt.step = lambda: captured.update({n: p.grad.clone() for n, p in pm.model.named_parameters()
+                                               if p.grad is not None})
+        logs = __import__("collections").defaultdict(list)
+        pm.model.train()
+        tr._minibatch_steps(rows, list(range(len(rows))), prompts, resps, old, ref, teacher, logs)
+        grads[mbs] = (captured, logs["loss"][0])
+    ref_g, ref_loss = grads[64]
+    for mbs in (1, 2):
+        g, loss = grads[mbs]
+        assert abs(loss - ref_loss) < 1e-5
+        assert all(torch.allclose(g[n], ref_g[n], atol=1e-6, rtol=1e-4) for n in ref_g)
+
+
+def test_resume_drops_log_lines_after_checkpoint(tmp_path, env_factory):
+    cfg = Stage2Config(condition="grpo", updates=3, questions_per_update=2, group_size=2, ckpt_every=2, seed=5)
+    Stage2Trainer(_pm(), Samplers(), env_factory, _questions(), cfg, str(tmp_path)).train()
+    (tmp_path / "DONE").unlink()
+    cfg.updates = 4
+    Stage2Trainer(_pm(), Samplers(), env_factory, _questions(), cfg, str(tmp_path)).train()
+    logs = [json.loads(l)["update"] for l in (tmp_path / "log.jsonl").read_text().splitlines()]
+    assert logs == [0, 1, 2, 3]  # update 2 (after the checkpoint at 2) was logged once, not twice

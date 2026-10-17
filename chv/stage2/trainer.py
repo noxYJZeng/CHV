@@ -188,26 +188,42 @@ class Stage2Trainer:
         return {k: float(np.mean(v)) for k, v in logs.items()}
 
     def _minibatch_steps(self, rows, order, prompts, resps, old, ref, teacher, logs) -> None:
+        """One optimizer step per minibatch. Gradients are accumulated over micro-batches of ``pm.micro_batch``
+        rows (the graph of a whole minibatch no longer fits once episodes get longer); with token-mean losses the
+        accumulated gradient equals the full-minibatch gradient."""
         cfg, pm = self.cfg, self.pm
         for mb in np.array_split(order, max(1, min(cfg.minibatches, len(order)))):
             mb = list(mb)
-            lp = pm.token_logprobs([prompts[i] for i in mb], [resps[i] for i in mb], "actor", grad=True)
-            mask = self._pad([torch.ones_like(x) for x in lp])
-            advs = self._pad([torch.full_like(x, rows[i].adv) for x, i in zip(lp, mb)])
-            teacher_lp = opd_mask = None
-            if any(i in teacher for i in mb):
-                teacher_lp = self._pad([teacher.get(i, old[i]) for i in mb])
-                opd_mask = torch.tensor([float(i in teacher) for i in mb], device=mask.device)
-            out = seed_actor_loss(log_prob=self._pad(lp), old_log_prob=self._pad([old[i] for i in mb]), advantages=advs,
-                                  response_mask=mask, ref_log_prob=self._pad([ref[i] for i in mb]),
-                                  teacher_log_prob=teacher_lp, opd_mask=opd_mask, clip_ratio=cfg.clip_ratio,
-                                  opd_coef=cfg.opd_coef, opd_gate_beta=cfg.opd_gate_beta, kl_coef=cfg.kl_coef)
+            n_tok = sum(len(old[i]) for i in mb)
+            n_opd = sum(len(old[i]) for i in mb if i in teacher)
             self.opt.zero_grad(set_to_none=True)
-            out["loss"].backward()
+            sums = defaultdict(float)
+            for k in range(0, len(mb), pm.micro_batch):
+                mu = mb[k:k + pm.micro_batch]
+                lp = pm.token_logprobs([prompts[i] for i in mu], [resps[i] for i in mu], "actor", grad=True)
+                mask = self._pad([torch.ones_like(x) for x in lp])
+                advs = self._pad([torch.full_like(x, rows[i].adv) for x, i in zip(lp, mu)])
+                teacher_lp = opd_mask = None
+                m_opd = sum(len(old[i]) for i in mu if i in teacher)
+                if m_opd:
+                    teacher_lp = self._pad([teacher.get(i, old[i]) for i in mu])
+                    opd_mask = torch.tensor([float(i in teacher) for i in mu], device=mask.device)
+                tw = sum(len(old[i]) for i in mu) / n_tok
+                ow = m_opd / n_opd if n_opd else 0.0
+                out = seed_actor_loss(log_prob=self._pad(lp), old_log_prob=self._pad([old[i] for i in mu]),
+                                      advantages=advs, response_mask=mask, ref_log_prob=self._pad([ref[i] for i in mu]),
+                                      teacher_log_prob=teacher_lp, opd_mask=opd_mask, clip_ratio=cfg.clip_ratio,
+                                      opd_coef=cfg.opd_coef, opd_gate_beta=cfg.opd_gate_beta, kl_coef=cfg.kl_coef,
+                                      token_weight=tw, opd_weight=ow)
+                out["loss"].backward()
+                sums["loss"] += float(out["loss"])
+                sums["pg_loss"] += tw * float(out["pg_loss"])
+                sums["kl"] += tw * float(out["kl"])
+                sums["opd_loss"] += ow * float(out["opd_loss"])
             torch.nn.utils.clip_grad_norm_(pm.actor_parameters(), cfg.grad_clip)
             self.opt.step()
-            for k, v in out.items():
-                logs[k].append(float(v))
+            for k, v in sums.items():
+                logs[k].append(v)
 
     def step(self, u: int) -> Dict:
         t0 = time.time()
@@ -229,6 +245,10 @@ class Stage2Trainer:
             (self.out / "log.jsonl").rename(self.out / f"log.discarded.{int(time.time())}.jsonl")
         if state:
             start, self.env_steps = state["next_update"], state["env_steps"]
+            log = self.out / "log.jsonl"
+            if log.exists():  # drop updates logged after the checkpoint (they are recomputed)
+                lines = log.read_text().splitlines()
+                log.write_text("".join(l + "\n" for l in lines if json.loads(l)["update"] < start))
             if self.on_update:
                 self.on_update(self.pm)  # push the restored actor to the sampler
         for u in range(start, self.cfg.updates):
