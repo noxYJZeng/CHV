@@ -1,0 +1,36 @@
+== L0 n=150 eligible_f1=0.69 agree=0.73 cov=0.58
+  chv_vs_sft                   d=+0.006 ci95=[-0.023,+0.027] ha={'chv_s17': 0.465, 'chv_s29': 0.463, 'chv_s43': 0.45, 'sft': 0.454}
+  ctrl_best_vs_ctrl_shuffled   d=+0.084 ci95=[+0.005,+0.145] ha={'ctrl_best': 0.646, 'ctrl_shuffled': 0.561}
+  ctrl_worst_vs_ctrl_shuffled  d=-0.216 ci95=[-0.272,-0.149] ha={'ctrl_worst': 0.345, 'ctrl_shuffled': 0.561}
+  sft_vs_none                  d=-0.046 ci95=[-0.093,+0.003] ha={'sft': 0.454, 'none': 0.5}
+  state_exp_vs_none            d=-0.005 ci95=[-0.047,+0.042] ha={'state_exp': 0.495, 'none': 0.5}
+  state_exp_vs_state_noexp     d=-0.049 ci95=[-0.090,+0.003] ha={'state_exp': 0.495, 'state_noexp': 0.545}
+  state_noexp_vs_none          d=+0.045 ci95=[-0.007,+0.085] ha={'state_noexp': 0.545, 'none': 0.5}
+  strong_vs_none               d=-0.031 ci95=[-0.081,+0.016] ha={'strong': 0.469, 'none': 0.5}
+  strong_vs_sft                d=+0.016 ci95=[-0.026,+0.051] ha={'strong': 0.469, 'sft': 0.454}
+  outcome sel: {'sft': 0.279, 'chv_s17': 0.267, 'chv_s29': 0.279, 'chv_s43': 0.268, 'strong': 0.295, 'state_noexp': 0.304, 'state_exp': 0.316, 'ctrl_best': 0.408, 'none': 0.327, '_sibling_mean': 0.327}
+  vs none: {'sft': (-0.048, [-0.085, -0.013]), 'chv_s17': (-0.06, [-0.096, -0.027]), 'chv_s29': (-0.048, [-0.083, -0.015]), 'chv_s43': (-0.059, [-0.094, -0.026]), 'strong': (-0.032, [-0.07, 0.004]), 'state_noexp': (-0.023, [-0.053, 0.007]), 'state_exp': (-0.011, [-0.036, 0.014]), 'ctrl_best': (0.08, [0.049, 0.114])}
+== L1 n=150 eligible_f1=0.33 agree=0.99 cov=0.31
+  chv_vs_sft                   d=-0.004 ci95=[-0.058,+0.062] ha={'chv_s17': 0.548, 'chv_s29': 0.579, 'chv_s43': 0.579, 'sft': 0.573}
+  ctrl_best_vs_ctrl_shuffled   d=+0.327 ci95=[+0.208,+0.465] ha={'ctrl_best': 0.832, 'ctrl_shuffled': 0.505}
+  ctrl_worst_vs_ctrl_shuffled  d=-0.282 ci95=[-0.405,-0.154] ha={'ctrl_worst': 0.223, 'ctrl_shuffled': 0.505}
+  sft_vs_none                  d=+0.073 ci95=[-0.033,+0.177] ha={'sft': 0.573, 'none': 0.5}
+  state_exp_vs_none            d=+0.057 ci95=[-0.050,+0.163] ha={'state_exp': 0.557, 'none': 0.5}
+  state_exp_vs_state_noexp     d=-0.064 ci95=[-0.165,+0.030] ha={'state_exp': 0.557, 'state_noexp': 0.621}
+  state_noexp_vs_none          d=+0.121 ci95=[+0.025,+0.215] ha={'state_noexp': 0.621, 'none': 0.5}
+  strong_vs_none               d=+0.121 ci95=[+0.018,+0.220] ha={'strong': 0.621, 'none': 0.5}
+  strong_vs_sft                d=+0.049 ci95=[-0.038,+0.146] ha={'strong': 0.621, 'sft': 0.573}
+  outcome sel: {'sft': 0.334, 'chv_s17': 0.339, 'chv_s29': 0.33, 'chv_s43': 0.333, 'strong': 0.327, 'state_noexp': 0.353, 'state_exp': 0.339, 'ctrl_best': 0.404, 'none': 0.337, '_sibling_mean': 0.337}
+  vs none: {'sft': (-0.004, [-0.034, 0.027]), 'chv_s17': (0.002, [-0.029, 0.032]), 'chv_s29': (-0.008, [-0.041, 0.025]), 'chv_s43': (-0.004, [-0.036, 0.027]), 'strong': (-0.011, [-0.043, 0.021]), 'state_noexp': (0.015, [-0.011, 0.042]), 'state_exp': (0.002, [-0.026, 0.028]), 'ctrl_best': (0.067, [0.044, 0.093])}
+== L2 n=21 eligible_f1=0.38 agree=1.00 cov=0.38
+  chv_vs_sft                   d=-0.066 ci95=[-0.250,+0.081] ha={'chv_s17': 0.441, 'chv_s29': 0.497, 'chv_s43': 0.451, 'sft': 0.529}
+  ctrl_best_vs_ctrl_shuffled   d=+0.346 ci95=[+0.052,+0.639] ha={'ctrl_best': 0.747, 'ctrl_shuffled': 0.401}
+  ctrl_worst_vs_ctrl_shuffled  d=-0.208 ci95=[-0.490,+0.050] ha={'ctrl_worst': 0.192, 'ctrl_shuffled': 0.401}
+  sft_vs_none                  d=+0.029 ci95=[-0.233,+0.281] ha={'sft': 0.529, 'none': 0.5}
+  state_exp_vs_none            d=+0.086 ci95=[-0.145,+0.295] ha={'state_exp': 0.586, 'none': 0.5}
+  state_exp_vs_state_noexp     d=+0.295 ci95=[+0.028,+0.585] ha={'state_exp': 0.586, 'state_noexp': 0.29}
+  state_noexp_vs_none          d=-0.210 ci95=[-0.415,+0.017] ha={'state_noexp': 0.29, 'none': 0.5}
+  strong_vs_none               d=+0.043 ci95=[-0.204,+0.281] ha={'strong': 0.543, 'none': 0.5}
+  strong_vs_sft                d=+0.015 ci95=[-0.020,+0.064] ha={'strong': 0.543, 'sft': 0.529}
+  outcome sel: {'sft': 0.084, 'chv_s17': 0.085, 'chv_s29': 0.13, 'chv_s43': 0.086, 'strong': 0.151, 'state_noexp': 0.163, 'state_exp': 0.18, 'ctrl_best': 0.26, 'none': 0.128, '_sibling_mean': 0.128}
+  vs none: {'sft': (-0.044, [-0.089, -0.009]), 'chv_s17': (-0.043, [-0.09, -0.008]), 'chv_s29': (0.002, [-0.076, 0.106]), 'chv_s43': (-0.042, [-0.089, -0.008]), 'strong': (0.023, [-0.036, 0.114]), 'state_noexp': (0.035, [-0.06, 0.148]), 'state_exp': (0.052, [-0.043, 0.162]), 'ctrl_best': (0.132, [0.03, 0.246])}
