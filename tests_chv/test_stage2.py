@@ -94,6 +94,8 @@ def test_one_update_per_condition(tmp_path, env_factory, cond):
     assert (log["teacher_rows"] > 0) == opd
     assert (log["opd_loss"] != 0.0) == opd
     assert (log["branch_rows"] > 0) == (cond == "branch_adv")
+    assert 0.0 <= log["f1"] <= 1.0 and log["actor_tokens"] > 0
+    assert (log.get("writer_tokens", 0) > 0) == opd
     if opd:
         expected_view = {"seed_sync": "actor", "frozen_sft": "base", "frozen_chv": "writer"}[cond]
         assert {v for v, kind in samplers.calls if kind == "writer"} == {expected_view}

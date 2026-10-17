@@ -14,7 +14,8 @@ import numpy as np
 import torch
 
 from chv.checkpoint import load_checkpoint, save_checkpoint
-from chv.fork import build_forks, select_fork_turn
+from chv.fork import build_forks, final_answer, select_fork_turn
+from chv.returns import f1_score
 from chv.scorer import skill_prompt
 from chv.tokens import WRITER_MAX_PROMPT_TOKENS
 from chv.search_episode import Episode, EnvFactory, Question, new_episode, run_episodes
@@ -26,6 +27,11 @@ from chv.writer_prompt import parse_skill, writer_prompt
 CONDITIONS = ("seed_sync", "frozen_sft", "frozen_chv", "branch_adv", "grpo")
 WRITER_VIEW = {"seed_sync": "actor", "frozen_sft": "base", "frozen_chv": "writer"}
 MAX_SKILL_TOKENS = 192
+
+
+def _golds(ep: Episode) -> List[str]:
+    gt = ep.q.ground_truth
+    return list(gt["target"] if isinstance(gt, dict) else gt)
 
 
 @dataclass
@@ -83,10 +89,14 @@ class Stage2Trainer:
             on_update(pm)
 
     # ------------------------------------------------------------------ data
+    def _ntok(self, texts) -> int:
+        return sum(len(self.pm.tok(t, add_special_tokens=False)["input_ids"]) for t in texts)
+
     def _skills(self, eps: List[Episode]) -> List[str]:
         sampler = self.samplers(WRITER_VIEW[self.cfg.condition])
         outs = sampler.generate([writer_prompt(ep) for ep in eps], n=1, temperature=0.0, seed=0,
                                 max_prompt_tokens=WRITER_MAX_PROMPT_TOKENS)
+        self._writer_tokens = self._ntok(o[0] for o in outs)
         skills = []
         for o in outs:
             s = parse_skill(o[0]) or ""
@@ -107,7 +117,9 @@ class Stage2Trainer:
         adv = grpo_advantages(scores, groups)
         rows = [Row(t.prompt, t.response, float(a), "main") for ep, a in zip(eps, adv) for t in ep.turns]
         stats = {"em": float(np.mean([ep.reward or 0.0 for ep in eps])),
-                 "turns": float(np.mean([len(ep.turns) for ep in eps]))}
+                 "f1": float(np.mean([f1_score(final_answer(ep), _golds(ep)) for ep in eps])),
+                 "turns": float(np.mean([len(ep.turns) for ep in eps])),
+                 "actor_tokens": self._ntok(t.response for ep in eps for t in ep.turns)}
 
         if cfg.condition in WRITER_VIEW:
             skills = self._skills(eps)
@@ -118,6 +130,7 @@ class Stage2Trainer:
                         rows[i].teacher_prompt = skill_prompt(rows[i].prompt, skill)
                     i += 1
             stats["skill_parse_rate"] = float(np.mean([bool(s) for s in skills]))
+            stats["writer_tokens"] = self._writer_tokens
 
         if cfg.condition == "branch_adv":
             means = defaultdict(list)
@@ -139,6 +152,7 @@ class Stage2Trainer:
                 a = loo_branch_advantages([s.G for s in fk.siblings])
                 rows += [Row(fk.prompt, s.response, float(ak), "branch") for s, ak in zip(fk.siblings, a)]
                 steps += sum(s.env_steps for s in fk.siblings)
+                stats["actor_tokens"] += self._ntok(s.response for s in fk.siblings)
             stats["forks"] = len(forks)
         return rows, steps, stats
 
