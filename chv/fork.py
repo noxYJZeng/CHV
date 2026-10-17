@@ -64,6 +64,77 @@ def sample_fork_episodes(questions, policy, env_factory, seed: int, select_seed:
     return ([found[i][0] for i in kept], [found[i][1] for i in kept], [found[i][2] for i in kept], excluded)
 
 
+# Second-round fork rule (chv/ACTOR_PLAN.md, Group 2): any decision state, labelled by retrieval results seen.
+MAX_LAYER = 2  # layer 2 = two or more results seen
+
+
+def state_layer(ep: Episode, t: int) -> int:
+    """Number of retrieval results seen before turn ``t`` (search actions in turns[:t]), capped at MAX_LAYER."""
+    return min(MAX_LAYER, sum(x.action.startswith("<search>") for x in ep.turns[:t]))
+
+
+def layer_candidates(ep: Episode, layer: int) -> List[int]:
+    """Decision states of ``ep`` in ``layer``: every turn index t (the state before turn t is non-terminal),
+    whatever action pi_0 took there, including a final answer."""
+    return [t for t in range(len(ep.turns)) if state_layer(ep, t) == layer]
+
+
+def sample_layer_fork_episodes(questions, layers, policy, env_factory, seed: int, select_seed: int = 42,
+                               max_tries: int = 4, temperature: float = 1.0):
+    """Like ``sample_fork_episodes``, but question i needs a decision state in ``layers[i]``. Questions whose
+    episodes never reach that layer within ``max_tries`` are recorded as unavailable (not re-assigned).
+
+    Returns (kept_indices, episodes, turns, tries, unavailable).
+    """
+    from chv.search_episode import new_episode, run_episodes
+
+    rng = random.Random(select_seed)
+    found, pending, seen = {}, list(range(len(questions))), {}
+    for attempt in range(max_tries):
+        eps = run_episodes([new_episode(questions[i]) for i in pending], policy, env_factory,
+                           temperature=temperature, seed=seed + 1_000 * attempt)
+        still = []
+        for i, ep in zip(pending, eps):
+            cands = layer_candidates(ep, layers[i])
+            if cands:
+                found[i] = (ep, rng.choice(cands), attempt + 1)
+            else:
+                still.append(i)
+                seen[i] = state_layer(ep, len(ep.turns))
+        pending = still
+        if not pending:
+            break
+    kept = sorted(found)
+    unavailable = [{"qid": questions[i].qid, "data_source": questions[i].data_source, "layer": layers[i],
+                    "tries": max_tries, "max_layer_reached_last": seen[i]} for i in pending]
+    return (kept, [found[i][0] for i in kept], [found[i][1] for i in kept], [found[i][2] for i in kept],
+            unavailable)
+
+
+def assign_layers(questions, ratios=(1, 1, 2), seed: int = 42) -> List[int]:
+    """Balanced layer assignment within each data source: ``ratios[l]`` parts to layer l, seeded shuffle."""
+    from collections import defaultdict
+
+    by = defaultdict(list)
+    for i, q in enumerate(questions):
+        by[q.data_source].append(i)
+    rng = random.Random(seed)
+    out = [0] * len(questions)
+    for s in sorted(by):
+        idx = list(by[s])
+        rng.shuffle(idx)
+        n, tot = len(idx), sum(ratios)
+        counts = [n * r // tot for r in ratios]
+        for j in range(n - sum(counts)):
+            counts[len(ratios) - 1 - j % len(ratios)] += 1  # remainders go to the rarer, later layers first
+        pos = 0
+        for layer, c in enumerate(counts):
+            for i in idx[pos:pos + c]:
+                out[i] = layer
+            pos += c
+    return out
+
+
 @dataclass
 class Sibling:
     response: str
@@ -87,6 +158,7 @@ class Fork:
     state: Dict  # Episode.to_dict() of the prefix
     prompt: str  # observation text at the fork state
     siblings: List[Sibling]
+    layer: int = -1  # retrieval results seen (second-round banks); -1 = v1 bank
 
     def returns_matrix(self) -> np.ndarray:
         return np.array([s.returns for s in self.siblings], dtype=float)  # K x R
@@ -110,6 +182,7 @@ def build_forks(
     seed: int,
     outcome_R: int = 0,
     temperature: float = 1.0,
+    layers: bool = False,
 ) -> List[Fork]:
     """For each (episode, turn) sample K sibling turns at the fork state and continue each R times.
 
@@ -147,5 +220,6 @@ def build_forks(
             sibs.append(Sibling(response=resp, action=action, returns=rewards[:R], outcome_returns=rewards[R:],
                                 env_steps=steps, answers=answers))
         forks.append(Fork(fork_id=f"{ep.q.qid}@{t}", qid=ep.q.qid, data_source=ep.q.data_source, turn_index=t,
-                          state=state.to_dict(), prompt=prompt, siblings=sibs))
+                          state=state.to_dict(), prompt=prompt, siblings=sibs,
+                          layer=state_layer(ep, t) if layers else -1))
     return forks

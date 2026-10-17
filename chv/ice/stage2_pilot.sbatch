@@ -2,7 +2,7 @@
 #SBATCH -J chv-stage2-pilot
 #SBATCH -p ice-gpu
 #SBATCH -c 8
-#SBATCH --gres=gpu:h100:1
+#SBATCH --gres=gpu:h200:1
 #SBATCH --mem=200G
 #SBATCH -t 08:00:00
 #SBATCH -o slurm-%x-%j.out
