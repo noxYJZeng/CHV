@@ -11,8 +11,8 @@ R = 16, plus 16 outcome continuations; F1 returns; span Delta; pi_0 scorer. Raw 
 | L1 (one result seen) | 75 / 75 | 75 / 75 |
 | L2+ (two or more results seen) | 9 / 150 | 12 / 150 |
 
-Sibling mix at L1: in 138 / 150 states all 8 siblings are answers, and only 12 states contain a second
-search. Under pi_0 the L1 decision is almost always which answer to give, not whether to keep searching.
+Sibling mix at L1 (recounted 10-19 from `bank_L1.jsonl`): 138 / 150 states have no search sibling (130 all
+answers, 8 answers plus invalid actions), and only 12 states contain a second search (18 / 1,200 siblings). Under pi_0 the L1 decision is almost always which answer to give, not whether to keep searching.
 F1-eligible states (an unequal-return pair): L0 69%, L1 33%, L2 38%.
 
 ## HA by layer (paired Delta_HA, 95% CI)

@@ -45,3 +45,24 @@ class VLLMPolicy:
             ids = [x[-max_prompt_tokens:] for x in ids]
         outs = self.llm.generate([{"prompt_token_ids": x} for x in ids], params, lora_request=lora, use_tqdm=False)
         return [[c.text for c in o.outputs] for o in outs]
+
+    def generate_partial(self, prompts: List[str], partials: List[str], stops: List[str], temperature: float = 1.0,
+                         seed: Optional[int] = None, lora_path: Optional[str] = None, lora_id: int = 1,
+                         max_prompt_tokens: Optional[int] = POLICY_MAX_PROMPT_TOKENS) -> List[str]:
+        """Continue each assistant response from ``partials[i]`` (already generated text) up to and including
+        ``stops[i]``; returns only the new text. Used for type-forced resampling (chv/type_value.py)."""
+        from vllm import SamplingParams
+        from vllm.lora.request import LoRARequest
+
+        params = [SamplingParams(n=1, temperature=temperature, top_p=1.0, max_tokens=self.max_tokens, stop=[s],
+                                 include_stop_str_in_output=True,
+                                 seed=None if seed is None else seed * 1_000_003 + i) for i, s in enumerate(stops)]
+        lora = LoRARequest(f"lora{lora_id}", lora_id, lora_path) if lora_path else None
+        ids = []
+        for p, part in zip(prompts, partials):
+            x = chat_prompt_ids(self.tok, p, None)
+            if max_prompt_tokens:
+                x = x[-max_prompt_tokens:]
+            ids.append(x + self.tok(part, add_special_tokens=False)["input_ids"])
+        outs = self.llm.generate([{"prompt_token_ids": x} for x in ids], params, lora_request=lora, use_tqdm=False)
+        return [o.outputs[0].text for o in outs]
