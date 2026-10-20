@@ -30,3 +30,16 @@ def test_confirm_panels_use_only_unused_questions():
     out = make_confirm_panels(rows, {"nq-0", "nq-1", "b-0"}, per_source=5)
     assert "bamboogle" not in out and len(out["nq"]) == 5
     assert not {r["qid"] for r in out["nq"]} & {"nq-0", "nq-1"}
+
+
+def test_l0_confirm_pool_from_train_only():
+    from chv.splits_cf import make_l0_confirm
+    train = [f"nq-{i}" for i in range(40)] + [f"hotpotqa-{i}" for i in range(40)]
+    src = {q: q.split("-")[0] for q in train}
+    cf = {"pools": {"train": train, "cf_actor_dev": ["nq-x"]}}
+    drawn = {f"hotpotqa-{i}" for i in range(5)}
+    out = make_l0_confirm(cf, src, drawn, per_source=10)
+    pool = out["pools"]["cf_l0_confirm"]
+    assert len(pool) == 20 and not set(pool) & drawn and not set(pool) & set(out["pools"]["train"])
+    assert len(out["pools"]["train"]) == 60 and out["pools"]["cf_actor_dev"] == ["nq-x"]
+    assert out == make_l0_confirm(cf, src, drawn, per_source=10)

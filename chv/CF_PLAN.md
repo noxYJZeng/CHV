@@ -140,6 +140,59 @@ This is a design revision prompted by the smoke-test results.
 - The smoke questions and all their states are excluded from the formal analysis (the formal run
   starts at question 6 of each source; `chv/scripts/cf_1a.py` asserts there is no overlap).
 
+## Step 1a-L0 (confirmation, fixed 2026-10-20 before its run)
+
+Why: step 1a failed its primary gate (pi_0 L1). In secondary cells, pi_0 L0 showed correct - none
++0.063 [+0.035, +0.092] and correct - shuffled +0.053 [+0.022, +0.085] (F1). This step checks that
+signal once on new questions, and asks whether it needs the state-specific label or whether one fixed
+search text for every question gives the same gain.
+
+Data:
+- New pool `cf_l0_confirm`: 500 NQ + 500 HotpotQA, drawn from `splits_cf.json` train (seed 2028).
+  - Group-1-drawn questions are excluded.
+  - The pool is removed from train (`splits_cf_l0.json`).
+  - It does not touch `cf_actor_dev`, `confirm_panels.json` or the v2 pools.
+- No step-1a question or state is reused.
+
+Measurement: as in step 1a, for pi_0 at L0 only (no L1, no grpo_s29).
+- Type-forced A / B halves of 6 repetitions per type; the concrete query or answer is re-sampled each
+  time.
+- Decisive if |D_A| >= 0.2 (F1); shuffled guidance is permuted within source.
+- C conditions, 8 executions each:
+  - none: all states;
+  - fixed: the search text of step 1a, identical for every question, at all states;
+  - correct and shuffled: decisive states.
+
+Primary analysis (F1; cell pi_0 | L0 | NQ+HotpotQA; decisive states, each with equal weight; bootstrap
+over questions, B = 10,000, 95% CI):
+- G1 = correct - none;
+- G2 = correct - fixed.
+
+The fixed text equals the correct text on every search-labelled state. So G2 can differ from 0 only
+through the answer-labelled states (about 4% of states in step 1a); that is exactly the part of the
+gain that the state-specific label adds. G2's power is therefore limited, and a G2 CI that includes 0
+is not evidence of equivalence.
+
+Reported, not gated:
+- correct - shuffled;
+- fixed - none, on decisive states and on all states;
+- correct - fixed on the answer-labelled states;
+- the label shares;
+- selection gain;
+- the behaviour match;
+- every per-source cell;
+- the EM versions.
+
+Decision (`type_value.l0_confirm_decision`, frozen):
+
+| Result | Next step |
+|---|---|
+| G1 and G2 lower bounds > 0 | 1b on this L0 distribution: can training retain it? |
+| G1 > 0, G2 not | Guidance helps but is not separated from the fixed search text. Internalising generic guidance can be tested; the gain is not attributed to counterfactual conditioning |
+| G1 not > 0 | Not replicated: stop this action-type guidance variant. Keep the result that label selection has value |
+
+Not changed after the run. Cost: about 30 min on one H200 or H100 (`chv/ice/cf_l0_confirm.sbatch`).
+
 ## Step 1b (conditional): is the guided behaviour retained by training?
 - 30 updates, otherwise the Group-1 recipe. Training forks are decisive states from `cf_actor_dev`-
   disjoint training questions, measured as in 1a with the current Actor.

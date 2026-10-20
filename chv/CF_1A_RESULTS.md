@@ -66,14 +66,35 @@ Every (policy, layer, source) cell, the EM tables, behaviour shift and diagnosti
   with this: correct and shuffled guidance raise the matched share by about the same amount (0.45 vs
   0.44, from 0.33 under no guidance), so pi_0 at L1 does not follow the state-specific content of the
   guidance more than a random text.
-- **Disclosure: the amendment changed the decision.** Under the original primary cell (pi0 L0+L1
-  pooled), both gates pass (selection +0.023 [+0.013, +0.034]; correct - shuffled +0.038 [+0.012,
-  +0.065]). Amendment 2 was fixed before the formal run. Also, in the formal data L0 was not as
-  degenerate as in the smoke test (pi_0 L0: 4% answer labels, 12% of decisive states with a different
-  shuffled text, vs 0 / 7 in the smoke test). Both facts are reported; the rule is not changed.
+- **Pooling check for the original primary cell (pi0 L0+L1).** The numbers below are what the frozen
+  code computes, and how they depend on the weights:
+
+  | Quantity | States used (L0 / L1) | Pooled as frozen (each counted state equal) | L0 and L1 weighted equally |
+  |---|---|---|---|
+  | Selection gain | 300 / 300 (all states; non-decisive count as 0) | +0.023 [+0.014, +0.034] | +0.023 (same, equal counts) |
+  | correct - shuffled | 132 / 39 (decisive states only) | +0.038 [+0.013, +0.064] | +0.020 [-0.008, +0.047] |
+  | correct - none | 132 / 39 (decisive states only) | +0.048 [+0.024, +0.076] | +0.031 [-0.006, +0.067] |
+
+  - The plan defines the guidance gain "on decisive states" and pools the cell. The code was frozen with
+    the plan (commit ead86de) and averages over all decisive states, so L0 has weight 132/171 = 77%.
+  - The plan text did not state the weights. So "the original primary cell would have passed both
+    gates" holds only under decisive-state weighting. With L0 and L1 weighted equally, the guidance
+    gate would not pass. The claim is withdrawn; the original cell's result depends on an unstated
+    weighting choice.
+  - Amendment 2 was fixed before the formal run, and this decision stands either way.
+  - The smoke test (0 / 7 answer labels at pi_0 L0) was too small to call L0 near-degenerate. In the
+    formal data pi_0 L0 has 4% answer labels, and 12% of its decisive states have a different shuffled
+    text.
 - At L0, correct - shuffled partly reflects harmful shuffled guidance: telling the policy to answer
   closed-book at the start is costly. For grpo_s29 L0, correct - shuffled is positive but
   correct - none is negative (-0.027 [-0.044, -0.011]), so there the guidance helps only relative to a
   harmful control. For pi_0 L0, correct - none is positive (+0.063 [+0.035, +0.092]).
 - The secondary cells are many and not corrected for multiplicity. Following the plan, a result that
   holds only in secondary cells is reported, and the next step is decided with the user.
+- The guidance result does not show that pi_0 cannot use guidance, or that language guidance fails in
+  general: the CIs are wide (39 decisive states).
+
+## Next step (user decision, 2026-10-20)
+
+1b is paused. The pi_0 L0 signal (correct - none +0.063, correct - shuffled +0.053; secondary cells)
+is checked once on new questions with a fixed analysis: step 1a-L0 in CF_PLAN.md.

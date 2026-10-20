@@ -177,3 +177,32 @@ def test_primary_decision_gates():
     thin = dict(lab_ok, search=0.48, answer=0.02)
     d = primary_decision(rep(0.01, 0.01, thin))
     assert not d["contrast_sufficient"] and d["guidance_gain_positive"] is None and not d["proceed_to_1b"]
+
+
+def test_l0_confirm_pipeline_and_decision(tmp_path, env_factory):
+    from chv.scripts.cf_l0_confirm import run_l0
+    from chv.type_value import l0_confirm_decision
+    qs = [Question(qid=f"{s}-{i}", question="What is the capital of France?", ground_truth={"target": ["Paris"]},
+                   data_source=s) for s in ("nq", "hotpotqa") for i in range(3)]
+    recs = run_l0("pi0", FakeTypePolicy(obey=True), env_factory, qs, tmp_path, seed=5)
+    assert len(recs) == 6 and {r["layer"] for r in recs} == {0}
+    assert all({"none", "fixed"} <= set(r["C"]) and len(r["C"]["fixed"]) == 8 for r in recs)
+    assert all(set(r["C"]) == ({"none", "fixed", "correct", "shuffled"} if r["decisive"] else {"none", "fixed"})
+               for r in recs)
+    assert all(x["type"] == "search" for r in recs for x in r["C"]["fixed"])  # fixed = the search text
+    rep = full_report(recs, n_boot=50)
+    d = l0_confirm_decision(rep)
+    assert d["cell"] == "pi0|L0|all" and d["outcome"] in {"conditional", "generic", "not_replicated"}
+
+
+def test_l0_confirm_decision_rule():
+    from chv.type_value import l0_confirm_decision
+    b = lambda lo: {"n_states": 50, "mean": lo + 0.1, "ci95": [lo, lo + 0.2]}
+    rep = lambda g1, g2: {"f1": {"pi0|L0|all": {"correct_minus_none": b(g1), "correct_minus_fixed": b(g2),
+                                                 "guidance_gain": b(0), "fixed_minus_none_dec": b(0),
+                                                 "fixed_minus_none": b(0), "correct_minus_fixed_answer": b(0),
+                                                 "selection_gain": b(0), "labels": {}}}}
+    assert l0_confirm_decision(rep(0.01, 0.01))["outcome"] == "conditional"
+    assert l0_confirm_decision(rep(0.01, -0.01))["outcome"] == "generic"
+    assert l0_confirm_decision(rep(-0.01, 0.01))["outcome"] == "not_replicated"
+    assert l0_confirm_decision(rep(-0.01, -0.01))["outcome"] == "not_replicated"

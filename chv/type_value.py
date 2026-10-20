@@ -32,6 +32,7 @@ DECISIVE_MIN = 0.2  # |D_A| at or above this: decisive state; below: near-tie, r
 PRIMARY_CELL = "pi0|L1|all"  # Amendment 2 of CF_PLAN.md (was pi0|Lall|all)
 MIN_DECISIVE = 30  # contrast-sufficiency rule for the primary cell, frozen with Amendment 2
 MIN_LABEL_SHARE = 0.10
+L0_CONFIRM_CELL = "pi0|L0|all"  # Step 1a-L0 confirmation (CF_PLAN.md), fixed before its run
 GUIDANCE = {
     "search": ("Guidance for this step: the information so far is not sufficient. "
                "Search for the missing fact before answering."),
@@ -168,6 +169,15 @@ def state_stats(r: Dict, metric: str = "f1") -> Dict:
         out["shuffled_differs"] = r["shuffled"] != r["correct"]
         # auxiliary only: correct - shuffled on the states whose shuffled text differs from the correct one
         out["guidance_gain_differs"] = out["guidance_gain"] if out["shuffled_differs"] else float("nan")
+    if "fixed" in C:  # Step 1a-L0: the fixed search text at every state
+        out["fixed"] = mean(C["fixed"])
+        out["fixed_minus_none"] = out["fixed"] - out["none"]
+        if r["decisive"]:
+            out["correct_minus_fixed"] = out["correct"] - out["fixed"]
+            out["fixed_minus_none_dec"] = out["fixed_minus_none"]
+            out["match_fixed"] = float(np.mean([x["type"] == r["correct"] for x in C["fixed"]]))
+            # the only states where the correct text differs from the fixed one
+            out["correct_minus_fixed_answer"] = out["correct_minus_fixed"] if r["correct"] == "answer" else float("nan")
     vAB = {t: float(np.nanmean([vA[t], vB[t]])) for t in TYPES}
     out["mean_D"] = vAB["search"] - vAB["answer"]
     out["oracle_gain"] = float(np.nanmax([vAB[t] for t in TYPES])) - out["none"]  # not cross-fitted: diagnostic
@@ -204,6 +214,10 @@ def cell_report(records: List[Dict], metric: str = "f1", n_boot: int = 10_000) -
            "correct_minus_none": cluster_bootstrap(stats, "correct_minus_none", True, n_boot),
            "guidance_gain_differs": cluster_bootstrap(stats, "guidance_gain_differs", True, n_boot)}
     out["labels"] = label_shares(stats)
+    if any("fixed" in x for x in stats):
+        for key, only_dec in (("correct_minus_fixed", True), ("fixed_minus_none_dec", True),
+                              ("fixed_minus_none", False), ("correct_minus_fixed_answer", True), ("match_fixed", True)):
+            out[key] = cluster_bootstrap(stats, key, only_dec, n_boot)
     for g in ("none", "correct", "shuffled"):
         out[f"match_{g}"] = cluster_bootstrap(stats, f"match_{g}", True, n_boot)
     dA = np.array([s["D_A"] for s in stats])
@@ -275,3 +289,20 @@ def primary_decision(report: Dict, primary: str = PRIMARY_CELL) -> Dict:
             "selection_gain_positive": sel, "guidance_gain_positive": gui if enough else None,
             "correct_minus_none": cell["correct_minus_none"], "guidance_gain_differs": cell["guidance_gain_differs"],
             "proceed_to_1b": bool(sel and gui and enough)}
+
+
+def l0_confirm_decision(report: Dict, cell: str = L0_CONFIRM_CELL) -> Dict:
+    """Frozen rule of the 1a-L0 confirmation (CF_PLAN.md). F1, decisive states, each decisive state equal
+    weight. G1 = correct - none, G2 = correct - fixed search text; a gate passes if its 95% CI lower bound > 0.
+      G1 and G2 -> "conditional": 1b on this L0 distribution;
+      G1 only   -> "generic": correct guidance helps but is not separated from the fixed search text;
+      else      -> "not_replicated": stop this guidance variant."""
+    c = report["f1"][cell]
+    pos = lambda b: bool(b.get("n_states") and b["ci95"][0] > 0)
+    g1, g2 = pos(c["correct_minus_none"]), pos(c["correct_minus_fixed"])
+    outcome = "conditional" if g1 and g2 else ("generic" if g1 else "not_replicated")
+    return {"cell": cell, "labels": c["labels"], "G1_correct_minus_none": c["correct_minus_none"],
+            "G2_correct_minus_fixed": c["correct_minus_fixed"], "G1_positive": g1, "G2_positive": g2,
+            "correct_minus_shuffled": c["guidance_gain"], "fixed_minus_none_decisive": c["fixed_minus_none_dec"],
+            "fixed_minus_none_all": c["fixed_minus_none"], "correct_minus_fixed_answer_labelled":
+            c["correct_minus_fixed_answer"], "selection_gain": c["selection_gain"], "outcome": outcome}
