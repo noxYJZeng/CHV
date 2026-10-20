@@ -5,8 +5,8 @@ import numpy as np
 
 from chv.scripts.cf_1a import run_policy
 from chv.search_episode import Episode, Question, new_episode, run_episodes
-from chv.type_value import (GUIDANCE, action_type, assign_guidance, cell_report, cluster_bootstrap, forced_partial,
-                            measure_guidance, measure_types, primary_decision, full_report, state_stats,
+from chv.type_value import (GUIDANCE, action_type, assign_guidance, cell_report, cluster_bootstrap, contrast_sufficient,
+                            forced_partial, label_shares, measure_guidance, measure_types, primary_decision, full_report, state_stats,
                             type_forced_responses)
 from tests_chv.conftest import FakePolicy
 
@@ -129,5 +129,51 @@ def test_pipeline_end_to_end_and_resume(tmp_path, env_factory):
     assert pol.calls == calls and [r["state_id"] for r in again] == [r["state_id"] for r in recs]
     rep = full_report(recs, n_boot=100)
     assert "pi0|Lall|all" in rep["f1"] and "pi0|L1|hotpotqa" in rep["em"]
-    assert set(primary_decision(rep)) >= {"selection_gain_positive", "guidance_gain_positive", "proceed_to_1b"}
+    d = primary_decision(rep)
+    assert d["cell"] == "pi0|L1|all" and set(d) >= {"selection_gain_positive", "guidance_gain_positive",
+                                                     "contrast_sufficient", "correct_minus_none", "proceed_to_1b"}
+    assert not d["contrast_sufficient"] and d["guidance_gain_positive"] is None and not d["proceed_to_1b"]
     json.dumps(rep)
+
+
+def _st(qid, D, differs=True, gain=0.5, sel=0.3):
+    dec = abs(D) >= 0.2
+    s = {"qid": qid, "decisive": dec, "D_A": D, "selection_gain": sel if dec else 0.0}
+    if dec:
+        s.update(shuffled_differs=differs, guidance_gain=gain, correct_minus_none=gain,
+                 guidance_gain_differs=gain if differs else float("nan"))
+    return s
+
+
+def test_label_shares_and_contrast_rule():
+    stats = [_st(f"s{i}", 0.5) for i in range(36)] + [_st(f"a{i}", -0.5) for i in range(4)] + [_st("t", 0.0)]
+    lab = label_shares(stats)
+    assert lab["n_decisive"] == 40 and np.isclose(lab["near_tie"], 1 / 41) and np.isclose(lab["answer"], 4 / 41)
+    assert contrast_sufficient(lab)  # minority label 4/40 = 10%
+    stats3 = [_st(f"s{i}", 0.5) for i in range(37)] + [_st(f"a{i}", -0.5) for i in range(3)]
+    assert not contrast_sufficient(label_shares(stats3))  # 3/40 < 10%
+    assert not contrast_sufficient(label_shares([_st(f"s{i}", 0.5) for i in range(15)] +
+                                                [_st(f"a{i}", -0.5) for i in range(14)]))  # 29 < 30 decisive
+
+
+def test_differs_subset_is_auxiliary_and_all_states_stay_in_primary():
+    stats = [_st("x", 0.5, differs=False, gain=0.0), _st("y", 0.5, differs=True, gain=1.0)]
+    allb = cluster_bootstrap(stats, "guidance_gain", True, n_boot=50)
+    sub = cluster_bootstrap(stats, "guidance_gain_differs", True, n_boot=50)
+    assert allb["n_states"] == 2 and np.isclose(allb["mean"], 0.5)
+    assert sub["n_states"] == 1 and sub["mean"] == 1.0
+
+
+def test_primary_decision_gates():
+    b = lambda lo: {"n_states": 50, "mean": lo + 0.1, "ci95": [lo, lo + 0.2]}
+    lab_ok = {"n_states": 100, "n_decisive": 50, "search": 0.3, "answer": 0.2, "near_tie": 0.5,
+              "shuffled_differs": 0.5}
+    rep = lambda sel, gui, lab: {"f1": {"pi0|L1|all": {"selection_gain": b(sel), "guidance_gain": b(gui),
+                                                        "correct_minus_none": b(-1), "guidance_gain_differs": b(1),
+                                                        "labels": lab}}}
+    assert primary_decision(rep(0.01, 0.01, lab_ok))["proceed_to_1b"]
+    assert not primary_decision(rep(0.01, -0.01, lab_ok))["proceed_to_1b"]
+    assert not primary_decision(rep(-0.01, 0.01, lab_ok))["proceed_to_1b"]
+    thin = dict(lab_ok, search=0.48, answer=0.02)
+    d = primary_decision(rep(0.01, 0.01, thin))
+    assert not d["contrast_sufficient"] and d["guidance_gain_positive"] is None and not d["proceed_to_1b"]

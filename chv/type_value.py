@@ -29,6 +29,9 @@ from chv.search_episode import Episode, build_prompt, prefix, run_episodes
 
 TYPES = ("search", "answer")
 DECISIVE_MIN = 0.2  # |D_A| at or above this: decisive state; below: near-tie, reported separately
+PRIMARY_CELL = "pi0|L1|all"  # Amendment 2 of CF_PLAN.md (was pi0|Lall|all)
+MIN_DECISIVE = 30  # contrast-sufficiency rule for the primary cell, frozen with Amendment 2
+MIN_LABEL_SHARE = 0.10
 GUIDANCE = {
     "search": ("Guidance for this step: the information so far is not sufficient. "
                "Search for the missing fact before answering."),
@@ -163,6 +166,8 @@ def state_stats(r: Dict, metric: str = "f1") -> Dict:
         out["guidance_gain"] = out["correct"] - out["shuffled"]
         out["correct_minus_none"] = out["correct"] - out["none"]
         out["shuffled_differs"] = r["shuffled"] != r["correct"]
+        # auxiliary only: correct - shuffled on the states whose shuffled text differs from the correct one
+        out["guidance_gain_differs"] = out["guidance_gain"] if out["shuffled_differs"] else float("nan")
     vAB = {t: float(np.nanmean([vA[t], vB[t]])) for t in TYPES}
     out["mean_D"] = vAB["search"] - vAB["answer"]
     out["oracle_gain"] = float(np.nanmax([vAB[t] for t in TYPES])) - out["none"]  # not cross-fitted: diagnostic
@@ -196,7 +201,9 @@ def cell_report(records: List[Dict], metric: str = "f1", n_boot: int = 10_000) -
     out = {"n_states": len(stats), "n_decisive": len(dec),
            "selection_gain": cluster_bootstrap(stats, "selection_gain", False, n_boot),
            "guidance_gain": cluster_bootstrap(stats, "guidance_gain", True, n_boot),
-           "correct_minus_none": cluster_bootstrap(stats, "correct_minus_none", True, n_boot)}
+           "correct_minus_none": cluster_bootstrap(stats, "correct_minus_none", True, n_boot),
+           "guidance_gain_differs": cluster_bootstrap(stats, "guidance_gain_differs", True, n_boot)}
+    out["labels"] = label_shares(stats)
     for g in ("none", "correct", "shuffled"):
         out[f"match_{g}"] = cluster_bootstrap(stats, f"match_{g}", True, n_boot)
     dA = np.array([s["D_A"] for s in stats])
@@ -218,8 +225,29 @@ def cell_report(records: List[Dict], metric: str = "f1", n_boot: int = 10_000) -
     return out
 
 
+def label_shares(stats: List[Dict]) -> Dict:
+    """Shares of the A-half labels (search / answer / near-tie) over all states, and of decisive states whose
+    shuffled guidance differs from the correct one."""
+    n, dec = len(stats), [s for s in stats if s["decisive"]]
+    return {"n_states": n, "n_decisive": len(dec),
+            "search": sum(s["D_A"] > 0 for s in dec) / n if n else float("nan"),
+            "answer": sum(s["D_A"] < 0 for s in dec) / n if n else float("nan"),
+            "near_tie": (n - len(dec)) / n if n else float("nan"),
+            "shuffled_differs": float(np.mean([s["shuffled_differs"] for s in dec])) if dec else float("nan")}
+
+
+def contrast_sufficient(labels: Dict) -> bool:
+    """Frozen before the formal 1a run: correct vs shuffled carries state information only if there are at
+    least MIN_DECISIVE decisive states and each label is at least MIN_LABEL_SHARE of them."""
+    k = labels["n_decisive"]
+    if k < MIN_DECISIVE:
+        return False
+    n = labels["n_states"]
+    return min(labels["search"], labels["answer"]) * n / k >= MIN_LABEL_SHARE
+
+
 def full_report(records: List[Dict], n_boot: int = 10_000) -> Dict:
-    """Primary cell: pi_0, layers and sources pooled. Every (policy, layer, source) cell and margin follows."""
+    """Primary cell (Amendment 2): pi_0, L1, sources pooled. Every (policy, layer, source) cell and margin follows."""
     out = {}
     for metric in ("f1", "em"):
         rep = {}
@@ -234,9 +262,16 @@ def full_report(records: List[Dict], n_boot: int = 10_000) -> Dict:
     return out
 
 
-def primary_decision(report: Dict, primary: str = "pi0|Lall|all") -> Dict:
+def primary_decision(report: Dict, primary: str = PRIMARY_CELL) -> Dict:
+    """Frozen rule (CF_PLAN.md, Amendment 2). Gates: 95% CI lower bounds of the selection gain and of
+    correct - shuffled both > 0, F1. If the contrast is insufficient, the guidance gate is not evaluable and
+    1b does not start; the primary cell is not changed. correct - none and the shuffled-differs subset are
+    reported, not gated."""
     cell = report["f1"][primary]
     pos = lambda b: bool(b.get("n_states") and b["ci95"][0] > 0)
-    return {"cell": primary, "selection_gain_positive": pos(cell["selection_gain"]),
-            "guidance_gain_positive": pos(cell["guidance_gain"]),
-            "proceed_to_1b": pos(cell["selection_gain"]) and pos(cell["guidance_gain"])}
+    enough = contrast_sufficient(cell["labels"])
+    sel, gui = pos(cell["selection_gain"]), pos(cell["guidance_gain"])
+    return {"cell": primary, "labels": cell["labels"], "contrast_sufficient": enough,
+            "selection_gain_positive": sel, "guidance_gain_positive": gui if enough else None,
+            "correct_minus_none": cell["correct_minus_none"], "guidance_gain_differs": cell["guidance_gain_differs"],
+            "proceed_to_1b": bool(sel and gui and enough)}

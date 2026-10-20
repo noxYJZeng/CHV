@@ -20,6 +20,7 @@ from chv.search_episode import Episode, EnvFactory, Question, new_episode, prefi
 from chv.type_value import TYPES, assign_guidance, full_report, measure_guidance, measure_types, primary_decision
 
 N_PER_SOURCE = 150
+SMOKE_PER_SOURCE = 5  # the first 5 per source were the smoke test; they never enter the formal run
 REPS_PER_HALF = 6
 N_GUIDANCE = 8
 L1_TRIES = 4
@@ -123,8 +124,13 @@ def main():
     from chv.scripts.build_bank import load_pool
 
     _, dev, _ = load_pool(args.splits, args.questions, "cf_actor_dev")
-    questions = [q for s in ("nq", "hotpotqa") for q in [x for x in dev if x.data_source == s][:args.n_per_source]]
+    k = SMOKE_PER_SOURCE
+    questions = [q for s in ("nq", "hotpotqa") for q in [x for x in dev if x.data_source == s][k:k + args.n_per_source]]
     out = Path(args.out_dir)
+    smoke = out.parent / "cf_1a_smoke"
+    if smoke.resolve() != out.resolve():
+        used = {json.loads(l)["qid"] for f in smoke.glob("states_*.jsonl") for l in f.read_text().splitlines()}
+        assert not used & {q.qid for q in questions}, "smoke-test questions in the formal run"
     out.mkdir(parents=True, exist_ok=True)
     engine = VLLMPolicy(args.model, enable_lora=True)
     env = EnvFactory(args.search_url)

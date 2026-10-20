@@ -34,7 +34,8 @@ Steps 1b, 2 and 3 are conditional. Only step 1a is implemented now.
 ## Step 1a: can state-dependent counterfactual information, given as answer-free guidance, change behaviour and raise return?
 
 States:
-- `cf_actor_dev`, first 150 NQ + 150 HotpotQA questions.
+- `cf_actor_dev`, NQ and HotpotQA questions 6-155 of each source (150 + 150) in the split order. The
+  first 5 of each source were the smoke test and never enter the formal analysis (Amendment 2).
 - Two policies: pi_0, and the Group-1 Actor `stage2_grpo_s29/final` (single-search, 2.00 turns).
 - Per question and policy:
   - an L0 state: the start of the episode;
@@ -90,19 +91,54 @@ Outcomes, all on independent samples:
 
 Uncertainty: bootstrap over questions (L0 and L1 of one question resampled together), B = 10,000, 95%
 CIs.
-- **Primary cell**: pi_0, L0 and L1 pooled, NQ and HotpotQA pooled.
-- Secondary cells: each layer, each source (NQ and HotpotQA always reported separately), and the
-  grpo_s29 states.
+- **Primary cell** (Amendment 2): pi_0, L1, NQ and HotpotQA pooled.
+  - All pi_0 L1 states of the 300 formal questions, planned 300 (one per question; unavailable ones are
+    recorded and not replaced). No state is selected or dropped by its labels or returns.
+  - Pooling: every state has equal weight, so the two sources are weighted by their L1 state counts
+    (planned 150 : 150).
+  - Removing L0 is not by itself a guarantee of more power; the sample size above is fixed in advance
+    and not extended after the run.
+- Secondary cells: pi_0 L0, L0 and L1 pooled, each source (NQ and HotpotQA always reported
+  separately), and the grpo_s29 states.
 
-Decision for 1b:
-- Proceed if, in the primary cell, the 95% CIs of both the selection gain and the guidance gain
-  (correct - shuffled) exclude 0 on the positive side.
-- If this holds only in secondary cells, the result is reported and the next step is decided with the
-  user.
+Decision for 1b (frozen with Amendment 2; not changed after the formal results):
+- Gates, F1, primary cell: the 95% CI lower bounds of both
+  - the selection gain, and
+  - the guidance gain (correct - shuffled)
+
+  are > 0.
+- **Contrast sufficiency**: correct vs shuffled carries state information only if the primary cell has
+  at least 30 decisive states and each label (search, answer) is at least 10% of them. If not, the
+  guidance gate is reported as not evaluable ("insufficient contrast"), 1b does not start, and the
+  primary cell is not replaced.
+- Reported with the gates, not gated:
+  - the label shares over all primary states (search / answer / near-tie);
+  - the share of decisive states whose shuffled text differs from the correct one;
+  - correct - none. A positive correct - shuffled can come from shuffled guidance being harmful, so it
+    does not alone show that correct guidance helps;
+  - correct - shuffled on the decisive states whose shuffled text differs (auxiliary subset). The gate
+    uses all decisive states, including those whose shuffled text equals the correct one.
+- If the gates hold only in secondary cells, the result is reported and the next step is decided with
+  the user.
 - If the guidance shifts behaviour but not return, the guidance content (not the channel) is the
   problem.
 - If it shifts neither, a 1.7B policy does not follow such guidance. The language channel is then not
   supported at this scale.
+
+### Amendment 2 (2026-10-19, before the formal 1a run)
+
+This is a design revision prompted by the smoke-test results.
+- The smoke test (job 6404070; 5 NQ + 5 HotpotQA questions, 20 states per policy) was run to check the
+  code. Its outputs, including F1 values and the action-type labels, were inspected.
+- It showed that the pi_0 L0 labels hardly vary: forced answers at L0 are closed-book and get F1 about
+  0.004, so all 7 decisive pi_0 L0 states were labelled "search". The shuffled guidance then equals the
+  correct guidance, and the correct-vs-shuffled control degenerates.
+- So, with the current model, sample and prompt protocol, L0 provides almost no state-conditional
+  contrast. This is not a claim that L0 can never test it.
+- Revision: the primary cell moves from pi_0 L0+L1 pooled to pi_0 L1. Contrast sufficiency, the label
+  and shuffled-differs shares, correct - none and the auxiliary subset were added as above.
+- The smoke questions and all their states are excluded from the formal analysis (the formal run
+  starts at question 6 of each source; `chv/scripts/cf_1a.py` asserts there is no overlap).
 
 ## Step 1b (conditional): is the guided behaviour retained by training?
 - 30 updates, otherwise the Group-1 recipe. Training forks are decisive states from `cf_actor_dev`-
