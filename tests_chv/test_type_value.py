@@ -190,7 +190,13 @@ def test_l0_confirm_pipeline_and_decision(tmp_path, env_factory):
     assert all(set(r["C"]) == ({"none", "fixed", "correct", "shuffled"} if r["decisive"] else {"none", "fixed"})
                for r in recs)
     assert all(x["type"] == "search" for r in recs for x in r["C"]["fixed"])  # fixed = the search text
+    for r in recs:  # paired: correct reuses the fixed executions exactly where the texts are identical
+        assert r["correct_shares_fixed"] == (r["decisive"] and r["correct"] == "search")
+        if r["correct_shares_fixed"]:
+            assert r["C"]["correct"] == r["C"]["fixed"] and state_stats(r)["correct_minus_fixed"] == 0.0
     rep = full_report(recs, n_boot=50)
+    c = rep["f1"]["pi0|L0|all"]
+    assert c["correct_minus_fixed"].get("n_states", 0) == c["n_decisive"]  # every decisive state stays in
     d = l0_confirm_decision(rep)
     assert d["cell"] == "pi0|L0|all" and d["outcome"] in {"conditional", "generic", "not_replicated"}
 

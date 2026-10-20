@@ -7,6 +7,7 @@ Creates ``splits_cf_l0.json`` once (pool ``cf_l0_confirm``: 500 NQ + 500 HotpotQ
 Group-1-drawn questions excluded, removed from train). Same measurement as step 1a (type-forced A / B
 halves, decisive |D_A| >= 0.2, shuffled within cell), and C runs four conditions: none and fixed (the
 search text at every state) on all states, correct and shuffled on decisive states, 8 executions each.
+Where the correct text is the search text, "correct" reuses the "fixed" executions (paired evaluation).
 Phase files make a resubmitted job resume. The frozen decision is ``type_value.l0_confirm_decision``.
 """
 
@@ -42,7 +43,10 @@ def run_l0(name: str, policy, env_factory, questions: List[Question], out: Path,
     assign_guidance(recs, seed=2027)
     if not f_c.exists():
         jobs = [(i, g) for i in range(len(recs)) for g in ("none", "fixed")]
-        jobs += [(i, g) for i, r in enumerate(recs) if r["decisive"] for g in ("correct", "shuffled")]
+        # paired evaluation: where the correct text is the fixed search text, "correct" reuses the fixed
+        # executions (independent of the A half), so correct - fixed is exactly 0 on those states
+        jobs += [(i, g) for i, r in enumerate(recs) if r["decisive"] for g in ("correct", "shuffled")
+                 if not (g == "correct" and r["correct"] == "search")]
         guidance = [None if g == "none" else ("search" if g == "fixed" else recs[i][g]) for i, g in jobs]
         res = measure_guidance([states[i] for i, _ in jobs], guidance, policy, env_factory, N_GUIDANCE, TEMPERATURE,
                                seed + 20_000)
@@ -50,6 +54,10 @@ def run_l0(name: str, policy, env_factory, questions: List[Question], out: Path,
             r["C"] = {}
         for (i, g), x in zip(jobs, res):
             recs[i]["C"][g] = x
+        for r in recs:
+            r["correct_shares_fixed"] = bool(r["decisive"] and r["correct"] == "search")
+            if r["correct_shares_fixed"]:
+                r["C"]["correct"] = r["C"]["fixed"]
         _write(f_c, recs)
     return _read(f_c)
 

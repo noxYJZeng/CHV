@@ -168,10 +168,16 @@ over questions, B = 10,000, 95% CI):
 - G1 = correct - none;
 - G2 = correct - fixed.
 
-The fixed text equals the correct text on every search-labelled state. So G2 can differ from 0 only
-through the answer-labelled states (about 4% of states in step 1a); that is exactly the part of the
-gain that the state-specific label adds. G2's power is therefore limited, and a G2 CI that includes 0
-is not evidence of equivalence.
+The fixed text equals the correct text on every search-labelled state.
+- Paired evaluation: on those states, "correct" reuses the same 8 "fixed" executions. These are
+  independent of the A half that built the label, so their G2 difference is exactly 0, and every
+  decisive state stays in the denominator. This avoids independent sampling noise from identical
+  interventions swamping the few answer-labelled states. (Shuffled executions are always independent,
+  as in step 1a.)
+- G2 therefore measures only what the state-specific label adds, through the answer-labelled states
+  (about 4% of states, about 40 expected; not a power guarantee).
+- The sample is fixed at 1,000 questions and not extended after the run. A G2 CI that includes 0 means
+  "the extra gain from conditioning is not established". It is not evidence of equivalence.
 
 Reported, not gated:
 - correct - shuffled;
@@ -190,6 +196,11 @@ Decision (`type_value.l0_confirm_decision`, frozen):
 | G1 and G2 lower bounds > 0 | 1b on this L0 distribution: can training retain it? |
 | G1 > 0, G2 not | Guidance helps but is not separated from the fixed search text. Internalising generic guidance can be tested; the gain is not attributed to counterfactual conditioning |
 | G1 not > 0 | Not replicated: stop this action-type guidance variant. Keep the result that label selection has value |
+
+Fixed wording of the results:
+- If G1 passes and G2 does not, the report says: "correct guidance has a gain over no guidance, but
+  state conditioning has not been shown to beat the fixed search text".
+- The main conclusion is limited to the decisive L0 states as judged by the A half.
 
 Not changed after the run. Cost: about 30 min on one H200 or H100 (`chv/ice/cf_l0_confirm.sbatch`).
 
