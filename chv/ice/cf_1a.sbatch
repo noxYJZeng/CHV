@@ -3,7 +3,7 @@
 #SBATCH -p ice-gpu
 #SBATCH -c 8
 #SBATCH --gres=gpu:h200:1
-#SBATCH --mem=96G
+#SBATCH --mem=192G
 #SBATCH -t 03:00:00
 #SBATCH -o slurm-%x-%j.out
 # Step 1a of chv/CF_PLAN.md. Creates splits_cf.json and confirm_panels.json once (confirmation panels are
