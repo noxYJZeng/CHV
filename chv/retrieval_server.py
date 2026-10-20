@@ -89,6 +89,31 @@ def _load_seed_server():
     return mod
 
 
+def _chunked_index_to_gpu(index, co=None, chunk: int = 1_000_000):
+    """Same result as SEED's ``index_cpu_to_all_gpus`` (fp16 flat index, one GPU), but the vectors are
+    added in chunks. The one-shot copy needs the fp32 vectors on the device as well and fails on an 80 GB
+    H100 (job 6349898: 32 GB TemporaryMemoryOverflow on an empty GPU). Without reserveMemory (not exposed
+    by the installed faiss) each add reallocates, so the peak is about twice the fp16 index (~64 GB)."""
+    import faiss
+
+    res = faiss.StandardGpuResources()
+    cfg = faiss.GpuIndexFlatConfig()
+    cfg.useFloat16, cfg.device = True, 0
+    gpu = faiss.GpuIndexFlat(res, index.d, index.metric_type, cfg)
+    if hasattr(gpu, "reserveMemory"):
+        gpu.reserveMemory(index.ntotal)
+    for i in range(0, index.ntotal, chunk):
+        gpu.add(index.reconstruct_n(i, min(chunk, index.ntotal - i)))
+    gpu.chv_resources = res  # keep the resources alive with the index
+    return gpu
+
+
+def _small_gpu(limit_gb: float = 100.0) -> bool:
+    import torch
+
+    return torch.cuda.get_device_properties(0).total_memory < limit_gb * 2**30
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--index_path", required=True)
@@ -104,6 +129,9 @@ def main():
     import uvicorn
 
     rs = _load_seed_server()
+    if args.faiss_gpu and _small_gpu():  # H100; H200 keeps SEED's loader unchanged
+        rs.faiss.index_cpu_to_all_gpus = _chunked_index_to_gpu
+        print("faiss: chunked fp16 load (GPU < 100 GB)", flush=True)
     config = rs.Config(retrieval_method=args.retriever_name, index_path=args.index_path, corpus_path=args.corpus_path,
                        retrieval_topk=args.topk, faiss_gpu=args.faiss_gpu, retrieval_model_path=args.retriever_model,
                        retrieval_pooling_method="mean", retrieval_query_max_length=256, retrieval_use_fp16=True,
