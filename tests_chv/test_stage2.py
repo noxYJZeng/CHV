@@ -185,3 +185,60 @@ def test_resume_drops_log_lines_after_checkpoint(tmp_path, env_factory):
     Stage2Trainer(_pm(), Samplers(), env_factory, _questions(), cfg, str(tmp_path)).train()
     logs = [json.loads(l)["update"] for l in (tmp_path / "log.jsonl").read_text().splitlines()]
     assert logs == [0, 1, 2, 3]  # update 2 (after the checkpoint at 2) was logged once, not twice
+
+
+def _cf_trainer(tmp_path, env_factory, cond, guidance="correct", lam=0.0, labels=None):
+    lab = tmp_path / "labels.json"
+    lab.write_text(json.dumps(labels if labels is not None else {"nq-0": "answer", "nq-1": "search"}))
+    pm = _pm()
+    cfg = Stage2Config(condition=cond, updates=1, questions_per_update=4, group_size=2, minibatches=2, lr=5e-2, seed=1,
+                       cf_labels=str(lab), cf_guidance=guidance, cf_lambda=lam)
+    return pm, Stage2Trainer(pm, Samplers(), env_factory, _questions(), cfg, str(tmp_path / "run"))
+
+
+@pytest.mark.parametrize("guidance", ["correct", "fixed"])
+def test_cf_guidance_only_at_l0_of_decisive_questions(tmp_path, env_factory, guidance):
+    from chv.type_value import GUIDANCE
+    pm, tr = _cf_trainer(tmp_path, env_factory, "cf_signed", guidance)
+    rows, _, stats = tr.collect(0)
+    guided = [r for r in rows if r.teacher_prompt]
+    assert stats["cf_guided_rows"] == len(guided) == 4  # 2 decisive questions x group 2, first turn only
+    assert all("already taken" not in r.prompt for r in guided)  # L0 prompts
+    for r in guided:
+        want = "answer" if ("country 0" in r.prompt and guidance == "correct") else "search"
+        assert GUIDANCE[want] in r.teacher_prompt and r.teacher_prompt.endswith(r.teacher_prompt[-10:])
+        other = "search" if want == "answer" else "answer"
+        assert GUIDANCE[other] not in r.teacher_prompt
+    assert stats["cf_guided_answer_rows"] == 2
+
+
+def test_cf_signed_lambda_zero_equals_grpo_and_lambda_changes_update(tmp_path, env_factory):
+    results = {}
+    for name, cond, lam in (("grpo", "grpo", 0.0), ("s0", "cf_signed", 0.0), ("s5", "cf_signed", 5.0)):
+        d = tmp_path / name
+        d.mkdir()
+        if cond == "grpo":
+            pm = _pm()
+            cfg = Stage2Config(condition="grpo", updates=1, questions_per_update=4, group_size=2, minibatches=2,
+                               lr=5e-2, seed=1)
+            tr = Stage2Trainer(pm, Samplers(), env_factory, _questions(), cfg, str(d / "run"))
+        else:
+            pm, tr = _cf_trainer(d, env_factory, cond, lam=lam)
+        log = tr.step(0)
+        assert log["opd_loss"] == 0.0
+        results[name] = _snapshot(pm, "actor")
+    assert all(torch.allclose(results["grpo"][n], results["s0"][n]) for n in results["grpo"])
+    assert any(not torch.allclose(results["grpo"][n], results["s5"][n]) for n in results["grpo"])
+
+
+def test_cf_gated_uses_opd_loss(tmp_path, env_factory):
+    pm, tr = _cf_trainer(tmp_path, env_factory, "cf_gated")
+    log = tr.step(0)
+    assert log["teacher_rows"] == 4 and log["opd_loss"] != 0.0
+
+
+def test_cf_config_requires_labels():
+    with pytest.raises(ValueError):
+        Stage2Config(condition="cf_signed")
+    with pytest.raises(ValueError):
+        Stage2Config(condition="cf_signed", cf_labels="x.json", cf_guidance="shuffled")

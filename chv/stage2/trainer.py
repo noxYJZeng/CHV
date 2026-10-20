@@ -24,7 +24,8 @@ from chv.stage2.losses import seed_actor_loss
 from chv.stage2.models import PolicyModel
 from chv.writer_prompt import parse_skill, writer_prompt
 
-CONDITIONS = ("seed_sync", "frozen_sft", "frozen_chv", "branch_adv", "grpo")
+CONDITIONS = ("seed_sync", "frozen_sft", "frozen_chv", "branch_adv", "grpo", "cf_signed", "cf_gated")
+CF_CONDITIONS = ("cf_signed", "cf_gated")  # step 1b of chv/CF_PLAN.md: label guidance at L0 decisive states
 WRITER_VIEW = {"seed_sync": "actor", "frozen_sft": "base", "frozen_chv": "writer"}
 MAX_SKILL_TOKENS = 192
 
@@ -54,10 +55,15 @@ class Stage2Config:
     seed: int = 17
     save_every: int = 25
     ckpt_every: int = 5  # resumable checkpoint frequency (ICE jobs stop after 16 h)
+    cf_labels: str = ""  # step 1b: JSON {qid: "search" | "answer"} for the decisive L0 training states
+    cf_guidance: str = "correct"  # "correct" = the state's label text; "fixed" = the search text at the same states
+    cf_lambda: float = 0.0  # cf_signed: A_tok = A_ep + cf_lambda * clip(l_guided - l_plain, -1, 1)
 
     def __post_init__(self):
         if self.condition not in CONDITIONS:
             raise ValueError(f"condition must be one of {CONDITIONS}")
+        if self.condition in CF_CONDITIONS and (not self.cf_labels or self.cf_guidance not in ("correct", "fixed")):
+            raise ValueError("cf conditions need cf_labels and cf_guidance in {correct, fixed}")
 
 
 @dataclass
@@ -82,6 +88,7 @@ class Stage2Trainer:
         self.on_update = on_update
         self.opt = torch.optim.AdamW(pm.actor_parameters(), lr=cfg.lr)
         self.env_steps = 0
+        self.cf_labels = json.loads(Path(cfg.cf_labels).read_text()) if cfg.condition in CF_CONDITIONS else {}
         self.out = Path(out_dir)
         self.out.mkdir(parents=True, exist_ok=True)
         (self.out / "config.json").write_text(json.dumps(asdict(cfg), indent=1))
@@ -115,6 +122,7 @@ class Stage2Trainer:
         scores = [episode_score(ep.reward or 0.0, sum(not t.valid for t in ep.turns)) for ep in eps]
         groups = [ep.q.qid for ep in eps]
         adv = grpo_advantages(scores, groups)
+        self._last_episodes = {"adv": adv, "scores": scores, "groups": groups}  # step-1b lambda calibration
         rows = [Row(t.prompt, t.response, float(a), "main") for ep, a in zip(eps, adv) for t in ep.turns]
         stats = {"em": float(np.mean([ep.reward or 0.0 for ep in eps])),
                  "f1": float(np.mean([f1_score(final_answer(ep), _golds(ep)) for ep in eps])),
@@ -131,6 +139,22 @@ class Stage2Trainer:
                     i += 1
             stats["skill_parse_rate"] = float(np.mean([bool(s) for s in skills]))
             stats["writer_tokens"] = self._writer_tokens
+
+        if cfg.condition in CF_CONDITIONS:
+            from chv.type_value import GUIDANCE
+
+            n = 0
+            i = 0
+            for ep in eps:  # the teacher sees the guidance at the L0 step (first turn) of decisive questions only
+                lab = self.cf_labels.get(ep.q.qid)
+                if lab and ep.turns:
+                    g = lab if cfg.cf_guidance == "correct" else "search"
+                    rows[i].teacher_prompt = skill_prompt(rows[i].prompt, GUIDANCE[g])
+                    n += 1
+                i += len(ep.turns)
+            stats["cf_guided_rows"] = n
+            stats["cf_guided_answer_rows"] = sum(bool(self.cf_labels.get(ep.q.qid) == "answer" and ep.turns)
+                                                 for ep in eps)
 
         if cfg.condition == "branch_adv":
             means = defaultdict(list)
@@ -195,16 +219,20 @@ class Stage2Trainer:
         for mb in np.array_split(order, max(1, min(cfg.minibatches, len(order)))):
             mb = list(mb)
             n_tok = sum(len(old[i]) for i in mb)
-            n_opd = sum(len(old[i]) for i in mb if i in teacher)
+            n_opd = sum(len(old[i]) for i in mb if i in teacher) if cfg.condition != "cf_signed" else 0
             self.opt.zero_grad(set_to_none=True)
             sums = defaultdict(float)
             for k in range(0, len(mb), pm.micro_batch):
                 mu = mb[k:k + pm.micro_batch]
                 lp = pm.token_logprobs([prompts[i] for i in mu], [resps[i] for i in mu], "actor", grad=True)
                 mask = self._pad([torch.ones_like(x) for x in lp])
-                advs = self._pad([torch.full_like(x, rows[i].adv) for x, i in zip(lp, mu)])
+                if cfg.condition == "cf_signed":  # token-level signed term on guided rows; no OPD loss
+                    advs = self._pad([rows[i].adv + cfg.cf_lambda * (teacher[i] - old[i]).clamp(-1.0, 1.0)
+                                      if i in teacher else torch.full_like(x, rows[i].adv) for x, i in zip(lp, mu)])
+                else:
+                    advs = self._pad([torch.full_like(x, rows[i].adv) for x, i in zip(lp, mu)])
                 teacher_lp = opd_mask = None
-                m_opd = sum(len(old[i]) for i in mu if i in teacher)
+                m_opd = sum(len(old[i]) for i in mu if i in teacher) if cfg.condition != "cf_signed" else 0
                 if m_opd:
                     teacher_lp = self._pad([teacher.get(i, old[i]) for i in mu])
                     opd_mask = torch.tensor([float(i in teacher) for i in mu], device=mask.device)

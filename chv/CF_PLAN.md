@@ -204,31 +204,97 @@ Fixed wording of the results:
 
 Not changed after the run. Cost: about 30 min on one H200 or H100 (`chv/ice/cf_l0_confirm.sbatch`).
 
-## Step 1b (conditional): is the guided behaviour retained by training?
-- 30 updates, otherwise the Group-1 recipe. Training forks are decisive states from `cf_actor_dev`-
-  disjoint training questions, measured as in 1a with the current Actor.
-- Teacher = current Actor with guidance at the fork state only.
-- Arms:
-  1. Group-1 gated OPD loss, lambda = 0.01, correct guidance (the old channel).
-  2. Signed term, lambda*, correct guidance.
-  3. Signed term, lambda*, shuffled guidance.
-  4. GRPO with a matched environment-step budget.
+## Step 1b: is the guided L0 behaviour retained by training? (frozen 2026-10-20, before any 1b run)
 
-  3 seeds each.
-- Signed term: on the response tokens of the Actor's own step at a fork state,
-  A_tok = A_ep + lambda * clip(l_guided - l_plain, -1, 1). Here l = log pi_old(token | context, prefix),
-  and the PPO-clip objective and KL are as in Group 1.
-- lambda* is calibrated once on a 3-update pilot of arm 2. The rule is: the median of
-  |lambda* x clip(...)| equals 0.25 x the median |A_ep| over groups with unequal returns. Arms 2 and 3
-  use the same lambda*.
-- Outcomes, without guidance, on held-out decisive states:
-  - mechanism: the share of next actions of the correct type;
-  - executed return at those states;
-  - Actor-dev EM / F1.
+Amendment 3 (before 1b started).
+- **Why:** step 1a-L0 confirmed, on decisive L0 states, both correct - none and correct - fixed search
+  text (CF_L0_RESULTS.md). The question is now whether training retains two things:
+  - the generic part of the gain, which the fixed text also gives;
+  - the state-specific part.
 
-  Near-tie states are reported separately.
-- A 3/3-seed same-sign result for arm 2 vs arm 3 is a condition to continue, not evidence that the
-  effect exists.
+  Correct vs shuffled cannot separate these two, so the shuffled arm is replaced by a fixed-text arm.
+  There are still 4 arms and no extra runs.
+- **Distribution:** L0 (episode start), not the earlier "fork states measured with the current Actor".
+
+Data and labels:
+- Training pool `cf_1b_train`:
+  - 1000 NQ + 1000 HotpotQA from the train pool of `splits_cf_l0.json` (seed 2029);
+  - Group-1-drawn questions excluded;
+  - removed from train (`splits_cf_1b.json`).
+- Labels: pi_0 type values at L0 with the A-half protocol (6 type-forced repetitions per type). Decisive if
+  |D| >= 0.2, labelled by the sign of D. Measured once, before training, with pi_0 (not re-measured with
+  the current Actor; 30 updates move the policy little, and every arm sees the same labels).
+- All arms train on the whole pool with the same per-seed question order. Only decisive questions get a
+  teacher prompt.
+
+Arms (3 seeds each: 17 / 29 / 43; 30 updates; otherwise the Group-1 recipe):
+
+| Arm | Loss on guided rows | Guidance text | Purpose |
+|---|---|---|---|
+| grpo | none (GRPO only) | none | overall value of adding guidance |
+| fixed | signed term, lambda* | the search text at every decisive state | the generic search-hint gain |
+| cond | signed term, lambda* | the state's label text | main arm |
+| gated | Group-1 gated OPD, coefficient 0.01 | the state's label text | is the old auxiliary weight enough? |
+
+- fixed and cond use the same training states, the same position, the same mask and the same lambda*.
+  The only difference is which text the teacher sees.
+- Guided rows are the L0 step (first turn) of each decisive question's episodes. The teacher is the
+  current Actor with the guidance inserted as SEED's teacher prompt (`skill_prompt`). The labels and the
+  guidance enter only the training teacher; Actor sampling and all evaluation are without guidance.
+- Signed term, on the guided rows' response tokens:
+  A_tok = A_ep + lambda* x clip(l_guided - l_plain, -1, 1), with l = log pi_old(token | context). PPO-clip,
+  the KL term and everything else are as in Group 1. There is no OPD loss in the signed arms.
+- lambda* is computed by one rule, before training, on 3 collection rounds of pi_0 with correct guidance
+  (pilot seed 5, no update): median |lambda* x clip(...)| over guided tokens = 0.25 x median |A_ep| over
+  episodes in groups with unequal scores. fixed uses the same number.
+- **Compute match:**
+  - grpo has the same updates, questions and environment-step schedule.
+  - The extra teacher forward passes are not matched.
+  - The label rollouts are a one-time cost shared by all guided arms and are also not matched: 2,000
+    questions x 12 type-forced episodes. This is reported.
+
+Evaluation (no guidance), per trained Actor and once for pi_0:
+- Held-out: the 1,000 cf_l0_confirm L0 states with their A-half labels from step 1a-L0 (418 decisive,
+  47 answer-labelled). 8 executions each of the natural next action, then continued to the end.
+  Recorded: match with the label, search share, F1, EM.
+- cf_actor_dev (2,000 questions), greedy: EM and F1.
+
+Primary mechanism comparison: cond - fixed, match rate on the answer-labelled held-out states. Per
+state, take the seed mean of each arm, then bootstrap over states (B = 10,000); per-seed differences pair
+equal seeds.
+- Always reported with it:
+  - the match rate over all decisive states;
+  - the search-labelled states;
+  - near-tie states;
+  - F1 and EM on each subset;
+  - dev EM / F1;
+  - every comparison in `chv/cf_1b_analysis.py`: cond - grpo, fixed - grpo, cond - gated, gated - grpo,
+    and each arm - pi0.
+- An overall match rate alone cannot count as success: "always search" would score 371/418 on decisive
+  states.
+
+Frozen rule for expanding to a writer trial (`cf_1b_analysis.decision`). All three must hold:
+1. the primary comparison's 95% CI lower bound is > 0;
+2. all 3 seed differences are > 0;
+3. cond - fixed on the match rate over all decisive states is > 0 (point estimate; this guards against
+   gaining the answer-labelled states by losing the search-labelled ones).
+
+A mechanism improvement supports a writer trial. It is not a task-performance gain. EM / F1 are always
+reported alongside.
+
+Scale: if neither method acts on non-decisive states, the 1a-L0 effects over all 1,000 questions are
+- guidance vs none: about 0.053 x 418/1000 = +2.2 F1 points;
+- conditional vs fixed: about 0.017 x 0.418 = +0.7 F1 points.
+
+This is not an upper bound on a training effect, but a short run should not be expected to give a 2-3
+point EM gain.
+
+Not decided in advance: the full writer and large Actor runs. Expansion follows the rule above only.
+
+Cost:
+- prep (labels, pi_0 evaluation, calibration): about 1-2 GPU-h;
+- 12 runs of about 1 GPU-h of training plus evaluation;
+- 4 jobs (one per arm, 3 seeds in turn), at most 8 GPU-h each, two at a time.
 
 ## Step 2 (conditional): does counterfactual training make the writer produce better guidance?
 - Writer = pi_0 + LoRA.

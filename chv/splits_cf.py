@@ -52,9 +52,10 @@ def make_cf_splits(v2: Dict, src_of: Dict[str, str], drawn: Set[str], per_source
 
 
 def make_l0_confirm(cf: Dict, src_of: Dict[str, str], drawn: Set[str], per_source: int = 500,
-                    seed: int = 2028) -> Dict:
-    """Step 1a-L0 confirmation pool, carved from ``cf['pools']['train']`` (never from the confirmation
-    panels), excluding Group-1-drawn questions, and removed from ``train``."""
+                    seed: int = 2028, name: str = "cf_l0_confirm") -> Dict:
+    """A new pool ``name`` carved from ``cf['pools']['train']`` (never from the confirmation panels),
+    excluding Group-1-drawn questions, and removed from ``train``. Step 1a-L0 uses cf_l0_confirm (seed
+    2028); step 1b uses cf_1b_train (1000 per source, seed 2029)."""
     rng = np.random.default_rng(seed)
     train = list(cf["pools"]["train"])
     free = [q for q in train if q not in drawn]
@@ -64,9 +65,9 @@ def make_l0_confirm(cf: Dict, src_of: Dict[str, str], drawn: Set[str], per_sourc
         pool += [str(q) for q in rng.permutation(cand)[:per_source]]
     taken = set(pool)
     pools = {k: list(v) for k, v in cf["pools"].items()}
-    pools["cf_l0_confirm"] = pool
+    pools[name] = pool
     pools["train"] = [q for q in train if q not in taken]
-    return {**{k: v for k, v in cf.items() if k != "pools"}, "pools": pools, "l0_seed": seed}
+    return {**{k: v for k, v in cf.items() if k != "pools"}, "pools": pools, f"{name}_seed": seed}
 
 
 def make_confirm_panels(test_rows: Dict[str, List[Dict]], old_qids: Set[str], per_source: int = 1000,

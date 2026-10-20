@@ -23,6 +23,7 @@ def main():
     ap.add_argument("--questions", required=True)
     ap.add_argument("--search_url", default="http://127.0.0.1:8000/retrieve")
     ap.add_argument("--actor_lora_r", type=int, default=32)
+    ap.add_argument("--pool", default="train", help="training pool in --splits (step 1b: cf_1b_train)")
     ap.add_argument("--out", required=True)
     for f in fields(Stage2Config):
         ap.add_argument(f"--{f.name}", type=type(f.default), default=f.default)
@@ -38,7 +39,7 @@ def main():
 
     cfg = Stage2Config(**{f.name: getattr(args, f.name) for f in fields(Stage2Config)})
     torch.manual_seed(cfg.seed)
-    _, questions, _ = load_pool(args.splits, args.questions, "train")  # dev/audit/pilot never used for training
+    _, questions, _ = load_pool(args.splits, args.questions, args.pool)  # dev/audit/pilot never used for training
 
     tok = AutoTokenizer.from_pretrained(args.model)
     base = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=torch.bfloat16, device_map="cuda")
