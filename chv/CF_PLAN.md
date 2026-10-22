@@ -296,6 +296,90 @@ Cost:
 - 12 runs of about 1 GPU-h of training plus evaluation;
 - 4 jobs (one per arm, 3 seeds in turn), at most 8 GPU-h each, two at a time.
 
+## Amendment 4 (2026-10-22, after 1b; fixed before any of its runs)
+
+- **Why:** in 1b the frozen lambda* rule divided by the median |clip(delta)| over guided tokens. That median
+  is about 8e-5 (most guided tokens hardly change with the guidance), so lambda* = 1640. The rule did not
+  bound the tail, which was a design omission. The signed term was no longer an auxiliary term: both signed
+  arms collapsed, and 1b did not answer its mechanism question (CF_1B_RESULTS.md). The 1b results and the
+  1b decision stay as recorded.
+- **What stays open:** whether a stable training run retains the conditional gain at L0.
+- **Not done now:** a larger gated coefficient. The gated term is a non-negative gated NLL toward the
+  teacher, not a signed advantage, so raising its coefficient need not bring back the answer behaviour. No
+  writer training.
+- Order: 4a and 4b first (they may run at the same time); 4c only if both allow it and the user agrees.
+
+### 4a: do the old labels still hold for the trained policy? (diagnosis)
+
+The labels were measured with pi_0. Training improves search, so the better action type of a question may
+change. Retaining "answer" is only a sensible target where answering is still better for the trained
+policy. Remembering pi_0's old preference is not a success criterion.
+
+- States: the answer-labelled L0 states, 93 of cf_1b_train (training targets) and 47 held-out of
+  cf_l0_confirm (the 1b evaluation states).
+- Policies: the three 1b grpo Actors (seeds 17 / 29 / 43, final), and pi_0 re-measured with fresh
+  repetitions. The fresh pi_0 measurement separates a change from training from regression to the mean,
+  since the states were selected on pi_0's A half.
+- Protocol as in step 1a: 6 type-forced repetitions per type and state, the content re-sampled within the
+  type, each policy continuing its own episode; temperature 1, seed 600,000. F1.
+- D_ans = V_answer - V_search per state; for grpo the mean over the 3 seeds per state. Bootstrap over
+  states (B = 10,000).
+- Frozen outcome per subset, on grpo D_ans:
+  - retained: 95% CI lower bound > 0;
+  - vanished: point estimate <= 0;
+  - weakened: otherwise.
+
+  Overall: retained only if both subsets are retained; vanished if either is vanished; otherwise weakened.
+- Reported with it: pi_0 fresh D_ans, grpo - pi_0 (paired by state), per seed, per source, the shares with
+  D_ans >= 0.2 / <= -0.2, the natural answer share of each policy at these states.
+- **Use:** only "retained" lets 4c keep the 1b labels as its training target. Otherwise the target is
+  updated (for example labels measured with the current policy) and decided with the user. This is a
+  mechanism diagnosis; the step-1a-L0 confirmation stands as recorded.
+- Code: `chv/scripts/cf_4.py relabel`, `chv/cf_4_analysis.relabel_report`; job `chv/ice/cf_4_relabel.sbatch`.
+
+### 4b: short stability pilot with a fixed, bounded signed term
+
+- A_tok = A_ep + 0.1 x clip(sg[delta], -1, 1) on the guided rows' response tokens, so the auxiliary
+  advantage is at most 0.1 in absolute value. lambda = 0.1 is an engineering setting, fixed; there is no
+  automatic scaling by the inverse of a median or a quantile. Whether anything is learned at this scale is
+  for the experiment to show.
+- Arms cond and fixed (as in 1b, same labels, rows, mask and lambda); seed 17; 5 updates; cf_1b_train.
+  Everything else as in 1b. No evaluation.
+- Logged per update (`--cf_diag 1`):
+  - the gradient norms of the GRPO part and of the signed part separately (first minibatch, before its
+    step, ratio = 1, no KL, before clipping), their cosine, and the total clipped-step norm;
+  - at the action-type decision token (the response token that covers the first letter of the first
+    `<search>` / `<answer>` tag; `chv/cf_diag.py`): delta's direction and size, split by guided type and
+    by the chosen type, against delta on the other tokens, and the share of the signed term's mass at the
+    decision token;
+  - whether the decision token is located and inside the guided row's mask;
+  - valid-action rate, KL, turns, train EM / F1.
+- Frozen stability rule (`chv/cf_4_analysis.pilot_report`), per arm, all must hold:
+  - S1: the valid-action rate at every update 1-4 is >= the update-0 rate - 0.05;
+  - S2: mean turns at every update 1-4 is <= the update-0 turns + 0.5;
+  - S3: train EM, mean of updates 3-4, is >= mean of updates 0-1 - 0.05;
+  - S4: median over updates of |grad signed| / |grad GRPO| is <= 1 (the term stays auxiliary);
+  - S5: the decision token is located in >= 95% of guided rows with a valid action;
+  - S6: at the decision token, delta points to the guided type (> 0 if the sampled action has the guided
+    type, < 0 otherwise) in > 50% of rows with |delta| > 1e-3, for each guided type the arm uses (cond:
+    answer and search; fixed: search), with >= 20 such rows each.
+
+  stability_passed = both arms stable. Update 0 is collected with pi_0 and equals the 1b grpo_s17 batch.
+- A failure is reported with the diagnostics; any change of lambda or of the mask is a new amendment.
+- Code: `chv/scripts/cf_4.py pilot`; job `chv/ice/cf_4_pilot.sbatch`.
+
+### 4c (only after 4a = retained and 4b = stability_passed, and the user's go)
+
+- cond vs fixed, lambda = 0.1, 3 seeds (17 / 29 / 43), 30 updates; otherwise as in 1b. The four-arm matrix
+  is not re-run.
+- Evaluation without guidance as in 1b. Primary: cond - fixed, match rate on the answer-labelled held-out
+  states, with the 1b expansion rule (`cf_1b_analysis.decision`). Always reported alongside: action
+  choice on all subsets and true F1 / EM, held-out and dev.
+- The 1b grpo runs are reused as the reference only because data (cf_1b_train, question order per
+  seed), optimisation settings and the evaluation are identical, and the grpo code path is unchanged
+  (Amendment 4 only adds logging). If any of this changes, a matched grpo baseline is run.
+- No writer training.
+
 ## Step 2 (conditional): does counterfactual training make the writer produce better guidance?
 - Writer = pi_0 + LoRA.
   - Input: state h plus the contrast table (A-half results; answer strings masked as `[ANSWER_k]`).

@@ -1,6 +1,6 @@
 # CF step 1a-L0 confirmation results (chv/CF_PLAN.md, Step 1a-L0)
 
-Run: job 6420259, H200 (atl1-1-03-017-9-0), 29:38, 2026-10-20, code at commit 53b56f8. One submission,
+Run: job 6420259, H200 (atl1-1-03-017-9-0), elapsed 0:29:38 (h:mm:ss, sacct), 2026-10-20, code at commit 53b56f8. One submission,
 no resubmission.
 
 Raw outputs: `results/cf_l0_confirm/` (phase `.jsonl` files are kept locally and on ICE, not in git;
@@ -65,7 +65,7 @@ Diagnostics: split-half correlation of D 0.91; sign agreement on decisive states
   - The state-specific part is the answer-labelled states, where telling pi_0 to answer without
     retrieval beats telling it to search: +0.149.
 - **What it does not show:**
-  - It does not cover L1 or later states: at pi_0 L1, step 1a found no guidance gain.
+  - It does not cover L1 or later states: at pi_0 L1, step 1a detected no guidance gain.
   - It does not cover near-tie states (58% of L0 states).
   - It says nothing about a trained writer. The labels come from type-forced rollouts, not from CHV.
   - It does not show that training retains the behaviour; that is step 1b.

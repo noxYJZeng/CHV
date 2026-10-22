@@ -58,6 +58,7 @@ class Stage2Config:
     cf_labels: str = ""  # step 1b: JSON {qid: "search" | "answer"} for the decisive L0 training states
     cf_guidance: str = "correct"  # "correct" = the state's label text; "fixed" = the search text at the same states
     cf_lambda: float = 0.0  # cf_signed: A_tok = A_ep + cf_lambda * clip(l_guided - l_plain, -1, 1)
+    cf_diag: int = 0  # 1: log where the signed term acts (decision-token delta) and GRPO vs aux gradient norms
 
     def __post_init__(self):
         if self.condition not in CONDITIONS:
@@ -73,6 +74,7 @@ class Row:
     adv: float
     kind: str  # "main" | "branch"
     teacher_prompt: Optional[str] = None
+    guide: Optional[str] = None  # cf conditions: the guided action type shown to the teacher
 
 
 class Stage2Trainer:
@@ -127,6 +129,7 @@ class Stage2Trainer:
         stats = {"em": float(np.mean([ep.reward or 0.0 for ep in eps])),
                  "f1": float(np.mean([f1_score(final_answer(ep), _golds(ep)) for ep in eps])),
                  "turns": float(np.mean([len(ep.turns) for ep in eps])),
+                 "valid_rate": float(np.mean([t.valid for ep in eps for t in ep.turns])) if steps else float("nan"),
                  "actor_tokens": self._ntok(t.response for ep in eps for t in ep.turns)}
 
         if cfg.condition in WRITER_VIEW:
@@ -150,6 +153,7 @@ class Stage2Trainer:
                 if lab and ep.turns:
                     g = lab if cfg.cf_guidance == "correct" else "search"
                     rows[i].teacher_prompt = skill_prompt(rows[i].prompt, GUIDANCE[g])
+                    rows[i].guide = g
                     n += 1
                 i += len(ep.turns)
             stats["cf_guided_rows"] = n
@@ -198,6 +202,7 @@ class Stage2Trainer:
         if t_idx:
             tl = pm.token_logprobs([rows[i].teacher_prompt for i in t_idx], [resps[i] for i in t_idx], "actor")
             teacher = dict(zip(t_idx, tl))
+        diag = self._cf_diag(rows, old, teacher) if cfg.cf_diag and teacher else {}
 
         order = list(range(len(rows)))
         random.Random(cfg.seed + u).shuffle(order)
@@ -209,16 +214,63 @@ class Stage2Trainer:
             pm.model.eval()
         if self.on_update:
             self.on_update(pm)
-        return {k: float(np.mean(v)) for k, v in logs.items()}
+        out = {k: float(np.mean(v)) for k, v in logs.items() if k != "grad_split"}
+        if diag:
+            out["cf_diag"] = diag
+        if "grad_split" in logs:
+            out["grad_split"] = logs["grad_split"][0]
+        return out
+
+    def _cf_diag(self, rows, old, teacher) -> Dict:
+        """Delta at the action-type decision token of each guided row (chv/cf_diag.py)."""
+        from chv.cf_diag import decision_index, row_diag, summarize_rows
+        from chv.type_value import action_type
+
+        lam = self.cfg.cf_lambda if self.cfg.condition == "cf_signed" else 0.0
+        return summarize_rows([row_diag((teacher[i] - old[i]).float().cpu().tolist(),
+                                        decision_index(self.pm.tok, rows[i].response),
+                                        action_type(rows[i].response), rows[i].guide, lam) for i in teacher])
+
+    def _grad_split(self, rows, mb, prompts, resps, old, ref, teacher, n_tok) -> Dict:
+        """Gradient of the policy term with A_ep only and with the signed term only, on one minibatch before its
+        step (ratio = 1, so the two add up to the policy gradient; no KL). Norms before clipping."""
+        cfg, pm = self.cfg, self.pm
+        params = [p for p in pm.actor_parameters() if p.requires_grad]
+        vecs = {}
+        for part in ("grpo", "aux"):
+            self.opt.zero_grad(set_to_none=True)
+            for k in range(0, len(mb), pm.micro_batch):
+                mu = mb[k:k + pm.micro_batch]
+                lp = pm.token_logprobs([prompts[i] for i in mu], [resps[i] for i in mu], "actor", grad=True)
+                if part == "grpo":
+                    advs = self._pad([torch.full_like(x, rows[i].adv) for x, i in zip(lp, mu)])
+                else:
+                    advs = self._pad([cfg.cf_lambda * (teacher[i] - old[i]).clamp(-1.0, 1.0) if i in teacher
+                                      else torch.zeros_like(x) for x, i in zip(lp, mu)])
+                out = seed_actor_loss(log_prob=self._pad(lp), old_log_prob=self._pad([old[i] for i in mu]),
+                                      advantages=advs, response_mask=self._pad([torch.ones_like(x) for x in lp]),
+                                      ref_log_prob=self._pad([ref[i] for i in mu]), clip_ratio=cfg.clip_ratio,
+                                      kl_coef=0.0, token_weight=sum(len(old[i]) for i in mu) / n_tok)
+                out["loss"].backward()
+            vecs[part] = torch.cat([(p.grad if p.grad is not None else torch.zeros_like(p)).detach().flatten().float()
+                                    for p in params])
+        self.opt.zero_grad(set_to_none=True)
+        g, a = vecs["grpo"], vecs["aux"]
+        ng, na = float(g.norm()), float(a.norm())
+        return {"grpo_norm": ng, "aux_norm": na, "ratio": na / ng if ng > 0 else float("inf"),
+                "cos": float(torch.dot(g, a) / (ng * na)) if ng > 0 and na > 0 else float("nan"),
+                "sum_norm": float((g + a).norm())}
 
     def _minibatch_steps(self, rows, order, prompts, resps, old, ref, teacher, logs) -> None:
         """One optimizer step per minibatch. Gradients are accumulated over micro-batches of ``pm.micro_batch``
         rows (the graph of a whole minibatch no longer fits once episodes get longer); with token-mean losses the
         accumulated gradient equals the full-minibatch gradient."""
         cfg, pm = self.cfg, self.pm
-        for mb in np.array_split(order, max(1, min(cfg.minibatches, len(order)))):
+        for j, mb in enumerate(np.array_split(order, max(1, min(cfg.minibatches, len(order))))):
             mb = list(mb)
             n_tok = sum(len(old[i]) for i in mb)
+            if j == 0 and cfg.cf_diag and cfg.condition == "cf_signed" and teacher:
+                logs["grad_split"].append(self._grad_split(rows, mb, prompts, resps, old, ref, teacher, n_tok))
             n_opd = sum(len(old[i]) for i in mb if i in teacher) if cfg.condition != "cf_signed" else 0
             self.opt.zero_grad(set_to_none=True)
             sums = defaultdict(float)
@@ -248,8 +300,9 @@ class Stage2Trainer:
                 sums["pg_loss"] += tw * float(out["pg_loss"])
                 sums["kl"] += tw * float(out["kl"])
                 sums["opd_loss"] += ow * float(out["opd_loss"])
-            torch.nn.utils.clip_grad_norm_(pm.actor_parameters(), cfg.grad_clip)
+            gn = torch.nn.utils.clip_grad_norm_(pm.actor_parameters(), cfg.grad_clip)
             self.opt.step()
+            sums["grad_norm"] = float(gn)
             for k, v in sums.items():
                 logs[k].append(v)
 

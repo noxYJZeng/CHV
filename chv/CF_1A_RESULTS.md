@@ -1,6 +1,6 @@
 # CF step 1a results (chv/CF_PLAN.md, Amendment 2)
 
-Run: job 6411403, H200 (atl1-1-03-017-30-0), 26:41, 2026-10-20. The first submission 6404071 was
+Run: job 6411403, H200 (atl1-1-03-017-30-0), elapsed 0:26:41 (h:mm:ss, sacct), 2026-10-20. The first submission 6404071 was
 OOM-killed on host memory (96G) while loading the retriever, before writing any file; it was resubmitted
 once with 192G (commit ee56fde), with no code or design change. Code at commit 433a6e5 (the chunked faiss
 load in that commit applies only to GPUs < 100 GB and was not used on this H200).
@@ -61,7 +61,7 @@ Every (policy, layer, source) cell, the EM tables, behaviour shift and diagnosti
 - Selection gain is positive in the primary cell: choosing the action type by the A half and evaluating
   on the independent B half beats natural behaviour by +0.026 F1. So the type labels carry
   state-dependent value at L1.
-- Delivering that label as answer-free guidance did not raise return at pi_0 L1: correct - shuffled and
+- No return gain was detected from delivering that label as answer-free guidance at pi_0 L1: correct - shuffled and
   correct - none are both near 0, with wide CIs (39 decisive states). The behaviour data are consistent
   with this: correct and shuffled guidance raise the matched share by about the same amount (0.45 vs
   0.44, from 0.33 under no guidance), so pi_0 at L1 does not follow the state-specific content of the

@@ -187,12 +187,12 @@ def test_resume_drops_log_lines_after_checkpoint(tmp_path, env_factory):
     assert logs == [0, 1, 2, 3]  # update 2 (after the checkpoint at 2) was logged once, not twice
 
 
-def _cf_trainer(tmp_path, env_factory, cond, guidance="correct", lam=0.0, labels=None):
+def _cf_trainer(tmp_path, env_factory, cond, guidance="correct", lam=0.0, labels=None, diag=0):
     lab = tmp_path / "labels.json"
     lab.write_text(json.dumps(labels if labels is not None else {"nq-0": "answer", "nq-1": "search"}))
     pm = _pm()
     cfg = Stage2Config(condition=cond, updates=1, questions_per_update=4, group_size=2, minibatches=2, lr=5e-2, seed=1,
-                       cf_labels=str(lab), cf_guidance=guidance, cf_lambda=lam)
+                       cf_labels=str(lab), cf_guidance=guidance, cf_lambda=lam, cf_diag=diag)
     return pm, Stage2Trainer(pm, Samplers(), env_factory, _questions(), cfg, str(tmp_path / "run"))
 
 
@@ -242,3 +242,21 @@ def test_cf_config_requires_labels():
         Stage2Config(condition="cf_signed")
     with pytest.raises(ValueError):
         Stage2Config(condition="cf_signed", cf_labels="x.json", cf_guidance="shuffled")
+
+
+def test_cf_diag_logs_decision_token_and_grad_split_without_changing_the_update(tmp_path, env_factory):
+    snaps, logs = {}, {}
+    for diag in (0, 1):
+        d = tmp_path / f"d{diag}"
+        d.mkdir()
+        pm, tr = _cf_trainer(d, env_factory, "cf_signed", lam=0.1, diag=diag)
+        logs[diag] = tr.step(0)
+        snaps[diag] = _snapshot(pm, "actor")
+    assert all(torch.allclose(snaps[0][n], snaps[1][n]) for n in snaps[0])  # diagnostics are side-effect free
+    assert "cf_diag" not in logs[0] and "grad_split" not in logs[0]
+    dg, gs = logs[1]["cf_diag"], logs[1]["grad_split"]
+    assert dg["n_guided"] == 4 and dg["coverage"] == 1.0  # every guided first-turn response has its tag located
+    assert dg["answer"]["n"] == 2 and dg["search"]["n"] == 2
+    assert dg["answer"]["chose_guided_share"] == 0.0  # the fake policy always searches first
+    assert gs["grpo_norm"] >= 0 and gs["aux_norm"] > 0 and np.isfinite(gs["sum_norm"])
+    assert 0.0 <= logs[1]["valid_rate"] <= 1.0 and logs[1]["grad_norm"] > 0

@@ -2,7 +2,7 @@
 
 Jobs (all COMPLETED, no resubmission):
 
-| Job | Content | Wall time |
+| Job | Content | Elapsed (h:mm, sacct) |
 |---|---|---|
 | prep 6422318 | labels, pi_0 eval, lambda* | 0:51 |
 | cond 6422319 | 3 seeds | 6:45 |
@@ -98,9 +98,10 @@ Observations, within scope:
   pi_0's 5.3% to 0.0%.
   - With the Group-1 gated loss at 0.01, the answer guidance on the 93 answer-labelled training
     questions is not retained in 30 updates.
-  - The gated arm's held-out behaviour is identical to grpo's.
+  - The gated arm's L0 action-type choice on the held-out states is identical to grpo's.
 - gated - grpo dev EM is +0.85 [+0.13, +1.57]. This is a single reported comparison among many and not
-  gated. Behaviour at L0 is identical, so it does not come from the L0 mechanism.
+  gated. The L0 action type is identical in the two arms, so the difference is not explained by the L0
+  type choice. It is not excluded that query content or later decisions explain it.
 - Training-time compute is not matched across arms: the collapsed signed arms took ~45k env steps,
   grpo ~32k. The label rollouts (2,000 x 12 type-forced episodes) are an extra one-time cost.
 
@@ -108,11 +109,17 @@ Observations, within scope:
 
 - **Shows:**
   - the frozen lambda* rule yields an unusable scale for the signed term;
-  - the Group-1 gated auxiliary term at 0.01 does not make the Actor keep answer-guided behaviour at
-    L0 in 30 updates.
+  - the gated version with lambda = 0.01 did not retain answer-guided behaviour at L0 in 30 updates. The
+    cause is not established.
 - **Does not show:**
   - whether conditional guidance can be retained by training at a working scale: the main arm never
     trained at a working scale;
   - any task-performance effect of guidance.
 - No new run is started. Whether to repair the signed-term scale, and how, is the user's decision. A
   repair would be a new, separately frozen experiment, not a re-reading of this one.
+
+## Follow-up (user decision, 2026-10-22)
+
+Repair the scale, then a controlled small experiment: Amendment 4 in CF_PLAN.md (4a label recheck with the
+trained grpo Actors, 4b bounded signed term lambda = 0.1 stability pilot, 4c only after both). The gated
+coefficient is not raised for now. This record stays as it is.
