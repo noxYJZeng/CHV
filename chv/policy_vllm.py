@@ -26,10 +26,24 @@ class VLLMPolicy:
         self.tok = self.llm.get_tokenizer()
         self.max_tokens = max_tokens
         self.truncated = 0  # number of prompts left-truncated so far
+        self._lora_paths = {}  # LoRA id -> path
+
+    def _lora_id(self, lora_path: str, lora_id: Optional[int]) -> int:
+        """vLLM caches adapters by integer id, so one id must never serve two paths. Without an explicit id, each
+        path gets its own (from 1,000,000 up). An explicit id reused for another path is an error."""
+        paths = self.__dict__.setdefault("_lora_paths", {})
+        if lora_id is None:
+            for k, v in paths.items():
+                if v == lora_path and k >= 1_000_000:
+                    return k
+            lora_id = 1_000_000 + sum(k >= 1_000_000 for k in paths)
+        if paths.setdefault(lora_id, lora_path) != lora_path:
+            raise ValueError(f"LoRA id {lora_id} already serves {paths[lora_id]}, not {lora_path}")
+        return lora_id
 
     def generate(self, prompts: List[str], n: int = 1, temperature: float = 1.0, seed: Optional[int] = None,
                  lora_path: Optional[str] = None, max_tokens: Optional[int] = None,
-                 lora_id: int = 1, max_prompt_tokens: Optional[int] = POLICY_MAX_PROMPT_TOKENS) -> List[List[str]]:
+                 lora_id: Optional[int] = None, max_prompt_tokens: Optional[int] = POLICY_MAX_PROMPT_TOKENS) -> List[List[str]]:
         """``n`` samples per prompt. Each request gets its own seed (seed + index) so that identical
         prompts, e.g. the R continuations of one sibling, still produce independent samples. Prompts are
         left-truncated to ``max_prompt_tokens`` as in SEED (policy 4096; pass WRITER_MAX_PROMPT_TOKENS for writers)."""
@@ -38,6 +52,8 @@ class VLLMPolicy:
 
         params = [SamplingParams(n=n, temperature=temperature, top_p=1.0, max_tokens=max_tokens or self.max_tokens,
                                  seed=None if seed is None else seed * 1_000_003 + i) for i in range(len(prompts))]
+        if lora_path:
+            lora_id = self._lora_id(lora_path, lora_id)
         lora = LoRARequest(f"lora{lora_id}", lora_id, lora_path) if lora_path else None
         ids = [chat_prompt_ids(self.tok, p, None) for p in prompts]
         if max_prompt_tokens:
@@ -47,7 +63,7 @@ class VLLMPolicy:
         return [[c.text for c in o.outputs] for o in outs]
 
     def generate_partial(self, prompts: List[str], partials: List[str], stops: List[str], temperature: float = 1.0,
-                         seed: Optional[int] = None, lora_path: Optional[str] = None, lora_id: int = 1,
+                         seed: Optional[int] = None, lora_path: Optional[str] = None, lora_id: Optional[int] = None,
                          max_prompt_tokens: Optional[int] = POLICY_MAX_PROMPT_TOKENS) -> List[str]:
         """Continue each assistant response from ``partials[i]`` (already generated text) up to and including
         ``stops[i]``; returns only the new text. Used for type-forced resampling (chv/type_value.py)."""
@@ -57,6 +73,8 @@ class VLLMPolicy:
         params = [SamplingParams(n=1, temperature=temperature, top_p=1.0, max_tokens=self.max_tokens, stop=[s],
                                  include_stop_str_in_output=True,
                                  seed=None if seed is None else seed * 1_000_003 + i) for i, s in enumerate(stops)]
+        if lora_path:
+            lora_id = self._lora_id(lora_path, lora_id)
         lora = LoRARequest(f"lora{lora_id}", lora_id, lora_path) if lora_path else None
         ids = []
         for p, part in zip(prompts, partials):

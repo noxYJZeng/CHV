@@ -92,3 +92,14 @@ def test_pilot_rule():
     assert not pilot_report(_log()[:4], "cond")["stable"]
     d = pilot_decision({"cond": pilot_report(_log(), "cond"), "fixed": pilot_report(_log(ratio=2.0), "fixed")})
     assert d["stable"] == {"cond": True, "fixed": False} and not d["stability_passed"]
+
+
+def test_vllm_lora_ids_are_unique_per_path():
+    from chv.policy_vllm import VLLMPolicy
+
+    p = VLLMPolicy.__new__(VLLMPolicy)  # no engine needed for the id bookkeeping
+    a, b = p._lora_id("runs/s17", None), p._lora_id("runs/s29", None)
+    assert a != b and p._lora_id("runs/s17", None) == a
+    assert p._lora_id("sync/v1", 1) == 1 and p._lora_id("sync/v2", 2) == 2  # explicit ids (training sync)
+    with pytest.raises(ValueError):
+        p._lora_id("sync/other", 1)
