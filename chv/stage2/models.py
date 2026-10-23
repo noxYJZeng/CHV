@@ -15,7 +15,7 @@ from typing import Dict, List, Optional, Sequence
 
 import torch
 
-from chv.logprobs import response_logprobs
+from chv.logprobs import next_token_logprobs, response_logprobs
 from chv.tokens import POLICY_MAX_PROMPT_TOKENS, WRITER_MAX_PROMPT_TOKENS, chat_prompt_ids
 
 DEFAULT_MAX_TOKENS = 512
@@ -72,6 +72,19 @@ class PolicyModel:
                 rs = [self.response_ids(r) for r in responses[i:i + self.micro_batch]]
                 out += response_logprobs(self.model, ps, rs, pad)
         return out
+
+    def next_token_logprobs(self, prompts: Sequence[str], partials: Sequence[str], which: str,
+                            grad: bool = False) -> torch.Tensor:
+        """Next-token log-distribution (B x V) after each prompt's chat template plus the partial response."""
+        pad = self.tok.pad_token_id if self.tok.pad_token_id is not None else 0
+        out = []
+        ctx = contextlib.nullcontext() if grad else torch.no_grad()
+        with ctx, self.use(which):
+            for i in range(0, len(prompts), self.micro_batch):
+                seqs = [self.prompt_ids(p) + self.tok(q, add_special_tokens=False)["input_ids"]
+                        for p, q in zip(prompts[i:i + self.micro_batch], partials[i:i + self.micro_batch])]
+                out.append(next_token_logprobs(self.model, seqs, pad))
+        return torch.cat(out)
 
 
 class HFSampler:

@@ -133,3 +133,25 @@ def test_probs_report():
     assert np.isclose(c["diff"], 0.2) and all(x > 0 for x in c["per_seed"])
     assert np.isclose(rep["comparisons"]["cond-fixed"]["p_answer_rel|search"]["diff"], 0.0)
     assert "grpo-pi0" not in rep["comparisons"] and np.isclose(rep["levels"]["pi0"]["p_answer|answer"], 0.05)
+
+
+def test_fit_report_rule():
+    from chv.cf_5_analysis import fit_report
+
+    def log(p_ans, turns=2.0):
+        return [{"update": u, "valid_rate": 0.99, "turns": turns, "em": 0.25 + 0.003 * u, "kl": 0.0, "grad_norm": 1.0,
+                 "dp_loss": 0.1, "grad_split": {"ratio": 0.5},
+                 "dp_fit": {"answer": {"p_answer_rel": p_ans * u / 30}, "search": {"p_answer_rel": 0.01}}}
+                for u in range(30)]
+
+    def fin(a, s):
+        return {"answer": {"p_answer_rel": a}, "search": {"p_answer_rel": s}}
+    logs = {"distill_correct": log(0.6), "distill_fixed": log(0.0), "label": log(0.9)}
+    finals = {"distill_correct": fin(0.6, 0.02), "distill_fixed": fin(0.01, 0.01), "label": fin(0.9, 0.2)}
+    teacher = {"distill_correct": {"answer": {"p_answer_rel": 0.8}}, "distill_fixed": {"answer": {"p_answer_rel": 0.02}}}
+    r = fit_report(logs, finals, teacher)
+    assert r["distill_correct"]["channel_established"] and r["distill_fixed"]["channel_established"] is None
+    assert not r["label"]["channel_established"] and not r["label"]["checks"]["F3_search_low"]  # answers everywhere
+    assert r["distill_correct"]["p_answer_rel"]["answer"][-1] == 0.6 and len(r["distill_correct"]["p_answer_rel"]["answer"]) == 31
+    finals["distill_correct"] = fin(0.3, 0.02)  # below half the teacher's 0.8
+    assert not fit_report(logs, finals, teacher)["distill_correct"]["checks"]["F1_teacher"]

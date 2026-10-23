@@ -405,6 +405,79 @@ policy. Remembering pi_0's old preference is not a success criterion.
 - Code: `chv/ice/cf_4c_arm.sbatch` (ARM = cond / fixed), `chv/ice/cf_4c_final.sbatch`
   (`cf_4 probs`, `cf_4 analyze4c`).
 
+## Amendment 5 (2026-10-23, after 4c; fixed before its runs): supervision at the decision position
+
+### Why
+
+- 4c ends under its frozen rule (CF_4C_RESULTS.md). What 4c showed:
+  - training was stable, and the signal sat at the right position;
+  - the old labels still have value on average (4a);
+  - but the conditional term did not produce the expected state-specific change, not even in the no-guidance
+    probability.
+- So that failure is no longer read as "too few samples to see a learned change". lambda of the signed term
+  is not tuned further.
+- **Mechanism to test:** the signed term mainly gives a negative advantage to the sampled search tag. At one
+  softmax position, the update this gives the answer logit is proportional to p_answer, which is about e^-12
+  after training. So recovery is possible in principle but slow against the steady push of GRPO.
+- Distribution matching gives direct positive supervision for answer whenever the teacher gives it mass, even
+  if the student never samples it. Forward-KL distillation is an existing method. What is tested here is
+  whether it solves this transfer problem.
+
+### Loss
+
+L = L_GRPO + beta x mean over h of D(h), where:
+- h ranges over the 842 decisive L0 training states of cf_1b_train (1b labels; 93 answer, 749 search);
+- every state is used once per update, split into one chunk per minibatch;
+- the decision position is the plain L0 prompt + "<" (99.7% of pi_0's no-guidance L0 responses start with
+  "<"; the next token is the search or answer tag).
+
+| Arm | D(h) | Question |
+|---|---|---|
+| distill_correct | KL(sg[q_s(. \| h)] \|\| p_theta(. \| h)) over the full vocabulary; q_s = frozen pi_0 with the state's label guidance in the prompt | can the language guidance be learned? |
+| distill_fixed | the same, with the search guidance at every state | is a conditional difference learned (vs distill_correct)? |
+| label | -log p_theta(label tag \| h) | can the same counterfactual information be learned directly? |
+
+- The student always reads the plain context.
+- The teacher is frozen pi_0 (all adapters off), which 1a-L0 showed uses the guidance. Its distribution is
+  computed once and stored in float32.
+- **beta = 1.0, fixed.** This is an engineering choice: D is in nats per state and averaged over states, at unit
+  weight. It is not calibrated from the inverse of a near-zero quantity.
+- Everything else is as in 1b / 4c: GRPO on the whole pool, seed 17, 30 updates, grad clip 1.0. There are no
+  guided rows and no signed term.
+- Logged per update: D and the answer-tag share p_answer / (p_answer + p_search) at the training states, split
+  by label; GRPO vs D gradient norms (first minibatch, before the step); valid-action rate, turns, KL, train EM.
+
+### Fit check (one seed; not a three-seed experiment)
+
+**Frozen rule `channel_established`** (`chv/cf_5_analysis.fit_report`), for distill_correct and for label. All
+four must hold:
+- F1: final answer-tag share on the 93 answer-labelled training states >= 0.5 x the teacher's share there
+  (label arm: >= 0.5);
+- F2: that share is >= distill_fixed's final share + 0.2;
+- F3: final answer-tag share on the 749 search-labelled training states <= 0.1 (it does not answer
+  everywhere);
+- F4: S1-S3 of Amendment 4 hold over all 30 updates.
+
+Training-set fit only shows that the optimisation channel works. It is not a generalisation gain.
+
+**Reported, not gated** (single seed; bootstrap over states only):
+- held-out (the 1,000 cf_l0_confirm states, no guidance): action choice (match by subset), F1 / EM;
+- dev EM / F1;
+- the no-guidance decision-token probability;
+- the adapter path, ids and sha256;
+- comparisons: distill_correct - distill_fixed, label - distill_fixed, distill_correct - label, each - grpo_s17
+  (1b), distill_correct - cond_s17 (4c), - pi_0. The references are reused: same seed, data, settings and
+  evaluation.
+
+### Use
+
+- If the channel is established with the correct label guidance, the next step swaps the label guidance for
+  writer-generated skills. That cleanly tests whether counterfactual training improves the writer.
+- Neither that step, nor three seeds, nor longer training is decided now.
+- No writer training.
+- Code: `chv/stage2/trainer.py` (cf_distill, cf_label, cf_beta), `chv/cf_5_analysis.py`,
+  `chv/ice/cf_5_arm.sbatch`, `chv/ice/cf_5_final.sbatch`.
+
 ## Step 2 (conditional): does counterfactual training make the writer produce better guidance?
 - Writer = pi_0 + LoRA.
   - Input: state h plus the contrast table (A-half results; answer strings masked as `[ANSWER_k]`).

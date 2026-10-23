@@ -260,3 +260,39 @@ def test_cf_diag_logs_decision_token_and_grad_split_without_changing_the_update(
     assert dg["answer"]["chose_guided_share"] == 0.0  # the fake policy always searches first
     assert gs["grpo_norm"] >= 0 and gs["aux_norm"] > 0 and np.isfinite(gs["sum_norm"])
     assert 0.0 <= logs[1]["valid_rate"] <= 1.0 and logs[1]["grad_norm"] > 0
+
+
+@pytest.mark.parametrize("cond,guidance", [("cf_distill", "correct"), ("cf_distill", "fixed"), ("cf_label", "correct")])
+def test_dp_conditions_train_the_decision_position(tmp_path, env_factory, cond, guidance):
+    from chv.logprobs import next_token_logprobs
+
+    lab = tmp_path / "labels.json"
+    lab.write_text(json.dumps({"nq-0": "answer", "nq-1": "search"}))
+    pm = _pm()
+    cfg = Stage2Config(condition=cond, updates=1, questions_per_update=4, group_size=2, minibatches=2, lr=5e-2,
+                       seed=1, cf_labels=str(lab), cf_guidance=guidance, cf_beta=1.0, cf_diag=1)
+    tr = Stage2Trainer(pm, Samplers(), env_factory, _questions(), cfg, str(tmp_path / "run"))
+    rows, _, _ = tr.collect(0)
+    assert not any(r.teacher_prompt for r in rows)  # no guided rows: the term acts at the decision position only
+    dp = tr._dp_setup()
+    assert dp["qids"] == ["nq-0", "nq-1"] and dp["labels"] == ["answer", "search"]
+    if cond == "cf_distill":
+        assert dp["teacher_logq"].shape[0] == 2
+        assert np.isclose(float(dp["teacher_logq"].exp().sum(-1)[0]), 1.0, atol=1e-4)
+        assert tr._dp_measure()["answer"]["dp_loss"] >= 0
+        # the tiny random model ignores the guidance text; give the teacher a sharp answer-tag preference
+        sharp = torch.full_like(dp["teacher_logq"], -30.0)
+        sharp[:, dp["tid"]["answer"]] = 0.0
+        dp["teacher_logq"] = torch.log_softmax(sharp, -1)
+    before = tr._dp_measure()
+    log = tr.step(0)
+    assert log["dp_fit"]["answer"]["n"] == 1 and log["dp_loss"] > 0
+    assert log["grad_split"]["aux_norm"] > 0 and log["grad_split"]["grpo_norm"] >= 0
+    after = tr._dp_measure()
+    assert after["answer"]["dp_loss"] < before["answer"]["dp_loss"]  # one strong step fits the training state
+    # the helper equals slicing full logits
+    seq = pm.prompt_ids(dp["prompts"][0]) + pm.tok("<", add_special_tokens=False)["input_ids"]
+    with torch.no_grad():
+        a = next_token_logprobs(pm.model, [seq], 0)[0]
+        b = torch.log_softmax(pm.model(input_ids=torch.tensor([seq])).logits[0, -1].float(), -1)
+    assert torch.allclose(a, b, atol=1e-4)

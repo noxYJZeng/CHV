@@ -41,3 +41,19 @@ def response_logprobs(model, prompts: Sequence[List[int]], responses: Sequence[L
     logp = torch.log_softmax(head(sel).float(), dim=-1)
     tok = logp.gather(-1, torch.tensor(tgts, device=dev)[:, None])[:, 0]
     return list(torch.split(tok, sizes))
+
+
+def next_token_logprobs(model, seqs: Sequence[List[int]], pad_id: int) -> torch.Tensor:
+    """Full next-token log-distribution after each sequence: a B x V float32 tensor (output layer applied to
+    the last position only). Gradients flow if enabled by the caller."""
+    decoder, head = _parts(model)
+    dev = next(model.parameters()).device
+    L = max(len(s) for s in seqs)
+    ids = torch.full((len(seqs), L), pad_id, dtype=torch.long, device=dev)
+    att = torch.zeros((len(seqs), L), dtype=torch.long, device=dev)
+    for j, s in enumerate(seqs):
+        ids[j, :len(s)] = torch.tensor(list(s), device=dev)
+        att[j, :len(s)] = 1
+    hidden = decoder(input_ids=ids, attention_mask=att).last_hidden_state
+    last = hidden[torch.arange(len(seqs), device=dev), torch.tensor([len(s) - 1 for s in seqs], device=dev)]
+    return torch.log_softmax(head(last).float(), dim=-1)

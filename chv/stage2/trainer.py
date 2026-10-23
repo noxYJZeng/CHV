@@ -24,8 +24,10 @@ from chv.stage2.losses import seed_actor_loss
 from chv.stage2.models import PolicyModel
 from chv.writer_prompt import parse_skill, writer_prompt
 
-CONDITIONS = ("seed_sync", "frozen_sft", "frozen_chv", "branch_adv", "grpo", "cf_signed", "cf_gated")
+CONDITIONS = ("seed_sync", "frozen_sft", "frozen_chv", "branch_adv", "grpo", "cf_signed", "cf_gated", "cf_distill",
+              "cf_label")
 CF_CONDITIONS = ("cf_signed", "cf_gated")  # step 1b of chv/CF_PLAN.md: label guidance at L0 decisive states
+DP_CONDITIONS = ("cf_distill", "cf_label")  # Amendment 5: supervision at the L0 decision position (no guided rows)
 WRITER_VIEW = {"seed_sync": "actor", "frozen_sft": "base", "frozen_chv": "writer"}
 MAX_SKILL_TOKENS = 192
 
@@ -59,11 +61,13 @@ class Stage2Config:
     cf_guidance: str = "correct"  # "correct" = the state's label text; "fixed" = the search text at the same states
     cf_lambda: float = 0.0  # cf_signed: A_tok = A_ep + cf_lambda * clip(l_guided - l_plain, -1, 1)
     cf_diag: int = 0  # 1: log where the signed term acts (decision-token delta) and GRPO vs aux gradient norms
+    cf_beta: float = 0.0  # cf_distill / cf_label: L = L_GRPO + cf_beta * mean over decisive L0 states of the DP loss
 
     def __post_init__(self):
         if self.condition not in CONDITIONS:
             raise ValueError(f"condition must be one of {CONDITIONS}")
-        if self.condition in CF_CONDITIONS and (not self.cf_labels or self.cf_guidance not in ("correct", "fixed")):
+        if self.condition in CF_CONDITIONS + DP_CONDITIONS and (
+                not self.cf_labels or self.cf_guidance not in ("correct", "fixed")):
             raise ValueError("cf conditions need cf_labels and cf_guidance in {correct, fixed}")
 
 
@@ -90,7 +94,9 @@ class Stage2Trainer:
         self.on_update = on_update
         self.opt = torch.optim.AdamW(pm.actor_parameters(), lr=cfg.lr)
         self.env_steps = 0
-        self.cf_labels = json.loads(Path(cfg.cf_labels).read_text()) if cfg.condition in CF_CONDITIONS else {}
+        self.cf_labels = (json.loads(Path(cfg.cf_labels).read_text())
+                          if cfg.condition in CF_CONDITIONS + DP_CONDITIONS else {})
+        self._dp = None
         self.out = Path(out_dir)
         self.out.mkdir(parents=True, exist_ok=True)
         (self.out / "config.json").write_text(json.dumps(asdict(cfg), indent=1))
@@ -184,6 +190,86 @@ class Stage2Trainer:
             stats["forks"] = len(forks)
         return rows, steps, stats
 
+    # ------------------------------------------------------------- decision position (Amendment 5)
+    def _dp_setup(self) -> Dict:
+        """Decisive L0 training states. Student context: the plain L0 prompt + "<" (how 99.7% of pi_0's L0 responses
+        start). cf_distill teacher: frozen pi_0 (all adapters off) with the guidance text in the prompt, + "<";
+        its full next-token distribution is computed once (it does not change). cf_label target: the label's tag
+        token."""
+        from chv.search_episode import build_prompt
+        from chv.type_value import GUIDANCE
+
+        if self._dp is not None:
+            return self._dp
+        cfg, tok = self.cfg, self.pm.tok
+        qs = [q for q in self.questions if q.qid in self.cf_labels]
+        ids = {t: tok(f"<{t}>", add_special_tokens=False)["input_ids"] for t in ("search", "answer")}
+        lt = tok("<", add_special_tokens=False)["input_ids"]
+        assert len(lt) == 1 and ids["search"][0] == ids["answer"][0] == lt[0] and ids["search"][1] != ids["answer"][1]
+        plain = [build_prompt(q.question, []) for q in qs]
+        labels = [self.cf_labels[q.qid] for q in qs]
+        dp = {"qids": [q.qid for q in qs], "labels": labels, "prompts": plain, "tid": {t: v[1] for t, v in ids.items()}}
+        if cfg.condition == "cf_distill":
+            texts = [skill_prompt(p, GUIDANCE[lab if cfg.cf_guidance == "correct" else "search"])
+                     for p, lab in zip(plain, labels)]
+            dp["teacher_logq"] = self.pm.next_token_logprobs(texts, ["<"] * len(texts), "base").cpu()  # float32: fp16 rounding makes the KL slightly negative
+        else:
+            dp["target"] = torch.tensor([dp["tid"][lab] for lab in labels])
+        self._dp = dp
+        if "teacher_logq" in dp:
+            (self.out / "dp_teacher.json").write_text(json.dumps(self._dp_summary(dp["teacher_logq"].float())))
+        return dp
+
+    def _dp_loss_terms(self, logp: torch.Tensor, idx: List[int]) -> torch.Tensor:
+        """Per-state loss: KL(sg[q] || p_theta) over the full vocabulary (cf_distill) or -log p_theta(label tag)."""
+        dp = self._dp
+        if self.cfg.condition == "cf_distill":
+            lq = dp["teacher_logq"][idx].to(logp.device).float()
+            return (lq.exp() * (lq - logp)).sum(-1)
+        return -logp.gather(-1, dp["target"][idx].to(logp.device)[:, None])[:, 0]
+
+    def _dp_summary(self, logp: torch.Tensor) -> Dict:
+        dp = self._dp
+        pa, ps = logp[:, dp["tid"]["answer"]].exp(), logp[:, dp["tid"]["search"]].exp()
+        rel = (pa / (pa + ps)).cpu().numpy()
+        lab = np.array(dp["labels"])
+        out = {}
+        for t in ("answer", "search"):
+            m = lab == t
+            out[t] = {"n": int(m.sum()), "p_answer_rel": float(rel[m].mean()) if m.any() else float("nan"),
+                      "p_answer_rel_median": float(np.median(rel[m])) if m.any() else float("nan"),
+                      "share_answer_gt_half": float((rel[m] > 0.5).mean()) if m.any() else float("nan"),
+                      "p_tags": float((pa + ps)[torch.from_numpy(m)].mean()) if m.any() else float("nan")}
+        return out
+
+    def _dp_measure(self, per_state: bool = False) -> Dict:
+        """No-gradient pass over all decisive states with the current actor: answer-tag probability and the DP loss."""
+        dp = self._dp_setup()
+        logp = self.pm.next_token_logprobs(dp["prompts"], ["<"] * len(dp["prompts"]), "actor")
+        res = self._dp_summary(logp)
+        loss = self._dp_loss_terms(logp, list(range(len(dp["prompts"])))).cpu().numpy()
+        lab = np.array(dp["labels"])
+        for t in ("answer", "search"):
+            res[t]["dp_loss"] = float(loss[lab == t].mean()) if (lab == t).any() else float("nan")
+        if per_state:
+            pa = logp[:, dp["tid"]["answer"]].exp()
+            ps = logp[:, dp["tid"]["search"]].exp()
+            res["states"] = [{"qid": q, "label": l, "p_answer": float(a), "p_search": float(b)}
+                             for q, l, a, b in zip(dp["qids"], dp["labels"], pa.tolist(), ps.tolist())]
+        return res
+
+    def _dp_backward(self, chunk: List[int], scale: float) -> float:
+        """Backward of scale * mean over ``chunk`` of the DP loss, in micro-batches; returns the chunk mean."""
+        pm, dp = self.pm, self._dp
+        tot = 0.0
+        for k in range(0, len(chunk), pm.micro_batch):
+            mu = chunk[k:k + pm.micro_batch]
+            logp = pm.next_token_logprobs([dp["prompts"][i] for i in mu], ["<"] * len(mu), "actor", grad=True)
+            terms = self._dp_loss_terms(logp, mu)
+            (scale * terms.sum() / len(chunk)).backward()
+            tot += float(terms.detach().sum())
+        return tot / len(chunk)
+
     # ------------------------------------------------------------------ update
     def _pad(self, seqs: List[torch.Tensor]) -> torch.Tensor:
         L = max(len(s) for s in seqs)
@@ -194,6 +280,7 @@ class Stage2Trainer:
 
     def update(self, rows: List[Row], u: int) -> Dict[str, float]:
         cfg, pm = self.cfg, self.pm
+        self._cur_u = u
         prompts, resps = [r.prompt for r in rows], [r.response for r in rows]
         old = pm.token_logprobs(prompts, resps, "actor")
         ref = pm.token_logprobs(prompts, resps, "base")
@@ -203,6 +290,8 @@ class Stage2Trainer:
             tl = pm.token_logprobs([rows[i].teacher_prompt for i in t_idx], [resps[i] for i in t_idx], "actor")
             teacher = dict(zip(t_idx, tl))
         diag = self._cf_diag(rows, old, teacher) if cfg.cf_diag and teacher else {}
+        if cfg.condition in DP_CONDITIONS:
+            diag = {"dp": self._dp_measure()}
 
         order = list(range(len(rows)))
         random.Random(cfg.seed + u).shuffle(order)
@@ -215,7 +304,9 @@ class Stage2Trainer:
         if self.on_update:
             self.on_update(pm)
         out = {k: float(np.mean(v)) for k, v in logs.items() if k != "grad_split"}
-        if diag:
+        if diag and "dp" in diag:
+            out["dp_fit"] = diag["dp"]
+        elif diag:
             out["cf_diag"] = diag
         if "grad_split" in logs:
             out["grad_split"] = logs["grad_split"][0]
@@ -230,6 +321,35 @@ class Stage2Trainer:
         return summarize_rows([row_diag((teacher[i] - old[i]).float().cpu().tolist(),
                                         decision_index(self.pm.tok, rows[i].response),
                                         action_type(rows[i].response), rows[i].guide, lam) for i in teacher])
+
+    def _grad_split_dp(self, rows, mb, prompts, resps, old, ref, n_tok, chunk) -> Dict:
+        """Gradient norms of the GRPO policy term (A_ep, no KL) on one minibatch and of the DP term on its chunk,
+        before the step and before clipping."""
+        cfg, pm = self.cfg, self.pm
+        params = [p for p in pm.actor_parameters() if p.requires_grad]
+
+        def vec():
+            v = torch.cat([(p.grad if p.grad is not None else torch.zeros_like(p)).detach().flatten().float()
+                           for p in params])
+            self.opt.zero_grad(set_to_none=True)
+            return v
+
+        self.opt.zero_grad(set_to_none=True)
+        for k in range(0, len(mb), pm.micro_batch):
+            mu = mb[k:k + pm.micro_batch]
+            lp = pm.token_logprobs([prompts[i] for i in mu], [resps[i] for i in mu], "actor", grad=True)
+            out = seed_actor_loss(log_prob=self._pad(lp), old_log_prob=self._pad([old[i] for i in mu]),
+                                  advantages=self._pad([torch.full_like(x, rows[i].adv) for x, i in zip(lp, mu)]),
+                                  response_mask=self._pad([torch.ones_like(x) for x in lp]),
+                                  ref_log_prob=self._pad([ref[i] for i in mu]), clip_ratio=cfg.clip_ratio,
+                                  kl_coef=0.0, token_weight=sum(len(old[i]) for i in mu) / n_tok)
+            out["loss"].backward()
+        g = vec()
+        self._dp_backward(chunk, cfg.cf_beta)
+        a = vec()
+        ng, na = float(g.norm()), float(a.norm())
+        return {"grpo_norm": ng, "aux_norm": na, "ratio": na / ng if ng > 0 else float("inf"),
+                "cos": float(torch.dot(g, a) / (ng * na)) if ng > 0 and na > 0 else float("nan")}
 
     def _grad_split(self, rows, mb, prompts, resps, old, ref, teacher, n_tok) -> Dict:
         """Gradient of the policy term with A_ep only and with the signed term only, on one minibatch before its
@@ -266,11 +386,19 @@ class Stage2Trainer:
         rows (the graph of a whole minibatch no longer fits once episodes get longer); with token-mean losses the
         accumulated gradient equals the full-minibatch gradient."""
         cfg, pm = self.cfg, self.pm
-        for j, mb in enumerate(np.array_split(order, max(1, min(cfg.minibatches, len(order))))):
+        n_mb = max(1, min(cfg.minibatches, len(order)))
+        dp_chunks = []
+        if cfg.condition in DP_CONDITIONS:  # every decisive state once per update, one chunk per minibatch
+            st = list(range(len(self._dp_setup()["prompts"])))
+            random.Random(cfg.seed * 31 + self._cur_u).shuffle(st)
+            dp_chunks = [list(c) for c in np.array_split(st, n_mb)]
+        for j, mb in enumerate(np.array_split(order, n_mb)):
             mb = list(mb)
             n_tok = sum(len(old[i]) for i in mb)
             if j == 0 and cfg.cf_diag and cfg.condition == "cf_signed" and teacher:
                 logs["grad_split"].append(self._grad_split(rows, mb, prompts, resps, old, ref, teacher, n_tok))
+            if j == 0 and cfg.cf_diag and dp_chunks:
+                logs["grad_split"].append(self._grad_split_dp(rows, mb, prompts, resps, old, ref, n_tok, dp_chunks[0]))
             n_opd = sum(len(old[i]) for i in mb if i in teacher) if cfg.condition != "cf_signed" else 0
             self.opt.zero_grad(set_to_none=True)
             sums = defaultdict(float)
@@ -300,6 +428,8 @@ class Stage2Trainer:
                 sums["pg_loss"] += tw * float(out["pg_loss"])
                 sums["kl"] += tw * float(out["kl"])
                 sums["opd_loss"] += ow * float(out["opd_loss"])
+            if dp_chunks and dp_chunks[j]:
+                sums["dp_loss"] += self._dp_backward(dp_chunks[j], cfg.cf_beta)
             gn = torch.nn.utils.clip_grad_norm_(pm.actor_parameters(), cfg.grad_clip)
             self.opt.step()
             sums["grad_norm"] = float(gn)
@@ -342,4 +472,6 @@ class Stage2Trainer:
                 save_checkpoint(str(self.out), self.pm.model, "actor", self.opt,
                                 {"next_update": u + 1, "env_steps": self.env_steps})
         self.pm.model.save_pretrained(str(self.out / "final"), selected_adapters=["actor"])
+        if self.cfg.condition in DP_CONDITIONS:  # training-state fit after the last update
+            (self.out / "dp_fit_final.json").write_text(json.dumps(self._dp_measure(per_state=True)))
         (self.out / "DONE").write_text(json.dumps({"env_steps": self.env_steps}))

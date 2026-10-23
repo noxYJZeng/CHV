@@ -131,7 +131,7 @@ def _probs(args):
         base.append(chat_prompt_ids(tok, build_prompt(ep.q.question, ep.turns), None)[-POLICY_MAX_PROMPT_TOKENS:] + lt)
     seqs = [b + [ids_s[1]] for b in base] + [b + [ids_a[1]] for b in base]
     meta = {}
-    pols = c_adapters(args.runs)
+    pols = json.loads(args.adapters) if args.adapters else c_adapters(args.runs)  # {name: path or null}
     if args.only:
         pols = {k: v for k, v in pols.items() if k in args.only.split(",")}
     for name, lora in pols.items():
@@ -170,14 +170,22 @@ def _analyze4c(args):
     print(json.dumps({"decision": rep["decision"], "stability_all": rep["stability_all"]}, indent=1))
 
 
+def _analyze5(args):
+    from chv.cf_5_analysis import analyze5
+
+    rep = analyze5(args.runs, args.out)
+    Path(args.out, "analysis.json").write_text(json.dumps(rep, indent=1))
+    print(json.dumps(rep["decision"], indent=1))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("relabel", "pilot", "probs", "analyze4c"))
-    for a in ("splits", "questions", "model", "labels", "heldout", "runs", "out", "only", "limit"):
+    ap.add_argument("cmd", choices=("relabel", "pilot", "probs", "analyze4c", "analyze5"))
+    for a in ("splits", "questions", "model", "labels", "heldout", "runs", "out", "only", "limit", "adapters"):
         ap.add_argument(f"--{a}", default=None)
     ap.add_argument("--search_url", default="http://127.0.0.1:8000/retrieve")
     args = ap.parse_args()
-    {"relabel": _relabel, "pilot": _pilot, "probs": _probs, "analyze4c": _analyze4c}[args.cmd](args)
+    {"relabel": _relabel, "pilot": _pilot, "probs": _probs, "analyze4c": _analyze4c, "analyze5": _analyze5}[args.cmd](args)
 
 
 if __name__ == "__main__":

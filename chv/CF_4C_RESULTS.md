@@ -103,7 +103,9 @@ Context: the L0 prompt + "<". Values are the next-token probabilities of "answer
   fixed and cond - grpo differences are no larger on answer states than on search states: no state-specific
   movement.
 - The per-seed signs disagree. The CIs are over states only and do not include seed variation.
-- So the result is "no learned change at the decision", not "the probability moved, the samples did not".
+- So the result is "the expected state-specific change at the decision was not learned", not "the probability
+  moved, the samples did not". (Correction 2026-10-23: the earlier wording "no learned change" was too broad.
+  The probabilities did change, for example cond - grpo log-odds +0.37, but not in a state-specific way.)
 
 ## Adapter record
 
@@ -124,6 +126,18 @@ Each 4c evaluation ran in its own process with one adapter. In the probability e
 
 - The frozen rule fails. This bounded signed-term version (lambda = 0.1, 30 updates, cf_1b_train, the 1b
   labels) showed no retention gain on the current data and training budget.
-  - The answer-state match is 0 for cond, fixed and grpo alike.
+  - The answer-state match is 0 for cond, fixed and grpo alike. The interval [+0.000, +0.000] is degenerate:
+    neither arm answered in any of the 47 x 8 x 3 executions. It does not show that the true probabilities are
+    exactly equal.
   - The no-guidance answer probability is driven to about 0 by training in every arm.
 - No writer training. The next step is the user's decision.
+
+## Follow-up (user decision, 2026-10-23)
+
+4c ends under the frozen rule, and there is no writer trial. lambda for the signed term is not tuned further. The
+next step tests a different form of supervision: distribution distillation at the decision position (Amendment 5
+in CF_PLAN.md).
+
+Mechanism to test: the signed term only pushes down the sampled search tag. At one softmax position, the
+update this gives the answer logit is proportional to p_answer, which was about e^-12 after training. So recovery
+is possible in principle but slow against the steady push of GRPO.
