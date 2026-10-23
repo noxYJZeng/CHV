@@ -84,3 +84,18 @@ class VLLMPolicy:
             ids.append(x + self.tok(part, add_special_tokens=False)["input_ids"])
         outs = self.llm.generate([{"prompt_token_ids": x} for x in ids], params, lora_request=lora, use_tqdm=False)
         return [o.outputs[0].text for o in outs]
+
+    def last_token_logprobs(self, sequences: List[List[int]], lora_path: Optional[str] = None,
+                            lora_id: Optional[int] = None) -> List[float]:
+        """log p(last token | all earlier tokens) for each full token sequence (prompt + partial response + the
+        candidate token), from vLLM's prompt log-probs. No truncation: callers pass complete sequences."""
+        from vllm import SamplingParams
+        from vllm.lora.request import LoRARequest
+
+        if lora_path:
+            lora_id = self._lora_id(lora_path, lora_id)
+        lora = LoRARequest(f"lora{lora_id}", lora_id, lora_path) if lora_path else None
+        params = SamplingParams(n=1, temperature=0.0, max_tokens=1, prompt_logprobs=0)
+        outs = self.llm.generate([{"prompt_token_ids": x} for x in sequences], params, lora_request=lora, use_tqdm=False)
+        return [float(o.prompt_logprobs[-1][x[-1]].logprob) for o, x in zip(outs, sequences)]
+

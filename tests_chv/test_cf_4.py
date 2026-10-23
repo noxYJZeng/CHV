@@ -103,3 +103,33 @@ def test_vllm_lora_ids_are_unique_per_path():
     assert p._lora_id("sync/v1", 1) == 1 and p._lora_id("sync/v2", 2) == 2  # explicit ids (training sync)
     with pytest.raises(ValueError):
         p._lora_id("sync/other", 1)
+
+
+def test_pilot_rule_over_30_updates():
+    n = 30
+    log = [{"update": u, "valid_rate": 0.99, "turns": 2.0, "em": 0.25 + 0.004 * u, "f1": 0.3, "kl": 0.0, "grad_norm": 1.0,
+            "grad_split": {"ratio": 0.1, "grpo_norm": 1.0, "aux_norm": 0.1, "cos": 0.0}, "cf_diag": _diag()} for u in range(n)]
+    assert pilot_report(log, "cond")["stable"]
+    log[20]["valid_rate"] = 0.9  # a drop after update 4 is caught
+    assert not pilot_report(log, "cond")["checks"]["S1_valid"]
+
+
+def test_probs_report():
+    from chv.cf_4_analysis import prob_record, probs_report
+
+    r = prob_record(np.log(0.6), np.log(0.2))
+    assert np.isclose(r["p_answer_rel"], 0.25) and np.isclose(r["logodds_answer"], np.log(0.2 / 0.6))
+
+    def ev(pa):
+        rows = [{"qid": f"a{i}", "decisive": True, "label": "answer", **prob_record(np.log(1 - pa), np.log(pa))}
+                for i in range(10)]
+        rows += [{"qid": f"s{i}", "decisive": True, "label": "search", **prob_record(np.log(0.9), np.log(0.1))}
+                 for i in range(10)]
+        rows += [{"qid": f"t{i}", "decisive": False, "label": None, **prob_record(np.log(0.9), np.log(0.1))}
+                 for i in range(5)]
+        return {"heldout": rows}
+    rep = probs_report({"cond": [ev(0.3)] * 3, "fixed": [ev(0.1)] * 3, "pi0": [ev(0.05)]}, n_boot=100)
+    c = rep["comparisons"]["cond-fixed"]["p_answer_rel|answer"]
+    assert np.isclose(c["diff"], 0.2) and all(x > 0 for x in c["per_seed"])
+    assert np.isclose(rep["comparisons"]["cond-fixed"]["p_answer_rel|search"]["diff"], 0.0)
+    assert "grpo-pi0" not in rep["comparisons"] and np.isclose(rep["levels"]["pi0"]["p_answer|answer"], 0.05)

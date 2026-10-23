@@ -93,12 +93,12 @@ def _pooled(diags: List[Dict], g: str) -> Dict:
 
 
 def pilot_report(log: List[Dict], arm: str) -> Dict:
-    """``log``: the run's log.jsonl lines (updates 0..4, cf_diag = 1). ``arm`` in {cond, fixed}.
+    """``log``: the run's log.jsonl lines (updates 0..N-1, N >= 5, cf_diag = 1). ``arm`` in {cond, fixed}.
 
-    Frozen stability rule, all must hold:
-    S1 valid-action rate at every update 1-4 >= update-0 rate - 0.05;
-    S2 mean turns at every update 1-4 <= update-0 turns + 0.5;
-    S3 train EM, mean of updates 3-4 >= mean of updates 0-1 - 0.05;
+    Frozen stability rule, all must hold (4b: N = 5; 4c applies it to every 30-update run):
+    S1 valid-action rate at every update >= 1 >= update-0 rate - 0.05;
+    S2 mean turns at every update >= 1 <= update-0 turns + 0.5;
+    S3 train EM, mean of the last 2 updates >= mean of updates 0-1 - 0.05;
     S4 median over updates of |grad aux| / |grad GRPO| (first minibatch, before clipping) <= 1;
     S5 the decision token is located in >= 95% of guided rows with a valid action;
     S6 at the decision token, delta is aligned with the guided type in > 50% of rows with |delta| > 1e-3, on
@@ -113,9 +113,9 @@ def pilot_report(log: List[Dict], arm: str) -> Dict:
     pooled = {g: _pooled(dg, g) for g in ("answer", "search")}
     ratio = float(np.median([g["ratio"] for g in gs])) if gs else float("nan")
     checks = {
-        "S1_valid": bool(len(log) >= 5 and min(u["valid_rate"][1:5]) >= u["valid_rate"][0] - VALID_DROP),
-        "S2_turns": bool(len(log) >= 5 and max(u["turns"][1:5]) <= u["turns"][0] + TURNS_RISE),
-        "S3_em": bool(len(log) >= 5 and np.mean(u["em"][3:5]) >= np.mean(u["em"][0:2]) - EM_DROP),
+        "S1_valid": bool(len(log) >= 5 and min(u["valid_rate"][1:]) >= u["valid_rate"][0] - VALID_DROP),
+        "S2_turns": bool(len(log) >= 5 and max(u["turns"][1:]) <= u["turns"][0] + TURNS_RISE),
+        "S3_em": bool(len(log) >= 5 and np.mean(u["em"][-2:]) >= np.mean(u["em"][0:2]) - EM_DROP),
         "S4_grad": bool(np.isfinite(ratio) and ratio <= MAX_GRAD_RATIO),
         "S5_coverage": bool(np.isfinite(cov) and cov >= MIN_COVERAGE),
         "S6_direction": bool(all(pooled[g]["n_signal"] >= MIN_SIGNAL_ROWS and pooled[g]["aligned_share"] > 0.5
@@ -135,3 +135,30 @@ def analyze_pilot_dir(runs: Dict[str, str]) -> Dict:
     reps = {a: pilot_report([json.loads(l) for l in Path(d, "log.jsonl").read_text().splitlines()], a)
             for a, d in runs.items()}
     return {"arms": reps, "decision": pilot_decision(reps)}
+
+
+# ------------------------------------------------------------------------- 4c: decision-token probabilities
+PROB_METRICS = ("p_answer", "p_search", "p_answer_rel", "logodds_answer")
+PROB_COMPARISONS = (("cond", "fixed"), ("cond", "grpo"), ("fixed", "grpo"), ("grpo", "pi0"), ("cond", "pi0"),
+                    ("fixed", "pi0"))
+
+
+def prob_record(lp_search: float, lp_answer: float) -> Dict:
+    ps, pa = float(np.exp(lp_search)), float(np.exp(lp_answer))
+    return {"p_search": ps, "p_answer": pa, "p_answer_rel": pa / (pa + ps), "logodds_answer": lp_answer - lp_search}
+
+
+def probs_report(probs: Dict[str, List[Dict]], n_boot: int = 10_000) -> Dict:
+    """``probs[arm]`` = one dict per seed (pi0: one) with "heldout": rows {qid, decisive, label, p_*, logodds}.
+    Reported, not gated: does training move the no-guidance probability of the answer tag at L0, even where
+    the sampled action does not change yet."""
+    from chv.cf_1b_analysis import SUBSETS, _matrix, compare
+
+    subsets = ("answer", "search", "decisive", "near_tie")
+    levels = {a: {f"{m}|{s}": float(_matrix(ev, "heldout", m, SUBSETS[s])[1].mean()) for m in PROB_METRICS
+                  for s in subsets} for a, ev in probs.items()}
+    comps = {f"{a}-{b}": {f"{m}|{s}": compare(probs[a], probs[b], m, s, n_boot) for m in ("p_answer_rel", "logodds_answer")
+                          for s in subsets} for a, b in PROB_COMPARISONS if a in probs and b in probs}
+    return {"levels": levels, "comparisons": comps,
+            "definition": "L0 prompt + '<' (the start of 99.7% of pi_0's no-guidance L0 responses); next-token "
+                          "probability of 'search' and 'answer'; p_answer_rel = p_answer / (p_answer + p_search)"}

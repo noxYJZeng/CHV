@@ -95,6 +95,16 @@ def _labels(args):
                       "answer": sum(v == "answer" for v in labels.values())}))
 
 
+def adapter_sha256(lora):
+    """sha256 of the adapter weights file (None for pi_0), recorded with every evaluation."""
+    import hashlib
+
+    if not lora:
+        return None
+    f = Path(lora, "adapter_model.safetensors")
+    return hashlib.sha256(f.read_bytes()).hexdigest() if f.exists() else None
+
+
 def _view(engine, lora):
     from chv.scripts.cf_1a import PolicyView
 
@@ -173,7 +183,8 @@ def _evaluate(args):
     devr = [{"qid": ep.q.qid, "data_source": ep.q.data_source, "em": float(ep.reward or 0.0),
              "f1": f1_score(final_answer(ep), list(ep.q.ground_truth["target"] if isinstance(ep.q.ground_truth, dict)
                                                   else ep.q.ground_truth)), "turns": len(ep.turns)} for ep in eps]
-    Path(args.out).write_text(json.dumps({"lora": args.lora, "heldout": heldout, "dev": devr}))
+    Path(args.out).write_text(json.dumps({"lora": args.lora, "lora_ids": {str(k): v for k, v in engine._lora_paths.items()},
+                                          "adapter_sha256": adapter_sha256(args.lora), "heldout": heldout, "dev": devr}))
 
 
 def main():

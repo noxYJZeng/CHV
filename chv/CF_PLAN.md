@@ -380,6 +380,31 @@ policy. Remembering pi_0's old preference is not a success criterion.
   (Amendment 4 only adds logging). If any of this changes, a matched grpo baseline is run.
 - No writer training.
 
+#### 4c go (user, 2026-10-22, after 4a = retained and 4b = stable)
+
+- Run as frozen above: lambda = 0.1, 3 seeds, 30 updates. The coefficient and the sample distribution are not
+  changed on the basis of the 5-update curves.
+- **S1-S6 across all 30 updates.** Every 4c run logs the 4b diagnostics, and `pilot_report` is applied to all
+  30 updates (S1 / S2 at every update, S3 on the last 2 vs the first 2).
+  - A failing run is reported with its diagnostics.
+  - These checks do not enter the expansion decision.
+- **Adapter record.** Each evaluation records the adapter path, the vLLM LoRA ids in that engine, and the
+  adapter's sha256.
+- **Reported, not gated: the no-guidance decision-token probability.**
+  - Context: the L0 prompt + "<", which is how 99.7% of pi_0's no-guidance L0 responses start.
+  - Measured: the next-token probability of "answer" and "search", for pi_0, the 1b grpo Actors and the 4c
+    Actors, at all 1,000 held-out states. One engine is used, with one LoRA id per adapter.
+  - Reported: p_answer / (p_answer + p_search) and the log-odds, compared as in 1b (cond - fixed etc., by
+    subset).
+  - Purpose: to tell "the probability moved but the sampled action did not change yet" from "nothing was
+    learned".
+- **Wording of the outcome:**
+  - **If the frozen rule fails:** this bounded signed-term version showed no retention gain on the current data
+    and training budget. No wider claim.
+  - **If it passes:** there is a basis for the next step (a writer trial). It is not a task gain.
+- Code: `chv/ice/cf_4c_arm.sbatch` (ARM = cond / fixed), `chv/ice/cf_4c_final.sbatch`
+  (`cf_4 probs`, `cf_4 analyze4c`).
+
 ## Step 2 (conditional): does counterfactual training make the writer produce better guidance?
 - Writer = pi_0 + LoRA.
   - Input: state h plus the contrast table (A-half results; answer strings masked as `[ANSWER_k]`).
