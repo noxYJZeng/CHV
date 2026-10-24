@@ -545,6 +545,62 @@ Reported, not gated:
 Not a seed-robustness result (one seed per Actor). No training, no writer, no new beta.
 - Code: `chv/cf_6_analysis.py`, `chv/scripts/cf_6.py`, `chv/ice/cf_6.sbatch`.
 
+## Amendment 7 (2026-10-24, after Amendment 6; fixed before its run): router with a frozen executor
+
+### Why
+- Amendment 6 showed both problems: selection (common grpo executor: dc routing -0.013 F1 vs df) and execution
+  damage (dc routing fixed: dc executor -0.040 vs df). Fixing only one leaves no net gain.
+- The joint distillation configuration is stopped; writer work stays deferred. No more beta sweeps.
+- This step is the direct-supervision baseline that CHV needs. It is not a contribution of the CHV writer.
+- The "execution damage about 3x the routing loss" description holds for one seed and this decomposition only.
+
+### Design
+- Executor: grpo_s17 (1b), frozen. It writes the content and continues every episode. The router has its own
+  parameters and cannot update the executor.
+- Router: a linear head on frozen executor features. The features are the hidden state of pi_0 + grpo_s17 LoRA
+  at the decision position (L0 prompt + "<"), from layer 14, 21 or 28 (standardised). The router decides
+  answer vs search at L0; the executor then takes the forced type.
+- New pools: carved from the train pool of `splits_cf_1b.json`, Group-1-drawn questions excluded, each removed
+  from train (`splits_cf_7.json`). No trained Actor has seen them. (grpo_s17 was trained on cf_1b_train, so D
+  measured there could be biased by training on those questions.)
+  - cf_route_train: 1000 NQ + 1000 HotpotQA, seed 2030;
+  - cf_route_calib: 500 + 500, seed 2031;
+  - cf_route_confirm: 1000 + 1000, seed 2032.
+- Values: at the L0 state of every question, D(h) = V(answer) - V(search). Each V is the mean F1 of 6
+  type-forced repetitions by the frozen executor, at temperature 1, with the step-1a protocol. Measurement seeds
+  are 710000 / 720000 / 730000. pi_0 labels are not used as the target.
+- Loss: weighted logistic, label 1[D > 0], weight |D|. A wrong choice costs in proportion to |D|. Every
+  training state is used, near-ties included (their weight is small because |D| is small).
+- Selection:
+  - (layer, L2 lambda in {1e-4, ..., 1}): 5-fold CV on cf_route_train, held-out weighted log-loss;
+  - threshold tau (0.05 ... 0.95): maximises the calibration gain, with ties going to the larger tau;
+  - if no tau has calibration gain > 0, the router is always-search.
+- The router file and its sha256 are written before the confirmation values are read. The confirmation pool
+  is analysed once.
+
+### Frozen rule
+- Primary: on cf_route_confirm (2,000 new questions), the gain over always-search
+  G = mean of 1[route = answer] x D(h), in F1, with a 95% bootstrap CI over questions (B = 10,000).
+  - CI lower bound > 0: a positive-gain choice was learned with the frozen executor. This gives a clean platform
+    to test whether writer-generated skills add value.
+  - Otherwise: no net gain was shown, and the L0 search/answer branch ends (no more joint distillation or beta
+    sweeps). The wording distinguishes point > 0 from point <= 0.
+- Reported, not gated:
+  - EM version;
+  - answer share and mean turns (router vs always-search);
+  - by source;
+  - tau = 0.5;
+  - always-answer;
+  - a split-half outcome-label reference (route by the first 3 repetitions, score on the last 3) next to the
+    router scored on the same half;
+  - CV table;
+  - calibration gain (in-sample for tau);
+  - the dev check on the Amendment 6 held-out sample (opened data; stratified weights 47 / 371 / 582; label
+    router reference);
+  - executor adapter, ids, sha256; type_ok counts.
+- One executor seed. The CIs are over questions only.
+- Code: `chv/cf_7_route.py`, `chv/scripts/cf_7.py`, `chv/ice/cf_7.sbatch`.
+
 ## Step 2 (conditional): does counterfactual training make the writer produce better guidance?
 - Writer = pi_0 + LoRA.
   - Input: state h plus the contrast table (A-half results; answer strings masked as `[ANSWER_k]`).
