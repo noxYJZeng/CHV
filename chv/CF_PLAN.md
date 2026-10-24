@@ -478,6 +478,73 @@ Training-set fit only shows that the optimisation channel works. It is not a gen
 - Code: `chv/stage2/trainer.py` (cf_distill, cf_label, cf_beta), `chv/cf_5_analysis.py`,
   `chv/ice/cf_5_arm.sbatch`, `chv/ice/cf_5_final.sbatch`.
 
+## Amendment 6 (2026-10-23, after Amendment 5; fixed before its run): routing vs execution diagnosis
+
+### Why
+- In Amendment 5, distill_correct learned the conditional choice on the training states, and it partly carried
+  over to held-out states (answer-state match +0.26 vs distill_fixed). But return fell: dev EM was -3.2 vs
+  distill_fixed and -4.75 vs grpo.
+- Converted to state equivalents on the held-out states, relative to distill_fixed:
+  - about +12.4 correct choices on the 47 answer states;
+  - about -21.1 correct choices on the 371 search states;
+  - near-tie states also answer more.
+  So the recall gain on the answer states does not by itself mean better decisions.
+- Two explanations need different fixes:
+  - (a) the decision term damaged content generation (the gradient was 7-11x GRPO's; training return was lower);
+  - (b) the state selection is not accurate enough.
+- 4a measured the value of answering directly for the grpo Actors, not distill_correct's answer quality.
+- This is a mechanism diagnosis on data already opened (cf_l0_confirm held-out states). It is not a new
+  independent confirmation.
+
+### Design (one job, no training)
+- Executors: grpo_s17 (1b), distill_correct_s17 and distill_fixed_s17 (Amendment 5).
+- States, from cf_l0_confirm:
+  - all 47 answer-labelled decisive states;
+  - 150 of the 371 search-labelled decisive states and 150 of the 582 near-tie states. These are drawn now,
+    without replacement and sorted by qid, with numpy default_rng(6006), before any measurement.
+- Per executor and state: 6 type-forced repetitions per type (answer, search), with the step-1a protocol. The
+  executor writes the content of the forced action and continues the episode itself, at temperature 1.
+  - Measurement seed 700000, the same for all executors.
+  - V_e(t, s) = mean F1 over repetitions where the type was really taken; EM is also reported.
+- Routers: p_r(s) = the no-guidance answer share at the decision token, p_answer / (p_answer + p_search) after
+  the L0 prompt + "<". These are the existing probability files of Amendment 5 / 4c, not re-measured.
+- Value of router r under executor e: R(e, r) = mean over states of p_r(s) V_e(answer, s) + (1 - p_r(s)) V_e(search, s).
+  - Population: the 1,000 held-out states, with stratum weights 47 / 371 / 582. Each stratum's mean is taken
+    over its measured states.
+  - Uncertainty: paired, stratified bootstrap over states (resampled within strata), B = 10,000.
+  - States with a non-finite V for any executor are dropped for all executors.
+
+### Frozen reading
+Two primary quantities, both distill_correct (dc) vs distill_fixed (df), on the weighted population, F1:
+
+1. Routing value with the common grpo executor: ROUTE = R(grpo, dc) - R(grpo, df).
+   - positive: 95% CI lower bound > 0;
+   - not positive: point estimate <= 0;
+   - otherwise unclear.
+2. Execution under a common router: EXEC = R(dc, dc) - R(df, dc), i.e. the dc executor vs the df executor,
+   both routed by dc.
+   - damaged: 95% CI upper bound < 0;
+   - not damaged: point estimate >= 0;
+   - otherwise unclear.
+
+| ROUTE | EXEC | Reading |
+|---|---|---|
+| positive | damaged | Decision training probably damaged content generation. The next fix lowers the distillation strength or adds a capability-retention constraint. |
+| not positive | any | State selection is not accurate enough; lowering beta alone may not fix it. EXEC is reported separately. |
+| other combinations | | Reported as they are, with no fix implied. |
+
+Reported, not gated:
+- R for every executor x router, including routers grpo, label (the A-half label, search on near-ties),
+  always-search, always-answer, and greedy versions (answer iff p > 0.5), per stratum and weighted;
+- the self total R(dc, dc) - R(df, df) and its split into routing and execution terms;
+- executor differences per type and stratum (dc - df, dc - grpo, df - grpo);
+- the self-consistency check: R(e, e) per stratum vs the observed held-out F1 of the Amendment 5 evaluations;
+- EM versions;
+- the adapter paths, ids and sha256.
+
+Not a seed-robustness result (one seed per Actor). No training, no writer, no new beta.
+- Code: `chv/cf_6_analysis.py`, `chv/scripts/cf_6.py`, `chv/ice/cf_6.sbatch`.
+
 ## Step 2 (conditional): does counterfactual training make the writer produce better guidance?
 - Writer = pi_0 + LoRA.
   - Input: state h plus the contrast table (A-half results; answer strings masked as `[ANSWER_k]`).
