@@ -601,6 +601,36 @@ Not a seed-robustness result (one seed per Actor). No training, no writer, no ne
 - One executor seed. The CIs are over questions only.
 - Code: `chv/cf_7_route.py`, `chv/scripts/cf_7.py`, `chv/ice/cf_7.sbatch`.
 
+## Closure of the L0 search/answer branch (2026-10-24, user decision after Amendment 7)
+
+The L0 search/answer branch is formally closed. There will be no further router models, no beta sweeps and no
+writer trials on this branch. The Amendment 7 stopping rule made the decision.
+
+Precise meaning of the Amendment 7 result: with this frozen executor (grpo_s17), these features (layers 14 / 21
+/ 28 at the decision position), a linear head, the weighted logistic loss and this data budget, no deployable
+positive-gain selection rule was found.
+- The outcome-label reference still gains about +0.020 F1 on new questions, so there is selection room at the
+  level of outcomes.
+- The CV log-loss improved over a constant predictor (0.267 vs 0.310). This did not turn into a positive-gain
+  action choice.
+- The frozen router is the same policy as always-search. So the gain is exactly zero, and [0, 0] reflects that
+  identity. It does not mean that every other selection method is equivalent to the baseline.
+- lambda was chosen at the edge of the grid. This is a limitation, but it does not overturn the frozen stopping
+  decision.
+
+Evidence for the CHV project as it stands:
+
+| Link | Current evidence |
+|---|---|
+| Can correct training-time guidance improve pi_0's execution? | Yes, on the specified L0 states (1a-L0) |
+| Can guidance be trained into the Actor? | Distribution distillation gave partial behaviour transfer, on one seed (A5) |
+| Does the behaviour transfer improve task return? | Not in the current version; execution damage and selection spill-over appeared (A5, A6) |
+| Can direct counterfactual supervision learn a gainful router? | Not with the current linear scheme (A7) |
+| Is a new same-state counterfactual writer effective? | Not yet tested |
+
+The scope returns to the writer. The next step is to redesign the CHV writer experiment. No new GPU job is
+submitted until that design is fixed.
+
 ## Step 2 (conditional): does counterfactual training make the writer produce better guidance?
 - Writer = pi_0 + LoRA.
   - Input: state h plus the contrast table (A-half results; answer strings masked as `[ANSWER_k]`).

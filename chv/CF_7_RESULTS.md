@@ -70,6 +70,13 @@ Executor: runs/cf1b_grpo_s17/final/actor, LoRA id 1000000, sha256 3f2664463aab1b
 
 ## Scope
 
+- Precise meaning: with this frozen executor, these features, a linear head, this loss and this data budget, no
+  deployable positive-gain selection rule was found. The frozen router is the same policy as always-search, so
+  the gain is exactly 0. [0, 0] reflects that identity, not that every other selection method equals the baseline.
+- CV log-loss improved over a constant predictor (0.267 vs 0.310) without becoming a positive-gain choice.
+- lambda at the grid edge is a limitation. It does not overturn the frozen stopping decision.
+- The branch is closed (CF_PLAN.md, "Closure of the L0 search/answer branch").
+
 - One executor seed; CIs over questions only.
 - Direct-supervision baseline with a linear head on frozen executor features; not a writer contribution.
 - Only this head, these features (layers 14/21/28 at the decision position) and this loss were tested.
