@@ -1,0 +1,7 @@
+{
+ "lora": "/home/hice1/xzeng97/scratch/chv_data/chv/runs/cf1b_grpo_s17/final/actor",
+ "lora_ids": {
+  "1000000": "/home/hice1/xzeng97/scratch/chv_data/chv/runs/cf1b_grpo_s17/final/actor"
+ },
+ "adapter_sha256": "3f2664463aab1b759ba00aa8a5bf1e623d35cceb003d48e1f495e2205f0970f0"
+}
