@@ -1,0 +1,76 @@
+{
+ "n_rows": 5416,
+ "n_states": 677,
+ "replay_search_share": {
+  "share": 0.595642540620384,
+  "ci95": [
+   0.5648033604135894,
+   0.6268463810930576
+  ],
+  "n": 5416,
+  "n_states": 677
+ },
+ "original_search_share": {
+  "share": 0.5925036927621861,
+  "ci95": [
+   0.560930576070901,
+   0.6235228951255539
+  ],
+  "n": 5416,
+  "n_states": 677
+ },
+ "type_agreement_with_original_same_seed": {
+  "share": 0.9809822747415067,
+  "ci95": [
+   0.9763663220088626,
+   0.9850443131462334
+  ],
+  "n": 5416,
+  "n_states": 677
+ },
+ "replay_type_counts": {
+  "search": 3226,
+  "answer": 2190,
+  "invalid": 0
+ },
+ "prompt_truncated": 0,
+ "states_without_target_query": [
+  "hotpotqa-80246"
+ ],
+ "match_raw_all_executions": {
+  "share": 0.43546597633136097,
+  "ci95": [
+   0.4066198224852071,
+   0.46412721893491127
+  ],
+  "n": 5408,
+  "n_states": 676
+ },
+ "match_raw_search_executions": {
+  "share": 0.7318210068365444,
+  "ci95": [
+   0.7010080551357629,
+   0.7618915385659328
+  ],
+  "n": 3218,
+  "n_states": 539
+ },
+ "match_norm_all_executions": {
+  "share": 0.43583579881656803,
+  "ci95": [
+   0.4069896449704142,
+   0.46449704142011833
+  ],
+  "n": 5408,
+  "n_states": 676
+ },
+ "match_norm_search_executions": {
+  "share": 0.7324425108763207,
+  "ci95": [
+   0.7016378015369902,
+   0.7624329048942583
+  ],
+  "n": 3218,
+  "n_states": 539
+ }
+}
