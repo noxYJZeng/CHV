@@ -1,4 +1,4 @@
-# CHV writer experiment (W0 frozen 2026-10-24, before its run; W1 / W2 not frozen)
+# CHV writer experiment (W0 frozen 2026-10-24, before its run, NOT passed; W1 / W2 not frozen; revision 2026-10-25)
 
 Supersedes the old Step 2 / Step 3 sections of chv/CF_PLAN.md for the writer line. The L0 search/answer branch
 is closed (CF_PLAN.md, "Closure").
@@ -84,7 +84,38 @@ No writer and no training. Code: `chv/w0.py`, `chv/scripts/w0.py`, `chv/ice/w0.s
     query, so this does not show that it can use abstract skills.
   - Fail: stop before writer training.
 
-## W1 (not frozen; fixed only after W0 passes)
+## Revision of the investment decision (user decision 2026-10-25)
+W0 stays failed under its frozen rule. This revision is NOT an approval of the original W1. It replaces the rule
+"the template must pass W0 before any writer training" with one small exploratory writer trial (X1 below).
+
+Reasons:
+- Requiring the hand-written template to pass first was too strong. The template is not an upper bound on a
+  trained writer.
+- The replay showed that the executor takes up a query written in the guidance: 73% of search executions use the
+  target query, against about 51% for natural siblings.
+- On best-search states, choosing the query content among the existing candidates has value supported by
+  independent continuations: within-type selection +0.059 [+0.047, +0.072], selected on A and scored on B.
+- Whether training can combine the two is worth testing directly. There is no evidence yet that it will succeed.
+- No further significance tests of hand-written templates.
+
+Scope:
+- training and development data only;
+- v2_confirm stays sealed;
+- the A table remains privileged feedback, so no deployable gain is claimed.
+
+## X1: exploratory writer trial (DRAFT, not frozen; no GPU until frozen)
+- **Goal:** distil local retrieval advice that mainly improves the query content. The executor generates its
+  action naturally from the advice (as in W0: the advice is SEED's teacher prompt for the next action only).
+- **Arms:** all from one common SFT start S0.
+  - CHV: S0 + GRPO on executed gain;
+  - SFT-continue: S0 + more SFT at a matched budget;
+  - references: S0, none and the existing D-text.
+- **Reward and criterion:** F1 of independent executions by the frozen executor. Search share, target-query match
+  and leak counts are mechanism diagnostics only.
+- **Budget:** fixed and small, decided in advance, with the cost of each arm reported.
+- Details: see the proposal in the chat of 2026-10-25; they are fixed here once decided.
+
+## W1 (original; not started, superseded for now by X1)
 - Writer = pi_0 + LoRA. Input: L1 state + masked A table. Output: a skill of at most 64 tokens.
 - Leak filter: sibling answers, continuation answers and gold aliases.
 - Arms:
