@@ -65,3 +65,37 @@ n per subset: all 1000 (D-act 999), best_search 677, best_answer 322, hotpotqa 5
 - Limits:
   - D-text contains the best query, so even a pass would not have shown use of abstract skills.
   - The A table is privileged information (F1 against the gold answer).
+
+## Post-hoc diagnosis (2026-10-24/25; the W0 decision is unchanged)
+
+Log analysis (`chv/scripts/w0_diag.py`, `results/w0/diag.json`; CPU, no new generations):
+- D-act - none (+0.0545) splits into sibling sampling noise -0.0026, type selection +0.0051 [+0.0027, +0.0080] and
+  within-type content selection +0.0520 [+0.0427, +0.0621] (all on B returns of the K = 8 natural siblings). The
+  type part describes only this decomposition over these 8 natural siblings. It is not an upper bound on the value
+  of search/answer choice in general.
+- On best-answer states, answer siblings have identical A and B returns and 1.30 distinct answer strings on
+  average, so D-act there picks an answer string by gold F1. D-act is a privileged reference, not an upper bound
+  for masked abstract guidance.
+- On best-search states, D-text raised the answer share from 0.076 to 0.407 (+0.331 [+0.302, +0.359]).
+- Guidance does not persist: continuations rebuild the prompt from the projected actions and observations only.
+
+Next-action replay (`chv/scripts/w0_replay.py`, job 6531539, 0:10; a NEW replay sample: the original executed
+responses were not logged, and the same seeds do not prove that the original actions are recovered). Best-search
+states (677; 5,416 executions; 1 state without a target query because of the leak fallback):
+
+| | value [95% CI, state bootstrap] |
+|---|---|
+| replay search share | 0.596 [0.565, 0.627] (original record 0.593) |
+| same-seed type agreement with the original record | 0.981 |
+| target-query match, all executions (raw / case+space) | 0.435 [0.407, 0.464] / 0.436 |
+| target-query match, search executions (raw / case+space) | 0.732 [0.701, 0.762] / 0.732 |
+| reference: natural siblings (no guidance, other 7 siblings) matching the target, all / search | 0.475 / 0.512 |
+
+No retrieval, continuation or new return was computed, so matched executions cannot be tied to F1.
+
+Narrowed reading:
+- The earlier wording "the template mainly pushes towards answering, regardless of content" is withdrawn. Both
+  effects are present: the content changed the query (search executions match the target 73% vs about 51% for
+  natural siblings), and the template strongly raised the answer share.
+- The executor can take up a concrete query given in text. The current D-text template did not reliably make it
+  search.
