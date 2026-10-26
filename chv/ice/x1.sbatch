@@ -11,11 +11,14 @@
 # X1_SMOKE=1 runs the engineering check (tiny sizes) into eval/x1_smoke.
 # On one H100 (retriever ~33 GB via the chunked loader) submit with --gres=gpu:h100:1 and lower memory fractions:
 # X1_UTIL=0.40 X1_GRPO_UTIL=0.30 X1_ANN_UTIL=0.40 (memory split only; the design is unchanged).
+# On two H100s submit with --gres=gpu:h100:2 -t 8:00:00 and X1_RET_GPU=1: the retriever gets GPU 1 alone and every
+# other step sees only GPU 0, so the default fractions keep their headroom (16 GPU-h cap / 2 GPUs = 8 h).
 set -euo pipefail
 source "$SLURM_SUBMIT_DIR/chv/ice/config.sh"; cd "$CHV_ROOT"; source chv/ice/lib.sh
 C="$DATA/chv"; W0="$C/eval/w0"; E="$C/eval/${X1_OUT:-x1}"
 A=(--model "$PI0" --runs "$C/runs" --out "$E" --w0 "$W0" --search_url)
-start_retriever 0
+start_retriever "${X1_RET_GPU:-0}"
+export CUDA_VISIBLE_DEVICES=0
 export CHV_VLLM_GPU_UTIL=${X1_UTIL:-0.45}
 "$PY_CHV" -m chv.scripts.x1 states --splits "$C/splits_v2.json" --questions "$C/questions.jsonl" "${A[@]}" "$SEARCH_URL"
 "$PY_CHV" -m chv.scripts.x1 bank "${A[@]}" "$SEARCH_URL"
