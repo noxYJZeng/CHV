@@ -15,6 +15,7 @@
 # other step sees only GPU 0, so the default fractions keep their headroom (16 GPU-h cap / 2 GPUs = 8 h).
 set -euo pipefail
 source "$SLURM_SUBMIT_DIR/chv/ice/config.sh"; cd "$CHV_ROOT"; source chv/ice/lib.sh
+race_twins  # an H200 copy and a 2x H100 copy may both be queued
 C="$DATA/chv"; W0="$C/eval/w0"; E="$C/eval/${X1_OUT:-x1}"
 A=(--model "$PI0" --runs "$C/runs" --out "$E" --w0 "$W0" --search_url)
 start_retriever "${X1_RET_GPU:-0}"

@@ -8,7 +8,7 @@ EM. Two runs are compared with a paired bootstrap that resamples questions withi
 
 from __future__ import annotations
 
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 import numpy as np
 import pandas as pd
@@ -16,13 +16,15 @@ import pandas as pd
 from chv.splits import _to_list
 
 
-def make_test_panels(test_parquet: str, per_source: int = 1000, seed: int = 42) -> Dict[str, List[Dict]]:
+def make_test_panels(test_parquet: str, per_source: Optional[int] = 1000, seed: int = 42) -> Dict[str, List[Dict]]:
+    """``per_source=None``: every record of every test set (the SEED / Search-R1 full evaluation, 51,713)."""
     df = pd.read_parquet(test_parquet)
     rng = np.random.default_rng(seed)
     panels = {}
     for src in sorted(df["data_source"].unique()):
         sub = df[df["data_source"] == src]
-        take = sorted(rng.choice(len(sub), size=min(per_source, len(sub)), replace=False).tolist())
+        take = (list(range(len(sub))) if per_source is None else
+                sorted(rng.choice(len(sub), size=min(per_source, len(sub)), replace=False).tolist()))
         rows = []
         for i in take:
             r = sub.iloc[i]

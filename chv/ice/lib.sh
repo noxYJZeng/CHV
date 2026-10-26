@@ -54,3 +54,13 @@ stop_annotator() {
   ANNOTATOR_PID=""
   return 0
 }
+
+race_twins() {  # copies of one job may be queued under one name on different GPU types; the first to start wins
+  local me=$SLURM_JOB_ID j
+  for j in $(squeue -u "$USER" -h -n "$SLURM_JOB_NAME" -t RUNNING -o %i); do
+    if [ "$j" != "$me" ] && [ "$j" -lt "$me" ]; then echo "twin $j already running; exiting"; exit 0; fi
+  done
+  for j in $(squeue -u "$USER" -h -n "$SLURM_JOB_NAME" -t PENDING -o %i); do
+    if [ "$j" != "$me" ]; then scancel "$j" && echo "cancelled pending twin $j"; fi
+  done
+}
