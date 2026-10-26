@@ -33,8 +33,8 @@ class PolicyView:
     def __init__(self, engine, lora_path: Optional[str]):
         self.engine, self.lora = engine, lora_path
 
-    def generate(self, prompts, n=1, temperature=1.0, seed=None, **kw):
-        return self.engine.generate(prompts, n=n, temperature=temperature, seed=seed, lora_path=self.lora)
+    def generate(self, prompts, n=1, temperature=1.0, seed=None, seeds=None, **kw):
+        return self.engine.generate(prompts, n=n, temperature=temperature, seed=seed, lora_path=self.lora, seeds=seeds)
 
     def generate_partial(self, prompts, partials, stops, temperature=1.0, seed=None):
         return self.engine.generate_partial(prompts, partials, stops, temperature=temperature, seed=seed,

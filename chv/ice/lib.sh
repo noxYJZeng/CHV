@@ -39,12 +39,18 @@ start_retriever() {  # [gpu index within the job, default 0]; exports SEARCH_URL
   nvidia-smi --query-gpu=index,memory.used,memory.total --format=csv
 }
 
-start_annotator() {  # model, gpu index; exports OPENAI_BASE_URL / OPENAI_MODEL for build_sft_data
-  local model=$1 gpu=$2 port=$((40000 + SLURM_JOB_ID % 20000)) log="$DATA/logs/annotator-$SLURM_JOB_ID.log"
+start_annotator() {  # model, gpu index, [gpu memory fraction, default 0.9]; exports OPENAI_* for the annotators
+  local model=$1 gpu=$2 util=${3:-0.9} port=$((40000 + SLURM_JOB_ID % 20000)) log="$DATA/logs/annotator-$SLURM_JOB_ID.log"
   CUDA_VISIBLE_DEVICES=$gpu "$(dirname "$PY_CHV")/vllm" serve "$model" --port "$port" --max-model-len 16384 \
-      --gpu-memory-utilization 0.9 > "$log" 2>&1 &
+      --gpu-memory-utilization "$util" > "$log" 2>&1 &
   ANNOTATOR_PID=$!
   export OPENAI_BASE_URL="http://127.0.0.1:$port/v1" OPENAI_MODEL="$model" OPENAI_API_KEY=EMPTY CHV_ANNOTATOR_NO_THINK=1
   _wait_http "$OPENAI_BASE_URL/models" "" "$ANNOTATOR_PID" "$log" 60 || return 1
   echo "annotator ready at $OPENAI_BASE_URL ($model)"
+}
+
+stop_annotator() {
+  [ -n "$ANNOTATOR_PID" ] && kill "$ANNOTATOR_PID" 2>/dev/null && wait "$ANNOTATOR_PID" 2>/dev/null
+  ANNOTATOR_PID=""
+  return 0
 }

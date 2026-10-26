@@ -133,11 +133,14 @@ def run_episodes(
     seed: Optional[int] = None,
     max_workers: int = 64,
     history_length: int = HISTORY_LENGTH,
+    seeds: Optional[List[int]] = None,
 ) -> List[Episode]:
     """Continue every (possibly partial) episode to termination, in place.
 
     ``forced_first[i]``, if given, is used as episode i's next response instead of a sample;
     this is how a sibling action is fixed at a fork state.
+    ``seeds[i]``, if given, fixes episode i's own sampling: its request at loop step s uses seed
+    ``seeds[i] + s``, whatever else is in the batch (``seed`` is then ignored). The policy must accept ``seeds``.
     """
     envs = [env_factory.restore(ep) for ep in episodes]
     forced = list(forced_first) if forced_first is not None else [None] * len(episodes)
@@ -150,7 +153,11 @@ def run_episodes(
             prompts = {i: build_prompt(episodes[i].q.question, episodes[i].turns, history_length) for i in active}
             to_sample = [i for i in active if forced[i] is None]
             responses: Dict[int, str] = {i: forced[i] for i in active if forced[i] is not None}
-            if to_sample:
+            if to_sample and seeds is not None:
+                outs = policy.generate([prompts[i] for i in to_sample], n=1, temperature=temperature,
+                                       seeds=[seeds[i] + step_no for i in to_sample])
+                responses.update({i: o[0] for i, o in zip(to_sample, outs)})
+            elif to_sample:
                 step_seed = None if seed is None else seed + step_no
                 outs = policy.generate([prompts[i] for i in to_sample], n=1, temperature=temperature, seed=step_seed)
                 responses.update({i: o[0] for i, o in zip(to_sample, outs)})
