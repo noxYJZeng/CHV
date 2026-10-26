@@ -1,5 +1,7 @@
 # CHV vNext：用反事实反馈训练局部建议，再内化为 Actor 能力
 
+> 后续审阅修订见 [v3：先检验可行性，再做最小 Actor 实验](CHV_REDESIGN_V3.md)；[逐项回应](CHV_REDESIGN_REVIEW_RESPONSE.md)记录修改依据。本文件保留为历史设计版本。
+
 2026-10-26 · 研究与实现设计稿 · 替代此前 CHV-redesign-review.md。
 
 本方案结合用户交接文档与 stage2 实现 `c8d5d6469c727d06db3976bee52bfaed900e4622`。数值配置均为新方案建议，尚未冻结或执行。历史 X1 单独保留，既有负结果和封存集状态保持原记录。

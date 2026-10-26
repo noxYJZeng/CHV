@@ -27,7 +27,7 @@ W0 failure is kept; v2_confirm stays sealed; confirmation is not authorized.
 | Use | Questions | Full set? |
 |---|---|---|
 | Source | Search-R1 `train.parquet`: NQ train 79,168 + HotpotQA train 90,447 = 169,615 | yes (full Search-R1 train) |
-| Actor training pool (Group 1) | 159,267 (source minus 4,628 ids used earlier) | full minus used ids |
+| Actor training pool (Group 1) | 159,267 = 169,615 source - 920 v1 pools - 4,800 v2 pools - 4,628 other excluded ids | available pool; each run sampled at most 6,400 question visits, not a full epoch |
 | Writer / CHV experiments (Stage 1, CF, W0, X1) | small pools drawn from the same train source: dev 128, audit 300, v2_dev 600, v2_confirm 1,200, v2_writer_train 2,000, v2_reserve 1,000, cf_* pools | **no**: in-distribution NQ/HotpotQA train questions only; no official test set |
 | Actor evaluation (Group 1) | Search-R1 7 test sets, random <= 1,000 per set (Bamboogle all 125) | **subset**, not comparable to full-test numbers |
 
