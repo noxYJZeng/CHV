@@ -91,11 +91,14 @@ W0 stays failed under its frozen rule. This revision is NOT an approval of the o
 Reasons:
 - Requiring the hand-written template to pass first was too strong. The template is not an upper bound on a
   trained writer.
-- The replay showed that the executor takes up a query written in the guidance: 73% of search executions use the
-  target query, against about 51% for natural siblings.
+- The replay showed that the executor can take up a query written in the guidance: 73% of its search executions
+  use the target query. This does not show a net uplift from the guidance:
+  - natural siblings match about 51% of their searches, but the two sets of search executions have different
+    compositions;
+  - over all executions the match is 43.5% under D-text against 47.5% for natural siblings.
 - On best-search states, choosing the query content among the existing candidates has value supported by
   independent continuations: within-type selection +0.059 [+0.047, +0.072], selected on A and scored on B.
-- Whether training can combine the two is worth testing directly. There is no evidence yet that it will succeed.
+- X1 tests directly whether training can improve this. There is no evidence yet that it will succeed.
 - No further significance tests of hand-written templates.
 
 Scope:
@@ -103,17 +106,117 @@ Scope:
 - v2_confirm stays sealed;
 - the A table remains privileged feedback, so no deployable gain is claimed.
 
-## X1: exploratory writer trial (DRAFT, not frozen; no GPU until frozen)
-- **Goal:** distil local retrieval advice that mainly improves the query content. The executor generates its
-  action naturally from the advice (as in W0: the advice is SEED's teacher prompt for the next action only).
-- **Arms:** all from one common SFT start S0.
-  - CHV: S0 + GRPO on executed gain;
-  - SFT-continue: S0 + more SFT at a matched budget;
-  - references: S0, none and the existing D-text.
-- **Reward and criterion:** F1 of independent executions by the frozen executor. Search share, target-query match
-  and leak counts are mechanism diagnostics only.
-- **Budget:** fixed and small, decided in advance, with the cost of each arm reported.
-- Details: see the proposal in the chat of 2026-10-25; they are fixed here once decided.
+## X1: exploratory writer trial (frozen 2026-10-25, before implementation; single seed, development only)
+Code: `chv/x1.py`, `chv/scripts/x1.py`, `chv/ice/x1.sbatch`. One submission is authorised. Confirmation on
+v2_confirm is outside this authorisation.
+
+### Models: writer and executor are separate adapters
+- **Executor:** always the W0 executor, frozen.
+  - Adapter: Group-1 grpo s17 update 100 (`runs/stage2_grpo_s17/final/actor`, sha256 6dbe154bac76f136...).
+  - It is loaded only into vLLM, with a fixed LoRA id, and never into a trainable model.
+  - Its sha256 is checked before and after every phase.
+- **Writer:** a separate LoRA (r 16, alpha 32, all-linear) on the base pi_0 (`$PI0`).
+  - S0 = this adapter initialised fresh (B = 0, i.e. pi_0) and trained by SFT.
+  - Both CHV and SFT-continue start from a copy of S0. The KL reference of CHV is the frozen S0 adapter on its
+    own frozen copy of pi_0.
+  - The sha256 of every writer adapter is recorded.
+
+### Data
+- **Training:** the first 500 questions of each data source of v2_writer_train in pool order (1,000 questions).
+  - L1 states use the W0 procedure (up to 4 natural rollouts; seed 830000). Unavailable questions are recorded,
+    not replaced.
+  - A table: K = 8 natural siblings, A half R = 8 continuations each (seed 840000); no B half.
+- **Development:** the 1,000 W0 states (v2_reserve; already opened), with their W0 A tables (A half only).
+  - The existing W0 executions under none and D-text are reused.
+  - D-act stays a privileged reference.
+
+### Masked A table (writer input, also for the 8B annotator)
+- All answer siblings are merged into one row "answer now", with the total count and the count-weighted mean
+  F1 (the mean over all their A continuations). The answer text is never shown.
+- Search siblings are aggregated by deduplicated query (case and whitespace normalised; shown in its first raw
+  form), with count and count-weighted mean F1.
+- A query that contains a gold alias or a continuation answer not visible in the current state is not shown.
+  Such queries are merged into one row "search (query hidden)".
+- Invalid siblings are left out; their count is recorded.
+- Rows are sorted by mean F1 (descending), ties by count.
+- The writer input also contains the question and the current L1 state (the first search and its retrieved
+  documents, as the executor sees them).
+- The writer outputs JSON `{"advice": "..."}`; the advice has at most 64 tokens (pi_0 tokenizer).
+
+### Leak filter and fallback
+- The filter covers gold aliases, sibling answers and all continuation answers.
+- A string counts as a leak only if it appears in the advice and is NOT visible in the current state. Answer
+  strings or entities already visible in the retrieved documents are not leaks.
+- **Training:** an advice that fails parsing, exceeds 64 tokens or leaks gets reward 0 (the minimum F1) and is
+  not executed.
+- **Evaluation:** such an advice is replaced by no guidance. Every state stays in the primary metric, and the
+  fallback share is reported. This is a privileged pipeline.
+
+### S0 (common SFT start)
+- **Targets:** the local Qwen3-8B (vLLM, temperature 0, thinking off) reads the same writer input on each
+  training state and writes an advice.
+  - Targets that fail parsing, exceed 64 tokens or leak are dropped and counted.
+- **SFT:** loss = token NLL of the target JSON plus the end-of-turn token. 2 epochs, 32 states per update (micro
+  batch 4), AdamW lr 1e-4, grad clip 1.0, seed 17 (one permutation per epoch).
+
+### CHV (from S0)
+- **Schedule:** 40 updates, 32 states each.
+  - The training states follow a fixed state schedule (concatenated seed-17 permutations), shared with
+    SFT-continue.
+  - M = 4 advices per state (temperature 1, at most 96 new tokens), so CHV has 40 x 32 x 4 x 4 = 20,480
+    executions for its rewards.
+- **Paired executor seeds:** each of the E = 4 executions of an advice uses a per-request seed fixed by
+  (update, state slot, execution).
+  - All 4 advices of one state share the same 4 seeds, for the first action and for every continuation step.
+  - These seeds are disjoint from the A-table seeds and the development seeds.
+- **Duplicate advices:** identical advice texts within a group are executed once and their results reused.
+- **Execution:** the advice is SEED's teacher prompt for the next action only (as in W0). The episode then
+  continues without guidance, up to 4 turns, temperature 1, retriever E5 top-3.
+- **Reward:** mean F1 of the 4 executions.
+  - Advantage = (r - mean) / (std + 1e-6) within the 4 advices of one state.
+  - A common no-guidance baseline would cancel in this centring, so none is generated.
+- **Loss:** one on-policy GRPO step per update (ratio 1), plus k3 KL to S0 with coefficient 0.01. AdamW lr 2e-5,
+  grad clip 1.0, micro batch 4.
+- **Logged per update:**
+  - every execution return;
+  - group reward variance;
+  - zero-advantage group share;
+  - duplicate, leak and parse counts;
+  - wall time.
+
+### SFT-continue (from S0)
+- 40 updates over the same state schedule (32 states per update).
+- The loss uses the 8B targets of those states; states without a kept target add nothing and are counted.
+- Same SFT optimiser settings as S0 (lr 1e-4).
+- This matches update and state counts. It is NOT a compute match.
+
+### Development evaluation
+- Arms: S0, CHV update 40 and SFT-continue update 40 (final checkpoints only; no checkpoint selection).
+- Each writer writes one greedy advice per W0 state; leaks or parse failures fall back to no guidance.
+- **Executions:** they reuse the W0 per-request seed list.
+  - The job list is identical to W0 (1,000 states x 8, same order).
+  - The first action uses request seed 810000 x 1,000,003 + job index.
+  - Continuations follow W0's scheme (step seed 810002 + step, then the index within the active batch), as in
+    W0's own conditions.
+  - The executed responses, actions and queries are saved.
+- **Primary analysis:** F1 over all 1,000 states, bootstrap over questions (B = 10,000); EM secondary.
+  - Comparisons: CHV - none, CHV - SFT-continue, CHV - S0, CHV - D-text, SFT-continue - none, S0 - none, D-act -
+    CHV.
+  - Best-type subsets are diagnostics only.
+- **Diagnostics:**
+  - search share;
+  - target-query match (best A query of W0) over all and over search executions;
+  - share of executed queries that equal any A-table query;
+  - fallback share;
+  - advice length.
+- **Cost:** wall time and GPU-h per phase, attributed to shared, S0, CHV, SFT-continue and evaluation.
+
+### Rule for the next step (fixed in advance; not confirmatory)
+- If the 95% CI lower bounds of both CHV - none and CHV - SFT-continue are > 0 on development, a frozen
+  confirmation design (3 seeds, v2_confirm) is drafted for user approval.
+- Otherwise X1 stops at its budget and is reported.
+- Development intervals inform only this decision. They are not confirmatory evidence, and the run is a single
+  writer seed.
 
 ## W1 (original; not started, superseded for now by X1)
 - Writer = pi_0 + LoRA. Input: L1 state + masked A table. Output: a skill of at most 64 tokens.
