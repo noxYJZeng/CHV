@@ -1,0 +1,46 @@
+# CHV status (2026-10-26)
+
+One-line summary: no frozen test so far has shown a positive CHV effect. The only live item is the exploratory
+writer trial X1 (job 6612784, 2x H100, 8 h), still pending in the queue (0/40 updates, 0 GPU-h).
+
+## Results so far (all frozen; details in the linked files)
+
+| Step | Result | Reading | File |
+|---|---|---|---|
+| Stage 1: CHV writer vs SFT writer (audit, opened once) | dHA -0.016 [-0.035, -0.0001] | evidence of harm (borderline, small); training stopped | AUDIT_RESULTS.md |
+| Group 1: Actor training, 3 seeds | frozen_chv - frozen_sft EM -0.30 [-0.83, +0.21] | inconclusive; seed variance dominated by multi-search learning | ACTOR_RESULTS.md |
+| v2 dev | CHV ~ SFT at every layer; L1 siblings almost all answers | no layer effect | V2_DEV_RESULTS.md |
+| CF 1a / L0 confirmation | correct - fixed +0.017 [+0.008, +0.027], driven by answer-labelled states | conditional | CF_1A_RESULTS.md, CF_L0_RESULTS.md |
+| 1b | frozen lambda rule gave lambda* = 1640; signed arms collapsed | mechanism untested | CF_1B_RESULTS.md |
+| A4 / 4c | answer-state relabel retained; bounded signed term: no retention gain | no writer trial | CF_4_RESULTS.md, CF_4C_RESULTS.md |
+| A5 | channel established on train states; held-out return down (1 seed) | | CF_5_RESULTS.md |
+| A6 | routing -0.013 [-0.022, -0.005]; execution -0.040 [-0.058, -0.024] | routing not positive, execution damaged | CF_6_RESULTS.md |
+| A7 | router = always-search; confirm gain 0 | L0 search/answer branch CLOSED | CF_7_RESULTS.md |
+| W0 writer gate | D-text - none +0.0096 [-0.0002, +0.0196] | NOT passed | W0_RESULTS.md |
+| W0 diagnosis + replay | D-act - none +0.055 = sampling -0.003 + type +0.005 + within-type +0.052 (this 8-sibling decomposition only); best-search states: target query in 73.2% of searches but 43.5% of all executions vs 47.5% natural-sibling reference | no uplift claim | W0_RESULTS.md (post-hoc) |
+| X1 (frozen, exploratory, seed 17, development states already opened) | pending | go-rule: CHV - none AND CHV - SFT-continue dev F1 CI lower > 0 -> draft a confirmation design only | WRITER_PLAN.md |
+
+W0 failure is kept; v2_confirm stays sealed; confirmation is not authorized.
+
+## Question sets actually used
+
+| Use | Questions | Full set? |
+|---|---|---|
+| Source | Search-R1 `train.parquet`: NQ train 79,168 + HotpotQA train 90,447 = 169,615 | yes (full Search-R1 train) |
+| Actor training pool (Group 1) | 159,267 (source minus 4,628 ids used earlier) | full minus used ids |
+| Writer / CHV experiments (Stage 1, CF, W0, X1) | small pools drawn from the same train source: dev 128, audit 300, v2_dev 600, v2_confirm 1,200, v2_writer_train 2,000, v2_reserve 1,000, cf_* pools | **no**: in-distribution NQ/HotpotQA train questions only; no official test set |
+| Actor evaluation (Group 1) | Search-R1 7 test sets, random <= 1,000 per set (Bamboogle all 125) | **subset**, not comparable to full-test numbers |
+
+pi_0 reference (test panels): macro EM 21.4, macro F1 29.1.
+
+## Known weaknesses of the current line
+
+- The design grew by amendments after each failure (Amendments 1-5, A6, A7, W0, X1) instead of one complete design.
+- Many single-seed, small-sample tests; development states reopened several times.
+- State distribution: v1 fork states were 99% turn 0 (state ~ question); v2 L1 siblings are almost all answers. Both
+  weaken the "same-state contrastive branches" premise.
+- Writer conclusions hold only on small in-distribution samples; never evaluated on the standard test sets.
+- Weak starting point (pi_0 macro EM 21.4) limits the headroom any writer can show.
+
+Next step (user decision): a complete CHV design (data protocol fixed once, state sampling, rewards and baselines,
+seeds, budget, stopping rules) before any further GPU run.
