@@ -11,8 +11,9 @@ New CHV training is paused; this baseline comes first.
 
 Both use the same trainer and arguments (`chv/ice/grpo_seed.sbatch`). Only R is a reproduction; X is not.
 
-Order: (1) acceptance test, (2) vanilla evaluation (raw Qwen3-1.7B, full protocol; SEED reports Vanilla 24.8),
-(3) R, (4) X only after R is read. Each training run needs its own go-ahead.
+Order: (1) training manifest, (2) acceptance test, (3) raw Qwen3-1.7B evaluation (full protocol; SEED reports
+Vanilla 24.8), (4) R. X is not scheduled. Authorized 2026-10-27 to run (1)-(4) and the final evaluation of R without
+further confirmation; X1, CHV writer and Actor experiments stay stopped; v2_confirm stays sealed.
 
 ## Recipe (SEED `examples/seed_trainer/_common/search.sh`, repo `examples/gigpo_trainer/run_search_qwen3.sh`)
 
@@ -75,3 +76,25 @@ Run guards (`chv/ice/grpo_seed.sbatch`, `chv/ice/grpo_guard.sh`), revised after 
 Acceptance verdict: `grpo_acceptance.py` exits 1 unless every check passes, and the acceptance job exits with that
 code (Slurm FAILED). Sync checks need all 4 ranks, a non-zero tensor count and all seven probes in every record;
 the four runs' exit codes must be 0, 0, 0, 1.
+
+## Revision 2026-10-27 (commit 2b561ea, after review of 95482b7)
+
+- Manifest: every excluded id must be in questions.jsonl with the same source and text as its parquet row;
+  expected counts are asserted. Built by job 6622548: 169,615 -> 168,415 (nq 78,568, hotpotqa 89,847; 600 removed
+  from each), input sha256 5cdea1bf..., output sha256 74bd8c1d..., questions.jsonl 95dd6da5..., splits_v2 792efe1a....
+  Independent check: output = input minus the 1,200 rows in original order; no v2_confirm question text remains.
+- Twin copies: `run_lock` (chv/ice/lib.sh) takes `<dir>/.lock` with an atomic mkdir holding the job id; another
+  copy exits while the owner is a running job; a lock of a job that is no longer running is taken over by an atomic
+  rename; if Slurm cannot be queried the job does not proceed. Used for the run directory, the merge target and each
+  evaluation output directory.
+- Exit record: written by the EXIT trap with `set +e`, so a failing nvidia-smi or any other command still leaves a
+  failure record and the chain stops.
+- Evaluation resume (`eval_full.py`): meta.json holds test parquet sha256, model / LoRA file hashes, evaluation
+  code hash, retriever file identity and decoding settings; an existing directory is continued only if all match,
+  and records without meta.json or with foreign ids are refused.
+- Merge: `chv/scripts/check_merged.py` (same tensors and shapes as the initial model, finite, most tensors changed,
+  max relative change < 0.05) runs in the acceptance job on B's step-4 checkpoint, followed by a 3-per-set smoke
+  evaluation of the merged model, and again before the final evaluation of R.
+- `CHV_ROOT` is the checkout the job was submitted from. The baseline runs from the ICE worktree
+  `~/scratch/CHV_grpo` (branch grpo-seed = GitHub stage2), not from `~/scratch/CHV` (old commit plus rsync edits).
+- Tests: 184 passed, 0 failed, 0 skipped (job 6622514, ICE CPU node, verl-webshop env).
