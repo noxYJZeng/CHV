@@ -1,0 +1,9 @@
+{
+ "test_parquet_sha256": "928e82a6d73a91ed54cee6627b1ed9defcd8b6d45b1e05bb535c31687ee439d2",
+ "model": "/home/hice1/xzeng97/scratch/chv_data/models/qwen3-1.7b-chv-sft",
+ "lora": null,
+ "temperature": 0.4,
+ "seed": 20261027,
+ "n_rows": 51713,
+ "limit": null
+}
