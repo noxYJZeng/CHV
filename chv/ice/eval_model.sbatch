@@ -12,6 +12,7 @@
 set -euo pipefail
 source "$SLURM_SUBMIT_DIR/chv/ice/config.sh"; cd "$CHV_ROOT"; source chv/ice/lib.sh
 race_twins
+need_space 3
 : "${NAME:?set NAME}" "${MODEL:?set MODEL}"
 EV="$DATA/chv/eval/full"
 lock_or_exit "$EV/$NAME"   # one writer per output directory (twins); eval_full.py refuses a mismatched resume

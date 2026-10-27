@@ -21,6 +21,7 @@
 set -euo pipefail
 source "$SLURM_SUBMIT_DIR/chv/ice/config.sh"; cd "$CHV_ROOT"; source chv/ice/lib.sh
 race_twins
+need_space 40   # 3 checkpoints (~10.5 GiB each) + merged model
 ACC="$DATA/chv/runs/grpo_seed/accept_$SLURM_JOB_ID"; mkdir -p "$ACC"
 start_retriever 0,1,2,3
 export REUSE_SEARCH_URL=$SEARCH_URL INIT=${INIT:-$HOME/scratch/models/Qwen3-1.7B} TOTAL_STEPS=20 SAVE_FREQ=100
@@ -49,4 +50,9 @@ set +e
     --out "$ACC/acceptance.json"
 verdict=$?
 echo "=== acceptance verdict rc=$verdict"
+# Passed: the evidence is the log, acceptance.json, sync/ and step logs; free the ~35 GiB of weights for the real run.
+# Failed: keep everything for diagnosis.
+if [ "$verdict" -eq 0 ]; then
+  find "$ACC" -name '*.pt' -delete; rm -rf "$ACC/b/hf_step4"; echo "=== weights removed: $(du -sh "$ACC" | cut -f1) left"
+fi
 exit "$verdict"

@@ -59,6 +59,23 @@ lock_or_exit() {  # <dir>: exit 0 when another running copy holds it, exit 1 whe
 }
 trap _chv_cleanup EXIT
 
+# Scratch quota headroom (ICE: 300 GiB per user; a full quota makes torch.save fail in the middle of a checkpoint,
+# job 6622598). need_space <GiB>: exit 1 before any work when less is free or the quota cannot be read.
+need_space() {
+  local need=$1 fs=${CHV_QUOTA_FS:-/storage/ice1} line used lim i
+  [ "${CHV_QUOTA_CHECK:-1}" = 0 ] && return 0
+  for i in 1 2 3; do
+    line=$(timeout 120 lfs quota -u "$USER" "$fs" 2>/dev/null | awk -v fs="$fs" '$1==fs {print $2, $4}')
+    [ -n "$line" ] && break
+    sleep 10
+  done
+  used=$(echo "$line" | cut -d' ' -f1 | tr -dc '0-9'); lim=$(echo "$line" | cut -d' ' -f2 | tr -dc '0-9')
+  if [ -z "$used" ] || [ -z "$lim" ] || [ "$lim" -eq 0 ]; then echo "REFUSED: cannot read the quota of $fs"; exit 1; fi
+  local free=$(( (lim - used) / 1048576 ))
+  if [ "$free" -lt "$need" ]; then echo "REFUSED: $free GiB free on $fs, this job needs $need GiB"; exit 1; fi
+  echo "quota: $free GiB free on $fs (need $need)"
+}
+
 _wait_http() {  # url, data ('' for GET), pid, log, max_minutes
   local url=$1 data=$2 pid=$3 log=$4 mins=$5
   for _ in $(seq 1 $((mins * 2))); do

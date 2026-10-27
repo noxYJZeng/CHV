@@ -13,6 +13,7 @@
 set -euo pipefail
 source "$SLURM_SUBMIT_DIR/chv/ice/config.sh"; cd "$CHV_ROOT"; source chv/ice/lib.sh
 race_twins
+need_space 8   # merged HF model (~3.4 GiB) + its .tmp copy
 : "${RUN:?set RUN}"
 TOTAL_STEPS=${TOTAL_STEPS:-150}
 RD="$DATA/chv/runs/grpo_seed/$RUN"; CK="$RD/checkpoints"; HF="$RD/hf_step$TOTAL_STEPS"

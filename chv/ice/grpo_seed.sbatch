@@ -58,6 +58,11 @@ _record() {  # one line per job exit (also when nvidia-smi or anything else fail
 }
 trap _record EXIT
 [ "$(nvidia-smi -L | wc -l)" -eq "$N_GPUS" ] || { echo "expected $N_GPUS GPUs"; exit 1; }
+# A checkpoint of Qwen3-1.7B on 4 ranks (model + optimizer shards) is ~10.5 GiB; at most 2 are kept.
+PHASE=quota
+n_ck=$(find "$CK" -maxdepth 1 -name 'global_step_*' -type d 2>/dev/null | wc -l)
+need_space $(( 11 * (n_ck < 2 ? 2 - n_ck : 0) + 3 ))
+PHASE=setup
 
 # Training data: the manifest's parquet, verified against its recorded hash.
 TRAIN_PARQUET="$TRAIN_DIR/train.parquet"
