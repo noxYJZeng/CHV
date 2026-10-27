@@ -5,10 +5,57 @@
 mkdir -p "$DATA/logs"
 RETRIEVER_PID=""
 ANNOTATOR_PID=""
+CHV_LOCKS=()
 _chv_cleanup() {
   [ -n "$RETRIEVER_PID" ] && kill "$RETRIEVER_PID" 2>/dev/null
   [ -n "$ANNOTATOR_PID" ] && kill "$ANNOTATOR_PID" 2>/dev/null
+  release_locks
   return 0
+}
+
+# Mutual exclusion for an output directory shared by job copies (H100/H200 twins, chain links):
+#   run_lock <dir>   -> 0 acquired, 2 held by another running job (the caller exits quietly), 1 undecidable
+# <dir>/.lock is created with mkdir (atomic on the shared file system) and holds the owner's job id. A lock whose
+# owner is no longer a running job (killed without cleanup) is taken over by renaming it, which only one job can do.
+# If Slurm cannot be queried the caller must not proceed. Released by _chv_cleanup on exit.
+run_lock() {
+  local d=$1/.lock me=${SLURM_JOB_ID:-$$} owner st i
+  mkdir -p "$1"
+  for i in 1 2 3; do
+    if mkdir "$d" 2>/dev/null; then
+      echo "$me" > "$d/owner"; CHV_LOCKS+=("$d"); echo "lock $d acquired by job $me"; return 0
+    fi
+    owner=$(cat "$d/owner" 2>/dev/null)
+    [ -n "$owner" ] || { sleep 5; owner=$(cat "$d/owner" 2>/dev/null); }  # holder between mkdir and write
+    if [ -n "$owner" ] && [ "$owner" != "$me" ]; then
+      if st=$(squeue -h -j "$owner" -o %T 2>&1); then
+        case "$st" in
+          RUNNING|COMPLETING|CONFIGURING|SUSPENDED|STOPPED|RESIZING|SIGNALING)
+            echo "lock $d held by running job $owner"; return 2 ;;
+        esac
+      elif ! echo "$st" | /usr/bin/grep -qi "invalid job id"; then
+        echo "cannot determine the state of lock owner $owner: $st"; return 1
+      fi
+    fi
+    mv "$d" "$d.stale.$me.$i" 2>/dev/null && echo "stale lock of job ${owner:-unknown} taken over by job $me"
+  done
+  echo "could not acquire $d"; return 1
+}
+
+release_locks() {
+  local d me=${SLURM_JOB_ID:-$$}
+  for d in "${CHV_LOCKS[@]}"; do
+    if [ "$(cat "$d/owner" 2>/dev/null)" = "$me" ]; then rm -f "$d/owner"; rmdir "$d" 2>/dev/null; fi
+  done
+  CHV_LOCKS=()
+}
+
+lock_or_exit() {  # <dir>: exit 0 when another running copy holds it, exit 1 when undecidable
+  local rc=0
+  run_lock "$1" || rc=$?
+  [ "$rc" -eq 0 ] && return 0
+  [ "$rc" -eq 2 ] && exit 0
+  exit 1
 }
 trap _chv_cleanup EXIT
 

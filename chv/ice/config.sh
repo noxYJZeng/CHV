@@ -1,6 +1,8 @@
 # Shared settings for the ICE job scripts (values checked on ICE on 2026-10-03).
 # Submit every job from the repository root: `cd $CHV_ROOT && sbatch chv/ice/<job>.sbatch`.
-export CHV_ROOT=${CHV_ROOT:-$HOME/scratch/CHV}
+# The checkout this config.sh belongs to (jobs source "$SLURM_SUBMIT_DIR/chv/ice/config.sh"), so a job always runs
+# the code it was submitted from, never another checkout (e.g. ~/scratch/CHV vs a worktree).
+export CHV_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 export DATA=${DATA:-$HOME/scratch/chv_data}                     # banks, runs, eval outputs, pi_0
 export SEARCHR1_DIR=${SEARCHR1_DIR:-$HOME/scratch/data/searchR1} # existing e5_Flat.index + wiki-18.jsonl
 export ENVS=${ENVS:-$HOME/scratch/conda-envs}

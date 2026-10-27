@@ -14,7 +14,8 @@
 #   checkpoint handling are covered by tests_chv/test_grpo_guard.py).
 # chv/scripts/grpo_acceptance.py then checks: full-parameter updates reach every tensor; vLLM serves exactly the
 # actor weights after every sync; the resume restores step, optimizer, scheduler, RNG, weights and data cursor
-# (A' steps 3-4 = B steps 3-4 questions and lr). The job exits non-zero (Slurm FAILED) unless every check passes;
+# (A' steps 3-4 = B steps 3-4 questions and lr), and that B's step-4 checkpoint merges into a loadable HF model
+# whose weights are plausible (chv/scripts/check_merged.py) and which completes a 3-per-set smoke evaluation. The job exits non-zero (Slurm FAILED) unless every check passes;
 # each run's exit code is printed as "=== <run> rc=<n>" and checked too. Needs the training manifest
 # (chv/ice/train_manifest.sbatch).
 set -euo pipefail
@@ -33,6 +34,16 @@ run a 2
 run a 4
 run b 4
 echo "=== guard: changed argument"; SAVE_FREQ=50 run a 6
+# merge path: B's step-4 checkpoint -> HF model, weight sanity against the initial model, 3-per-set smoke eval
+echo "=== merge"
+set +e
+"$PY_CHV" scripts/model_merger.py merge --backend fsdp --local_dir "$ACC/b/checkpoints/global_step_4/actor" \
+    --target_dir "$ACC/b/hf_step4" \
+  && "$PY_CHV" -m chv.scripts.check_merged --merged "$ACC/b/hf_step4" --base "$INIT" --out "$ACC/merge_check.json" \
+  && CHV_VLLM_GPU_UTIL=0.30 "$PY_CHV" -m chv.scripts.eval_full --test_parquet "$DATA/searchR1/test.parquet" \
+       --model "$ACC/b/hf_step4" --search_url "$SEARCH_URL" --out "$ACC/b/smoke_eval" --limit 3
+echo "=== merge rc=$?"
+set -e
 set +e
 "$PY_CHV" -m chv.scripts.grpo_acceptance --a "$ACC/a" --b "$ACC/b" --slurm_log "slurm-$SLURM_JOB_NAME-$SLURM_JOB_ID.out" \
     --out "$ACC/acceptance.json"

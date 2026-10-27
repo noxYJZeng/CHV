@@ -9,6 +9,11 @@ EM per test set and their unweighted macro average; token F1 is co-reported.
 Request seeds are per question (``seed + 16 * row``), so a result does not depend on batching. Questions are run in
 chunks; every finished question is appended to ``records.jsonl`` (actions, responses, answer, EM, F1) and a restart
 skips them. ``report.json`` is written only once every test record has a result.
+
+``meta.json`` records content fingerprints: test parquet sha256, model (and LoRA) file hashes, a hash of the
+evaluation code, the retriever files (path, size, mtime) and the decoding settings. An existing output directory is
+resumed only when all of them match; otherwise, or when records exist without meta.json or name questions outside
+the test set, the run is refused, so old records are never mixed into a new result.
 """
 
 from __future__ import annotations
@@ -16,6 +21,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import time
 from pathlib import Path
 from typing import Dict, List
@@ -23,6 +29,76 @@ from typing import Dict, List
 from chv.stage2.evaluation import macro_em, make_test_panels
 
 TEMPERATURE, SEED, SEED_STRIDE, CHUNK = 0.4, 20_261_027, 16, 4096
+ROOT = Path(__file__).resolve().parents[2]
+EVAL_CODE = ["chv/scripts/eval_full.py", "chv/search_episode.py", "chv/policy_vllm.py", "chv/tokens.py", "chv/fork.py",
+             "chv/returns.py", "chv/reward.py", "chv/stage2/evaluation.py", "agent_system/environments/prompts/search.py"]
+EVAL_CODE_DIRS = ["agent_system/environments/env_package/search"]
+MODEL_FILES = (".json", ".safetensors", ".txt", ".model", ".bin")
+# keys that must match for a resume (paths are recorded but may differ)
+RESUME_KEYS = ("test_parquet_sha256", "model_sha256", "lora_sha256", "eval_code_sha256", "retriever", "temperature",
+               "seed", "seed_stride", "n_rows", "limit")
+
+
+def _sha_file(path, h=None):
+    h = h or hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 24), b""):
+            h.update(b)
+    return h
+
+
+def tree_sha256(d) -> str:
+    """Hash of every model file (name and content) in ``d``, in sorted order."""
+    h = hashlib.sha256()
+    files = sorted(p for p in Path(d).rglob("*") if p.is_file() and p.suffix in MODEL_FILES)
+    if not files:
+        raise ValueError(f"no model files in {d}")
+    for p in files:
+        h.update(str(p.relative_to(d)).encode())
+        _sha_file(p, h)
+    return h.hexdigest()
+
+
+def eval_code_sha256() -> str:
+    h = hashlib.sha256()
+    files = [ROOT / f for f in EVAL_CODE] + sorted(p for d in EVAL_CODE_DIRS for p in (ROOT / d).rglob("*.py"))
+    for p in files:
+        h.update(str(p.relative_to(ROOT)).encode())
+        _sha_file(p, h)
+    return h.hexdigest()
+
+
+def retriever_id(searchr1_dir) -> Dict:
+    if not searchr1_dir:
+        return {}
+    out = {}
+    for name in ("e5_Flat.index", "wiki-18.jsonl"):
+        p = Path(searchr1_dir) / name
+        st = p.stat()
+        out[name] = {"path": str(p), "size": st.st_size, "mtime": int(st.st_mtime)}
+    return out
+
+
+def check_resume(out: Path, meta: Dict, qids) -> Dict[str, Dict]:
+    """Existing records of ``out`` if they may be continued under ``meta``; raises SystemExit otherwise."""
+    rec_path, meta_path = out / "records.jsonl", out / "meta.json"
+    if not rec_path.exists():
+        return {}
+    if not meta_path.exists():
+        raise SystemExit(f"REFUSED: {rec_path} exists without meta.json")
+    old = json.loads(meta_path.read_text())
+    diff = {k: (old.get(k), meta.get(k)) for k in RESUME_KEYS if old.get(k) != meta.get(k)}
+    if diff:
+        raise SystemExit(f"REFUSED: {out} was produced under a different configuration: {diff}")
+    recs = {}
+    for line in rec_path.read_text().splitlines():
+        if line.strip():
+            d = json.loads(line)
+            recs[d["qid"]] = d
+    stray = set(recs) - set(qids)
+    if stray:
+        raise SystemExit(f"REFUSED: {len(stray)} records in {rec_path} are not test questions of this run")
+    return recs
 
 
 def question_rows(test_parquet: str) -> List[Dict]:
@@ -61,6 +137,8 @@ def main():
     ap.add_argument("--search_url", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--limit", type=int, default=None, help="smoke tests only: first N rows per test set")
+    ap.add_argument("--searchr1_dir", default=os.environ.get("SEARCHR1_DIR"),
+                    help="directory of e5_Flat.index / wiki-18.jsonl, recorded in meta.json")
     args = ap.parse_args()
 
     from chv.fork import final_answer
@@ -75,16 +153,14 @@ def main():
         rows = [r for src in sorted({r["data_source"] for r in rows})
                 for r in [x for x in rows if x["data_source"] == src][:args.limit]]
     seed_of = {r["qid"]: SEED + SEED_STRIDE * i for i, r in enumerate(rows)}
-    meta = {"test_parquet_sha256": hashlib.sha256(Path(args.test_parquet).read_bytes()).hexdigest(),
-            "model": args.model, "lora": args.lora, "temperature": TEMPERATURE, "seed": SEED, "n_rows": len(rows),
-            "limit": args.limit}
-    (out / "meta.json").write_text(json.dumps(meta, indent=1))
+    meta = {"test_parquet": args.test_parquet, "test_parquet_sha256": _sha_file(args.test_parquet).hexdigest(),
+            "model": args.model, "model_sha256": tree_sha256(args.model), "lora": args.lora,
+            "lora_sha256": tree_sha256(args.lora) if args.lora else None, "eval_code_sha256": eval_code_sha256(),
+            "retriever": retriever_id(args.searchr1_dir), "temperature": TEMPERATURE, "seed": SEED,
+            "seed_stride": SEED_STRIDE, "n_rows": len(rows), "limit": args.limit}
     rec_path = out / "records.jsonl"
-    recs = {}
-    if rec_path.exists():
-        for line in rec_path.read_text().splitlines():
-            d = json.loads(line)
-            recs[d["qid"]] = d
+    recs = check_resume(out, meta, [r["qid"] for r in rows])
+    (out / "meta.json").write_text(json.dumps(meta, indent=1))
     todo = [r for r in rows if r["qid"] not in recs]
     print(f"{len(rows)} test records, {len(recs)} done, {len(todo)} to run", flush=True)
 

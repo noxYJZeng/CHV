@@ -35,6 +35,8 @@ MICRO=${MICRO:-16}          # SEED: ppo_micro_batch_size_per_gpu 16, log_prob mi
 TRAIN_DIR=${TRAIN_DIR:-$DATA/chv/train_manifests/minus_v2_confirm}
 RD="$DATA/chv/runs/grpo_seed/$RUN"; CK="$RD/checkpoints"
 mkdir -p "$RD"
+# Only one job writes a run: the H100/H200 copy that starts second (or any other job) exits here.
+lock_or_exit "$RD"
 
 # Chain stop: the previous job of this run failed and has not been acknowledged.
 if [ -s "$RD/cost.jsonl" ] && ! tail -1 "$RD/cost.jsonl" | /usr/bin/grep -q '"rc": 0'; then
@@ -45,10 +47,13 @@ if [ -s "$RD/cost.jsonl" ] && ! tail -1 "$RD/cost.jsonl" | /usr/bin/grep -q '"rc
   echo "failure of job $failed acknowledged"
 fi
 PHASE=setup; T0=$(date +%s)
-_record() {  # one line per job exit: phase reached, exit code, wall time, hardware, tracked step
-  local rc=$? gpu
-  gpu=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1)
-  echo "{\"job\": \"$SLURM_JOB_ID\", \"phase\": \"$PHASE\", \"rc\": $rc, \"wall_s\": $(( $(date +%s) - T0 )), \"gpus\": $N_GPUS, \"gpu\": \"$gpu\", \"latest\": \"$(cat "$CK/latest_checkpointed_iteration.txt" 2>/dev/null)\"}" >> "$RD/cost.jsonl"
+_record() {  # one line per job exit (also when nvidia-smi or anything else fails): phase, exit code, wall, hardware
+  local rc=$? gpu latest
+  set +e +o pipefail
+  gpu=$(timeout 30 nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1 | tr -d '"')
+  latest=$(tr -dc '0-9' < "$CK/latest_checkpointed_iteration.txt" 2>/dev/null)
+  printf '{"job": "%s", "phase": "%s", "rc": %d, "wall_s": %d, "gpus": %d, "gpu": "%s", "latest": "%s"}\n' \
+      "$SLURM_JOB_ID" "$PHASE" "$rc" "$(( $(date +%s) - T0 ))" "$N_GPUS" "${gpu:-unknown}" "$latest" >> "$RD/cost.jsonl"
   _chv_cleanup
 }
 trap _record EXIT
@@ -132,6 +137,7 @@ code_sha() { find verl agent_system chv -type f \( -name '*.py' -o -name '*.sh' 
 { printf '%s\n' "${ARGS[@]}"
   echo "#fp train_parquet_sha256=$want"
   echo "#fp init_sha=$(tree_sha "$INIT")"
+  echo "#fp retriever=$(stat -c '%n:%s:%Y' "$SEARCHR1_DIR/e5_Flat.index" "$SEARCHR1_DIR/wiki-18.jsonl" | tr '\n' ' ')"
   echo "#fp code_sha=$(code_sha)"; } > "$RD/args_job$SLURM_JOB_ID.txt"
 set +e; grpo_guard "$RD" "$N_GPUS" "$TOTAL_STEPS" "$RD/args_job$SLURM_JOB_ID.txt"; g=$?; set -e
 rm -f "$RD/args_job$SLURM_JOB_ID.txt"

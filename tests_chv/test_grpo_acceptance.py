@@ -56,7 +56,7 @@ def _ckpt_lines(tag, path, override=None):
 
 
 def _fixture(tmp_path, load_override=None, b_questions_shift=False, partial=False, refused=True, ranks=4,
-             no_probes=False, b_rc=0):
+             no_probes=False, b_rc=0, merge_ok=True):
     a, b = tmp_path / "a", tmp_path / "b"
     _write(a / "step_log.jsonl", _steps([1, 2]) + _steps([3, 4]))
     bs = _steps([1, 2, 3, 4])
@@ -78,6 +78,10 @@ def _fixture(tmp_path, load_override=None, b_questions_shift=False, partial=Fals
     slurm = f"=== a stop=2\n=== a rc=0\n=== a stop=4\n=== a rc=0\n=== b stop=4\n=== b rc={b_rc}\n"
     slurm += "=== guard: changed argument\n=== a stop=6\n"
     slurm += ("REFUSED: arguments differ\n=== a rc=1\n" if refused else "Training Progress\n=== a rc=0\n")
+    slurm += f"=== merge\n=== merge rc={0 if merge_ok else 1}\n"
+    (tmp_path / "merge_check.json").write_text(json.dumps({"pass": merge_ok, "total": 310, "changed": 200,
+                                                           "changed_share": 0.65, "max_rel": 1e-4}))
+    _write(str(b / "smoke_eval" / "report.json"), [{"n_total": 21, "macro_em": 30.0}])
     return str(a), str(b), slurm
 
 
@@ -96,6 +100,7 @@ def test_all_checks_pass(tmp_path):
     ({"ranks": 1}, "full_params"),
     ({"no_probes": True}, "vllm_sync"),
     ({"b_rc": 1}, "run_exit_codes"),
+    ({"merge_ok": False}, "merge"),
 ])
 def test_each_failure_is_detected(tmp_path, kw, check):
     rep = ga.analyze(*_fixture(tmp_path, **kw))

@@ -12,4 +12,5 @@ source "$SLURM_SUBMIT_DIR/chv/ice/config.sh"; cd "$CHV_ROOT"
 OUT="$DATA/chv/train_manifests/minus_v2_confirm"
 [ -e "$OUT/manifest.json" ] && { echo "REFUSED: $OUT/manifest.json exists"; exit 1; }
 "$PY_CHV" -m chv.scripts.make_train_manifest --train_parquet "$DATA/searchR1/train.parquet" \
-    --splits "$DATA/chv/splits_v2.json" --exclude v2_confirm --questions "$DATA/chv/questions.jsonl" --out "$OUT"
+    --splits "$DATA/chv/splits_v2.json" --exclude v2_confirm --questions "$DATA/chv/questions.jsonl" \
+    --expect_excluded 1200 --expect_output 168415 --out "$OUT"

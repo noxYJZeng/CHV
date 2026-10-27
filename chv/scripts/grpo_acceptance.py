@@ -15,7 +15,8 @@ Every check must pass before a real run is submitted:
   vllm_sync      after every sync, vLLM's probed tensors equal the actor's bf16 weights (max abs diff 0), and the
                  probed matrices changed in vLLM after each update
   guard_refusal  the job with a changed argument was refused before training
-  run_exit_codes the four runs exited 0, 0, 0 and 1 (the refused one)
+  run_exit_codes the four runs exited 0, 0, 0 and 1 (the refused one), and the merge step 0
+  merge          B's step-4 checkpoint merged; check_merged passed; the merged model evaluated 21 smoke questions
 The sync checks require records from all 4 ranks, every record with a non-zero tensor count and all probes in
 REQUIRED_PROBES. The process exits 1 unless every check passes.
 """
@@ -38,7 +39,7 @@ REQUIRED_PROBES = ("model.embed_tokens.weight", "model.norm.weight", "model.laye
                    "model.layers.0.self_attn.q_norm.weight", "model.layers.14.self_attn.o_proj.weight",
                    "model.layers.14.mlp.down_proj.weight", "model.layers.27.mlp.gate_up_proj.weight")
 # expected "=== <run> rc=<code>" lines of chv/ice/grpo_accept.sbatch, in order
-EXPECTED_RUNS = [("a", 0), ("a", 0), ("b", 0), ("a", 1)]
+EXPECTED_RUNS = [("a", 0), ("a", 0), ("b", 0), ("a", 1), ("merge", 0)]
 
 
 def _jl(path) -> List[Dict]:
@@ -151,6 +152,14 @@ def analyze(a_dir: str, b_dir: str, slurm_text: str) -> Dict:
 
     runs = [(m.group(1), int(m.group(2))) for m in re.finditer(r"^=== (\w+) rc=(\d+)", slurm_text, re.M)]
     checks["run_exit_codes"] = {"pass": runs == EXPECTED_RUNS, "runs": runs, "expected": EXPECTED_RUNS}
+
+    mc = os.path.join(os.path.dirname(a_dir.rstrip("/")), "merge_check.json")
+    smoke = os.path.join(b_dir, "smoke_eval", "report.json")
+    mrep = json.load(open(mc)) if os.path.exists(mc) else {}
+    srep = json.load(open(smoke)) if os.path.exists(smoke) else {}
+    checks["merge"] = {"pass": bool(mrep.get("pass")) and srep.get("n_total") == 21,
+                       "merge_check": {k: mrep.get(k) for k in ("total", "changed", "changed_share", "max_rel")},
+                       "smoke_n": srep.get("n_total"), "smoke_macro_em": srep.get("macro_em")}
 
     i = slurm_text.find("=== guard: changed argument")
     after = slurm_text[i:] if i >= 0 else ""
