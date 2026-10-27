@@ -11,6 +11,8 @@ run=$1; init=$2; links=${3:-4}
 rd="$DATA/chv/runs/grpo_seed/$run"
 if [ -e "$rd" ] && [ "${RESUME:-0}" != 1 ]; then echo "REFUSED: $rd exists (RESUME=1 to continue it)"; exit 1; fi
 [ -s "$init/config.json" ] || { echo "no model at $init"; exit 1; }
+man="${TRAIN_DIR:-$DATA/chv/train_manifests/minus_v2_confirm}/manifest.json"
+[ -s "$man" ] || { echo "no training manifest at $man (sbatch chv/ice/train_manifest.sbatch)"; exit 1; }
 X=(--exclude=atl1-1-03-013-3-0,atl1-1-03-017-16-0,atl1-1-03-018-2-0 --parsable --export=ALL,RUN="$run",INIT="$init")
 dep=()
 for i in $(seq 1 "$links"); do

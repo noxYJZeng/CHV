@@ -21,18 +21,26 @@ def _steps(steps):
              "actor/grad_norm": 0.5} for s in steps]
 
 
-def _sync(steps, turns=3):
+def _sync(steps, turns=3, rank=0):
     """One process: per step `turns` syncs; the first sync of step s > first sees the update of step s - 1."""
     recs, call = [], 0
     for k, s in enumerate(steps):
         for t in range(turns):
             call += 1
             changed = None if call == 1 else (TOTAL if t == 0 and LR[steps[k - 1]] > 0 else 0)
-            probes = [{"name": "model.layers.0.self_attn.qkv_proj.weight", "shape_equal": True, "max_abs_diff": 0.0,
-                       "vllm_changed": None if call == 1 else changed == TOTAL},
-                      {"name": "model.norm.weight", "shape_equal": True, "max_abs_diff": 0.0, "vllm_changed": False}]
-            recs.append({"call": call, "rank": 0, "total": TOTAL, "changed": changed, "probes": probes})
+            probes = [{"name": n, "shape_equal": True, "max_abs_diff": 0.0,
+                       "vllm_changed": None if call == 1 else (changed == TOTAL and "norm" not in n)}
+                      for n in ga.REQUIRED_PROBES]
+            recs.append({"call": call, "rank": rank, "total": TOTAL, "changed": changed, "probes": probes})
     return recs
+
+
+def _write_sync(d, procs, ranks=4, mutate=None):
+    for r in range(ranks):
+        rows = [x for p in procs for x in _sync(p, rank=r)]
+        if mutate:
+            mutate(r, rows)
+        _write(os.path.join(d, "sync", f"sync_rank{r}.jsonl"), rows)
 
 
 STATE = {"optim_states": 300, "optim_step_min": 4.0, "optim_step_max": 4.0, "exp_avg_sq_first": 1e-9,
@@ -47,23 +55,29 @@ def _ckpt_lines(tag, path, override=None):
     return out
 
 
-def _fixture(tmp_path, load_override=None, b_questions_shift=False, partial=False, refused=True):
+def _fixture(tmp_path, load_override=None, b_questions_shift=False, partial=False, refused=True, ranks=4,
+             no_probes=False, b_rc=0):
     a, b = tmp_path / "a", tmp_path / "b"
     _write(a / "step_log.jsonl", _steps([1, 2]) + _steps([3, 4]))
     bs = _steps([1, 2, 3, 4])
     if b_questions_shift:
         bs[2]["questions"] = bs[3]["questions"]
     _write(b / "step_log.jsonl", bs)
-    sync_a = _sync([1, 2]) + _sync([3, 4])
-    if partial:
-        sync_a[-3]["changed"] = TOTAL - 1
-    _write(a / "sync" / "sync_rank0.jsonl", sync_a)
-    _write(b / "sync" / "sync_rank0.jsonl", _sync([1, 2, 3, 4]))
+    def mut_a(r, rows):
+        if partial and r == 2:
+            rows[-3]["changed"] = TOTAL - 1
+        if no_probes:
+            for x in rows:
+                x["probes"] = []
+
+    _write_sync(str(a), [[1, 2], [3, 4]], ranks=ranks, mutate=mut_a)
+    _write_sync(str(b), [[1, 2, 3, 4]], ranks=ranks)
     p = "/x/checkpoints/global_step_2/actor"
     log = _ckpt_lines("ckpt-save", p) + ["noise"] + _ckpt_lines("ckpt-load", p, load_override)
     (a / "train-1.log").write_text("\n".join(log) + "\n")
-    slurm = "=== a stop=2\n=== a rc=0\n=== guard: changed argument\n=== a stop=6\n"
-    slurm += ("REFUSED: training arguments differ\n=== a rc=1\n" if refused else "Training Progress\n=== a rc=0\n")
+    slurm = f"=== a stop=2\n=== a rc=0\n=== a stop=4\n=== a rc=0\n=== b stop=4\n=== b rc={b_rc}\n"
+    slurm += "=== guard: changed argument\n=== a stop=6\n"
+    slurm += ("REFUSED: arguments differ\n=== a rc=1\n" if refused else "Training Progress\n=== a rc=0\n")
     return str(a), str(b), slurm
 
 
@@ -78,6 +92,10 @@ def test_all_checks_pass(tmp_path):
     ({"b_questions_shift": True}, "data_cursor"),
     ({"partial": True}, "full_params"),
     ({"refused": False}, "guard_refusal"),
+    ({"ranks": 1}, "vllm_sync"),
+    ({"ranks": 1}, "full_params"),
+    ({"no_probes": True}, "vllm_sync"),
+    ({"b_rc": 1}, "run_exit_codes"),
 ])
 def test_each_failure_is_detected(tmp_path, kw, check):
     rep = ga.analyze(*_fixture(tmp_path, **kw))
@@ -86,10 +104,23 @@ def test_each_failure_is_detected(tmp_path, kw, check):
 
 def test_vllm_mismatch_is_detected(tmp_path):
     a, b, slurm = _fixture(tmp_path)
-    rows = [json.loads(l) for l in open(os.path.join(b, "sync", "sync_rank0.jsonl"))]
+    rows = [json.loads(l) for l in open(os.path.join(b, "sync", "sync_rank3.jsonl"))]
     rows[5]["probes"][0]["max_abs_diff"] = 1e-3
-    _write(os.path.join(b, "sync", "sync_rank0.jsonl"), rows)
+    _write(os.path.join(b, "sync", "sync_rank3.jsonl"), rows)
     assert not ga.analyze(a, b, slurm)["checks"]["vllm_sync"]["pass"]
+
+
+def test_main_exits_nonzero_on_failure(tmp_path):
+    a, b, slurm = _fixture(tmp_path, refused=False)
+    log = tmp_path / "slurm.out"
+    log.write_text(slurm)
+    import subprocess
+    import sys
+
+    p = subprocess.run([sys.executable, "-m", "chv.scripts.grpo_acceptance", "--a", a, "--b", b, "--slurm_log",
+                        str(log), "--out", str(tmp_path / "rep.json")], capture_output=True, text=True,
+                       cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    assert p.returncode == 1 and json.load(open(tmp_path / "rep.json"))["pass"] is False
 
 
 def test_sync_check_on_cpu(tmp_path):

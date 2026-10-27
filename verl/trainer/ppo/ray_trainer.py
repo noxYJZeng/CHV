@@ -2981,8 +2981,12 @@ class RayPPOTrainer:
 
         # latest checkpointed iteration tracker (for atomic usage)
         local_latest_checkpointed_iteration = os.path.join(self.config.trainer.default_local_dir, "latest_checkpointed_iteration.txt")
-        with open(local_latest_checkpointed_iteration, "w") as f:
+        # written last and atomically: it marks this step's actor shards and data cursor as complete
+        with open(local_latest_checkpointed_iteration + ".tmp", "w") as f:
             f.write(str(self.global_steps))
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(local_latest_checkpointed_iteration + ".tmp", local_latest_checkpointed_iteration)
 
     def _load_checkpoint(self):
         if self.config.trainer.resume_mode == "disable":

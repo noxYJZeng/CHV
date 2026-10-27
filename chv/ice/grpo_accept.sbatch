@@ -14,7 +14,9 @@
 #   checkpoint handling are covered by tests_chv/test_grpo_guard.py).
 # chv/scripts/grpo_acceptance.py then checks: full-parameter updates reach every tensor; vLLM serves exactly the
 # actor weights after every sync; the resume restores step, optimizer, scheduler, RNG, weights and data cursor
-# (A' steps 3-4 = B steps 3-4 questions and lr).
+# (A' steps 3-4 = B steps 3-4 questions and lr). The job exits non-zero (Slurm FAILED) unless every check passes;
+# each run's exit code is printed as "=== <run> rc=<n>" and checked too. Needs the training manifest
+# (chv/ice/train_manifest.sbatch).
 set -euo pipefail
 source "$SLURM_SUBMIT_DIR/chv/ice/config.sh"; cd "$CHV_ROOT"; source chv/ice/lib.sh
 race_twins
@@ -31,5 +33,9 @@ run a 2
 run a 4
 run b 4
 echo "=== guard: changed argument"; SAVE_FREQ=50 run a 6
+set +e
 "$PY_CHV" -m chv.scripts.grpo_acceptance --a "$ACC/a" --b "$ACC/b" --slurm_log "slurm-$SLURM_JOB_NAME-$SLURM_JOB_ID.out" \
     --out "$ACC/acceptance.json"
+verdict=$?
+echo "=== acceptance verdict rc=$verdict"
+exit "$verdict"
