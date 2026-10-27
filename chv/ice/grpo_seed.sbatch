@@ -51,7 +51,7 @@ _record() {  # one line per job exit (also when nvidia-smi or anything else fail
   local rc=$? gpu latest
   set +e +o pipefail
   gpu=$(timeout 30 nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1 | tr -d '"')
-  latest=$(tr -dc '0-9' < "$CK/latest_checkpointed_iteration.txt" 2>/dev/null)
+  latest=$( { tr -dc '0-9' < "$CK/latest_checkpointed_iteration.txt"; } 2>/dev/null)
   printf '{"job": "%s", "phase": "%s", "rc": %d, "wall_s": %d, "gpus": %d, "gpu": "%s", "latest": "%s"}\n' \
       "$SLURM_JOB_ID" "$PHASE" "$rc" "$(( $(date +%s) - T0 ))" "$N_GPUS" "${gpu:-unknown}" "$latest" >> "$RD/cost.jsonl"
   _chv_cleanup
@@ -60,7 +60,7 @@ trap _record EXIT
 [ "$(nvidia-smi -L | wc -l)" -eq "$N_GPUS" ] || { echo "expected $N_GPUS GPUs"; exit 1; }
 # A checkpoint of Qwen3-1.7B on 4 ranks (model + optimizer shards) is ~10.5 GiB; at most 2 are kept.
 PHASE=quota
-n_ck=$(find "$CK" -maxdepth 1 -name 'global_step_*' -type d 2>/dev/null | wc -l)
+n_ck=$(count_ckpts "$CK")
 need_space $(( 11 * (n_ck < 2 ? 2 - n_ck : 0) + 3 ))
 PHASE=setup
 

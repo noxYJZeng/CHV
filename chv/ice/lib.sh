@@ -44,7 +44,7 @@ run_lock() {
 
 release_locks() {
   local d me=${SLURM_JOB_ID:-$$}
-  for d in "${CHV_LOCKS[@]}"; do
+  for d in ${CHV_LOCKS[@]+"${CHV_LOCKS[@]}"}; do
     if [ "$(cat "$d/owner" 2>/dev/null)" = "$me" ]; then rm -f "$d/owner"; rmdir "$d" 2>/dev/null; fi
   done
   CHV_LOCKS=()
@@ -58,6 +58,12 @@ lock_or_exit() {  # <dir>: exit 0 when another running copy holds it, exit 1 whe
   exit 1
 }
 trap _chv_cleanup EXIT
+
+count_ckpts() {  # <checkpoint dir>: number of global_step_* dirs; 0 when the dir does not exist yet (set -e safe)
+  local n=0 d
+  for d in "$1"/global_step_*; do [ -d "$d" ] && n=$((n + 1)); done
+  echo "$n"
+}
 
 # Scratch quota headroom (ICE: 300 GiB per user; a full quota makes torch.save fail in the middle of a checkpoint,
 # job 6622598). need_space <GiB>: exit 1 before any work when less is free or the quota cannot be read.
