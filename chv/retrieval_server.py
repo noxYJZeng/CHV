@@ -109,9 +109,11 @@ def _chunked_index_to_gpu(index, co=None, chunk: int = 1_000_000):
 
 
 def _small_gpu(limit_gb: float = 100.0) -> bool:
+    """One visible GPU under 100 GB (H100). With several visible GPUs SEED's loader shards the index across
+    them (``co.shard = True``, ~8 GB fp16 per GPU on 4 GPUs), which fits without the chunked copy."""
     import torch
 
-    return torch.cuda.get_device_properties(0).total_memory < limit_gb * 2**30
+    return torch.cuda.device_count() == 1 and torch.cuda.get_device_properties(0).total_memory < limit_gb * 2**30
 
 
 def main():
@@ -129,7 +131,7 @@ def main():
     import uvicorn
 
     rs = _load_seed_server()
-    if args.faiss_gpu and _small_gpu():  # H100; H200 keeps SEED's loader unchanged
+    if args.faiss_gpu and _small_gpu():  # one H100; H200 or several GPUs keep SEED's loader unchanged
         rs.faiss.index_cpu_to_all_gpus = _chunked_index_to_gpu
         print("faiss: chunked fp16 load (GPU < 100 GB)", flush=True)
     config = rs.Config(retrieval_method=args.retriever_name, index_path=args.index_path, corpus_path=args.corpus_path,

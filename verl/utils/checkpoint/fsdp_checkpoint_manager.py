@@ -125,6 +125,34 @@ class FSDPCheckpointManager(BaseCheckpointManager):
 
         if self.lr_scheduler is not None:
             self.lr_scheduler.load_state_dict(lr_scheduler_state_dict)
+        print(f"[ckpt-load] {self._resume_state_line(local_path)}", flush=True)
+
+    def _resume_state_line(self, path) -> str:
+        """One JSON line with the optimizer / scheduler / RNG state that a resume must restore (read by
+        chv/scripts/grpo_acceptance.py, which compares the line printed at save with the one printed at load)."""
+        import json
+
+        steps, n_state = [], 0
+        if self.optimizer is not None:
+            for st in self.optimizer.state.values():
+                n_state += 1
+                if "step" in st:
+                    steps.append(float(st["step"]))
+        exp_avg_sq = None
+        if self.optimizer is not None:
+            for st in self.optimizer.state.values():
+                if "exp_avg_sq" in st:
+                    exp_avg_sq = float(st["exp_avg_sq"].float().sum())
+                    break
+        sched = self.lr_scheduler
+        p0 = next(self.model.parameters(), None)
+        return json.dumps({"rank": self.rank, "path": str(path), "optim_states": n_state,
+                           "param_sum_first": float(p0.detach().double().sum()) if p0 is not None else None,
+                           "optim_step_min": min(steps) if steps else None, "optim_step_max": max(steps) if steps else None,
+                           "exp_avg_sq_first": exp_avg_sq,
+                           "sched_last_epoch": getattr(sched, "last_epoch", None) if sched is not None else None,
+                           "lr": sched.get_last_lr()[0] if sched is not None else None,
+                           "cuda_rng_sum": int(torch.cuda.get_rng_state().sum()) if torch.cuda.is_available() else None})
 
     def save_checkpoint(self, local_path: str, hdfs_path: str = None, global_step: int = 0, max_ckpt_to_keep=None):
         """
@@ -183,6 +211,7 @@ class FSDPCheckpointManager(BaseCheckpointManager):
                 torch.save(model_state_dict, model_path)
                 torch.save(optimizer_state_dict, optim_path)  # TODO: address optimizer is None
                 torch.save(extra_state_dict, extra_path)
+        print(f"[ckpt-save] {self._resume_state_line(local_path)}", flush=True)
 
         if self.rank == 0:
             if fsdp_version(self.model) == 1:

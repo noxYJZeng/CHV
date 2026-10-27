@@ -2910,6 +2910,48 @@ class RayPPOTrainer:
             module_logger.info("SEED skipped episode-skill teacher log-probs because all OPD-scored steps have step skills.")
         return batch
 
+    def _stop_requested(self) -> bool:
+        """True when the job should end after checkpointing the current step.
+
+        TRAIN_DEADLINE_TS (unix seconds, from `scontrol show job` in the launcher): stop when the time left is
+        below 1.2 x the last step time + TRAIN_TIME_RESERVE_S (default 600 s, for the save). TRAIN_STOP_AFTER_STEP:
+        stop after that step (resume tests only). Without either the guard is inert.
+        """
+        import time as _time
+
+        stop_after = os.environ.get("TRAIN_STOP_AFTER_STEP")
+        if stop_after and self.global_steps >= int(stop_after):
+            print(f"[stop-guard] TRAIN_STOP_AFTER_STEP={stop_after} reached at step {self.global_steps}", flush=True)
+            return True
+        raw = os.environ.get("TRAIN_DEADLINE_TS")
+        if not raw:
+            return False
+        reserve = float(os.environ.get("TRAIN_TIME_RESERVE_S", 600))
+        est = getattr(self, "_last_step_seconds", None) or float(os.environ.get("TRAIN_FIRST_STEP_EST_S", 1800))
+        remaining = float(raw) - _time.time()
+        if remaining >= 1.2 * est + reserve:
+            return False
+        print(f"[stop-guard] {remaining:.0f}s left, next step needs ~{1.2 * est + reserve:.0f}s; stopping after "
+              f"step {self.global_steps}", flush=True)
+        return True
+
+    def _log_step(self, batch_dict, metrics):
+        """Append one JSON line per training step to TRAIN_STEP_LOG (questions in the batch, lr, timing), so a
+        resumed run can be checked against an uninterrupted one."""
+        path = os.environ.get("TRAIN_STEP_LOG")
+        if not path:
+            return
+        import json
+
+        src = batch_dict.get("data_source")
+        idx = batch_dict.get("index")
+        qs = [f"{s}:{int(i)}" for s, i in zip(src, idx)] if src is not None and idx is not None else None
+        keep = ("actor/lr", "actor/grad_norm", "actor/pg_loss", "actor/ppo_kl", "timing_s/step", "critic/score/mean",
+                "episode/reward/mean", "response_length/mean")
+        with open(path, "a") as f:
+            f.write(json.dumps({"step": self.global_steps, "questions": qs,
+                                **{k: float(metrics[k]) for k in keep if k in metrics}}) + "\n")
+
     def _save_checkpoint(self):
         # path: given_path + `/global_step_{global_steps}` + `/actor`
         local_global_step_folder = os.path.join(self.config.trainer.default_local_dir, f"global_step_{self.global_steps}")
@@ -3428,6 +3470,16 @@ class RayPPOTrainer:
                 # TODO: make a canonical logger that supports various backend
                 self._dump_and_remove_seed_state_group_metrics(metrics)
                 logger.log(data=metrics, step=self.global_steps)
+                self._log_step(batch_dict, metrics)
+                self._last_step_seconds = timing_raw.get("step") or getattr(self, "_last_step_seconds", None)
+
+                # end the job on a checkpoint rather than being killed mid-step
+                if not is_last_step and self._stop_requested():
+                    save_freq = self.config.trainer.save_freq
+                    if not (save_freq > 0 and self.global_steps % save_freq == 0):
+                        self._save_checkpoint()
+                    progress_bar.close()
+                    return
 
                 progress_bar.update(1)
                 self.global_steps += 1
