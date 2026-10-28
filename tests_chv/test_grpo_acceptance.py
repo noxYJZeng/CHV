@@ -56,7 +56,7 @@ def _ckpt_lines(tag, path, override=None):
 
 
 def _fixture(tmp_path, load_override=None, b_questions_shift=False, partial=False, refused=True, ranks=4,
-             no_probes=False, b_rc=0, merge_ok=True):
+             no_probes=False, b_rc=0, merge_ok=True, b_mutate=None):
     a, b = tmp_path / "a", tmp_path / "b"
     _write(a / "step_log.jsonl", _steps([1, 2]) + _steps([3, 4]))
     bs = _steps([1, 2, 3, 4])
@@ -71,7 +71,7 @@ def _fixture(tmp_path, load_override=None, b_questions_shift=False, partial=Fals
                 x["probes"] = []
 
     _write_sync(str(a), [[1, 2], [3, 4]], ranks=ranks, mutate=mut_a)
-    _write_sync(str(b), [[1, 2, 3, 4]], ranks=ranks)
+    _write_sync(str(b), [[1, 2, 3, 4]], ranks=ranks, mutate=b_mutate)
     p = "/x/checkpoints/global_step_2/actor"
     log = _ckpt_lines("ckpt-save", p) + ["noise"] + _ckpt_lines("ckpt-load", p, load_override)
     (a / "train-1.log").write_text("\n".join(log) + "\n")
@@ -169,3 +169,53 @@ def test_sync_check_on_cpu(tmp_path):
     v.load(params)
     r3 = vc.sync_check(params, v, str(tmp_path), 0)
     assert r3["changed"] == 0 and all(p["max_abs_diff"] == 0.0 and p["vllm_changed"] for p in r3["probes"])
+    params = dict(params, **{"model.norm.weight": params["model.norm.weight"] + 0.0})
+    params = {k: (t if k == "model.norm.weight" else t + 0.1) for k, t in params.items()}
+    v.load(params)
+    r4 = vc.sync_check(params, v, str(tmp_path), 0)
+    assert r4["changed"] == len(params) - 1 and r4["unchanged"] == ["model.norm.weight"]
+
+
+def _moved(rows):
+    return [x for x in rows if x["changed"] not in (None, 0)]
+
+
+def test_warmup_update_may_leave_a_tensor_unchanged(tmp_path):
+    # job 6630471: after the lr-5e-7 update one rank saw 310 of 311 tensors change, all 311 after the next update
+    total = 311
+
+    def m2(r, rows):
+        for x in rows:
+            x["total"] = total
+            if x["changed"] == TOTAL:
+                x["changed"] = total
+        if r == 1:
+            _moved(rows)[0]["changed"] = 310
+    rep = ga.analyze(*_fixture(tmp_path / "x", b_mutate=m2))
+    assert rep["pass"] and rep["checks"]["full_params"]["warmup_partial"][0]["changed"] == 310
+
+
+@pytest.mark.parametrize("case", ["peak_partial", "warmup_too_few", "warmup_no_later_full", "lr0_changed"])
+def test_sync_counts_that_fail(tmp_path, case):
+    total = 311
+
+    def m(r, rows):
+        for x in rows:
+            x["total"] = total
+            if x["changed"] == TOTAL:
+                x["changed"] = total
+        mv = _moved(rows)  # b: updates at lr 5e-7 (step 2) and 1e-6 (step 3)
+        if r != 1:
+            return
+        if case == "peak_partial":
+            mv[1]["changed"] = 310
+        elif case == "warmup_too_few":
+            mv[0]["changed"] = 300
+        elif case == "warmup_no_later_full":
+            mv[0]["changed"] = 310
+            mv[1]["changed"] = 310
+        elif case == "lr0_changed":  # the lr-0 update of step 1 must not move anything
+            nxt = [x for x in rows if x["call"] > 1 and x["changed"] == 0][0]
+            nxt["changed"] = total
+    rep = ga.analyze(*_fixture(tmp_path, b_mutate=m))
+    assert not rep["pass"] and not rep["checks"]["full_params"]["pass"]

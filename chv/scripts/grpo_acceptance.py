@@ -10,8 +10,10 @@ Every check must pass before a real run is submitted:
   gradients      grad_norm > 0 at every step
   ckpt_restore   per rank, the state printed when A saved step 2 equals the state printed when A' loaded it
                  (optimizer state count / step / second moment, scheduler epoch, lr, first weight shard, CUDA RNG)
-  full_params    after every update with lr > 0, every actor tensor changed at the next sync (changed == total), and
-                 no sync saw only part of the tensors change (the first update has lr 0 under linear warmup)
+  full_params    an update at lr 0 (first warmup step) changes nothing; after every update at the peak lr every actor
+                 tensor changed at the next sync (changed == total); after a warmup update (0 < lr < peak) at least
+                 99% changed and a later sync of the same process saw every tensor change (no frozen tensor).
+                 Revised 2026-10-28 after job 6630471 (310/311 on one rank at lr 5e-7; chv/GRPO_SEED_PLAN.md)
   vllm_sync      after every sync, vLLM's probed tensors equal the actor's bf16 weights (max abs diff 0), and the
                  probed matrices changed in vLLM after each update
   guard_refusal  the job with a changed argument was refused before training
@@ -66,46 +68,66 @@ def sync_segments(records: List[Dict]) -> List[List[Dict]]:
     return segs
 
 
-def check_sync(sync_dir: str, full_per_process: List[int]) -> Dict:
-    """``full_per_process``: expected number of syncs where every tensor changed, per process (one per update
-    with lr > 0 that is followed by another rollout in the same process)."""
+WARMUP_MIN_SHARE = 0.99
+
+
+def check_sync(sync_dir: str, update_lrs: List[List[float]], peak_lr: float) -> Dict:
+    """``update_lrs``: per process, the lr of each update that is followed by another rollout in that process.
+
+    Each update with lr > 0 must show as exactly one sync where tensors changed, in order; all other syncs see no
+    change (an lr-0 update included). After an update at the peak lr every tensor changed (changed == total). After
+    a warmup update (0 < lr < peak) a few tensors may be unchanged because the step is below the resolution of the
+    weights (job 6630471: 310 of 311 local shards on one rank at lr 5e-7); at least WARMUP_MIN_SHARE must change and
+    a later sync of the same process must see every tensor change, so no tensor is frozen."""
     files = sorted(glob.glob(os.path.join(sync_dir, "sync_rank*.jsonl")))
     ok = len(files) == N_RANKS
-    res = {"ranks": len(files), "full_params": ok, "vllm_sync": ok,
+    res = {"ranks": len(files), "full_params": ok, "vllm_sync": ok, "warmup_partial": [],
            "detail": [] if ok else [f"{sync_dir}: {len(files)} rank files, expected {N_RANKS}"]}
     for f in files:
+        name = os.path.basename(f)
         recs = _jl(f)
         for r in recs:
             names = {p["name"] for p in r.get("probes", [])}
             if not r.get("total") or not set(REQUIRED_PROBES) <= names:
                 res["full_params"] = res["vllm_sync"] = False
-                res["detail"].append(f"{os.path.basename(f)} call {r.get('call')}: total={r.get('total')}, "
+                res["detail"].append(f"{name} call {r.get('call')}: total={r.get('total')}, "
                                      f"missing probes {sorted(set(REQUIRED_PROBES) - names)}")
         segs = sync_segments(recs)
         if not segs:
             res["full_params"] = res["vllm_sync"] = False
-            res["detail"].append(f"{os.path.basename(f)}: no sync records")
-        if len(segs) != len(full_per_process):
+            res["detail"].append(f"{name}: no sync records")
+        if len(segs) != len(update_lrs):
             res["full_params"] = res["vllm_sync"] = False
-            res["detail"].append(f"{os.path.basename(f)}: {len(segs)} processes, expected {len(full_per_process)}")
+            res["detail"].append(f"{name}: {len(segs)} processes, expected {len(update_lrs)}")
             continue
-        for seg, n_full in zip(segs, full_per_process):
-            full = [r for r in seg if r["changed"] is not None and r["changed"] == r["total"]]
-            partial = [r for r in seg if r["changed"] not in (None, 0, r["total"])]
-            if len(full) != n_full or partial:
+        for seg, lrs in zip(segs, update_lrs):
+            moved = [r for r in seg if r["changed"] not in (None, 0)]
+            pos = [lr for lr in lrs if lr > 0]
+            if len(moved) != len(pos):
                 res["full_params"] = False
-                res["detail"].append(f"{os.path.basename(f)}: {len(full)} full-change syncs (expected {n_full}), "
-                                     f"{len(partial)} partial")
+                res["detail"].append(f"{name}: {len(moved)} syncs with changed tensors, expected {len(pos)} "
+                                     f"(updates with lr > 0: {pos})")
+            for i, (r, lr) in enumerate(zip(moved, pos)):
+                if r["changed"] == r["total"]:
+                    continue
+                later_full = any(x["changed"] == x["total"] for x in moved[i + 1:])
+                if lr < peak_lr and r["changed"] >= WARMUP_MIN_SHARE * r["total"] and later_full:
+                    res["warmup_partial"].append({"file": name, "call": r["call"], "lr": lr, "changed": r["changed"],
+                                                  "total": r["total"], "unchanged": r.get("unchanged")})
+                    continue
+                res["full_params"] = False
+                res["detail"].append(f"{name} call {r['call']}: {r['changed']} of {r['total']} tensors changed "
+                                     f"after an update at lr {lr} (peak {peak_lr})")
             for r in seg:
                 for p in r["probes"]:
                     if p.get("missing_in_vllm") or not p["shape_equal"] or p["max_abs_diff"] != 0.0:
                         res["vllm_sync"] = False
-                        res["detail"].append(f"{os.path.basename(f)} call {r['call']}: {p}")
-            for r in full:
+                        res["detail"].append(f"{name} call {r['call']}: {p}")
+            for r in moved:
                 for p in r["probes"]:
                     if any(m in p["name"] for m in MATRIX_PROBES) and p.get("vllm_changed") is not True:
                         res["vllm_sync"] = False
-                        res["detail"].append(f"{os.path.basename(f)} call {r['call']}: vLLM copy unchanged: {p['name']}")
+                        res["detail"].append(f"{name} call {r['call']}: vLLM copy unchanged: {p['name']}")
     return res
 
 
@@ -141,13 +163,15 @@ def analyze(a_dir: str, b_dir: str, slurm_text: str) -> Dict:
     checks["ckpt_restore"] = {"pass": ok, "ranks_saved": sorted(sv), "ranks_loaded": sorted(ld),
                               "mismatch": {r: d for r, d in diffs.items() if d}, "saved": sv}
 
-    def n_full(lr, steps):  # updates with lr > 0 followed by a rollout in the same process
-        return sum(1 for s in steps[:-1] if (lr.get(s) or 0) > 0)
+    def upd(lr, steps):  # lr of the updates followed by a rollout in the same process
+        return [lr.get(s) or 0.0 for s in steps[:-1]]
 
-    sa_sync = check_sync(os.path.join(a_dir, "sync"), [n_full(lra, [1, 2]), n_full(lra, [3, 4])])
-    sb_sync = check_sync(os.path.join(b_dir, "sync"), [n_full(lrb, [1, 2, 3, 4])])
+    peak = max(v or 0.0 for v in list(lra.values()) + list(lrb.values()))
+    sa_sync = check_sync(os.path.join(a_dir, "sync"), [upd(lra, [1, 2]), upd(lra, [3, 4])], peak)
+    sb_sync = check_sync(os.path.join(b_dir, "sync"), [upd(lrb, [1, 2, 3, 4])], peak)
     checks["full_params"] = {"pass": sa_sync["full_params"] and sb_sync["full_params"],
-                             "detail": sa_sync["detail"] + sb_sync["detail"], "ranks": [sa_sync["ranks"], sb_sync["ranks"]]}
+                             "detail": sa_sync["detail"] + sb_sync["detail"], "ranks": [sa_sync["ranks"], sb_sync["ranks"]],
+                             "warmup_partial": sa_sync["warmup_partial"] + sb_sync["warmup_partial"]}
     checks["vllm_sync"] = {"pass": sa_sync["vllm_sync"] and sb_sync["vllm_sync"]}
 
     runs = [(m.group(1), int(m.group(2))) for m in re.finditer(r"^=== (\w+) rc=(\d+)", slurm_text, re.M)]

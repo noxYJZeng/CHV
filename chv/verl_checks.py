@@ -63,6 +63,8 @@ def sync_check(params, vllm_model, out_dir: str, rank: int) -> Dict:
     _STATE["call"] = int(_STATE["call"]) + 1
     cur = checksums(params)
     rec = {"call": _STATE["call"], "rank": rank, "total": len(cur), "changed": count_changed(_STATE["prev"], cur)}
+    if rec["changed"] not in (None, 0, len(cur)):  # partly changed: name the unchanged tensors (first 20)
+        rec["unchanged"] = [k for k, v in cur.items() if _STATE["prev"].get(k) == v][:20]
     _STATE["prev"] = cur
 
     vparams = dict(vllm_model.named_parameters())
