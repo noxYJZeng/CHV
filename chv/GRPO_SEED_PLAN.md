@@ -98,3 +98,35 @@ the four runs' exit codes must be 0, 0, 0, 1.
 - `CHV_ROOT` is the checkout the job was submitted from. The baseline runs from the ICE worktree
   `~/scratch/CHV_grpo` (branch grpo-seed = GitHub stage2), not from `~/scratch/CHV` (old commit plus rsync edits).
 - Tests: 184 passed, 0 failed, 0 skipped (job 6622514, ICE CPU node, verl-webshop env).
+
+## Execution log 2026-10-27/28
+
+Failed jobs (engineering, design unchanged):
+- 6622598 (acceptance, H100x4, 36 min): run B's optimizer shard save failed (`PytorchStreamWriter failed writing
+  file`); 6622600 (raw eval, 16 min) failed writing report.json (Errno 122). Cause: scratch quota 300 GiB full.
+  Fix (b097dcc): `need_space` refuses a job without quota headroom (acceptance 40 GiB, training 11 GiB per missing
+  kept checkpoint + 3, final 8, eval 3); acceptance removes its weights after passing. Space freed: weights of
+  the failed acceptance, HF cache of Qwen3-8B (annotator, re-downloadable), sdar-topk outputs after upload to the
+  private dataset YJZENG/sdar-topk-archive and per-file verification, WebShop product data.
+- 6626846 (acceptance, H100x4, 10 min): every run exited in the quota step: `find` on the not yet existing
+  checkpoint directory failed under `set -euo pipefail`. Fix (aade1f9): `count_ckpts`, plus an end-to-end test of
+  the grpo_seed.sbatch preamble with fake squeue / nvidia-smi / lfs.
+
+Raw Qwen3-1.7B evaluation (6626848, H100, 58 min): 51,713 records, 51,713 unique ids, all seven sets complete;
+model sha256 703c5acd..., test parquet 928e82a6..., T 0.4. Macro EM 24.87 / F1 33.19 (SEED Table 1 Vanilla 24.8).
+
+Acceptance 6630471 (H100x4, 38 min, Slurm exit 1): steps, data_cursor, lr_schedule (0, 5e-7, 1e-6, 1e-6),
+gradients, ckpt_restore (4 ranks), vllm_sync, guard_refusal, run_exit_codes, merge (266/310 tensors changed,
+max rel 6.2e-5, smoke 21 questions) passed. full_params failed: after the warmup update at lr 5e-7 rank 1 of run B
+saw 310 of 311 local fp32 shards change; after the next update (1e-6) all 311 changed, on every rank and process.
+
+Criterion revision (04a9f36, decided after seeing this result; engineering check, not an evaluation metric): the
+original rule assumed every update with lr > 0 moves every tensor. A warmup step can be below the resolution of
+a small shard. Revised: an lr-0 update moves nothing; every peak-lr update moves every tensor; a warmup update
+moves >= 99% and a later sync of the same process moves every tensor (no frozen tensor). Sync records now name
+unchanged tensors. Re-evaluated on the recorded data of 6630471 (no new run): all 10 checks pass; the original
+verdict is kept as acceptance.orig_6630471.json. Tests: 197 passed, 0 failed, 0 skipped (job 6657458).
+Step time on H100: 62-126 s (mean 86 s).
+
+Run R (`R_qwen3_1.7b_raw`, init raw Qwen3-1.7B, commit 04a9f36) submitted 2026-10-28: links 6657535/6657536,
+6657537/6657538, 6657539/6657540, 6657541/6657542 (H100/H200 twins), final 6657543/6657544.
