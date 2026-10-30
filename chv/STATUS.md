@@ -1,8 +1,8 @@
-# CHV status (2026-10-26)
+# CHV status (2026-10-30)
 
 One-line summary: no frozen test so far has shown a positive CHV effect. X1 (the last authorized writer trial)
-did not pass its go-rule (X1_RESULTS.md). Full SEED-protocol test evaluation: pi0 20.83, E0 33.28 macro EM
-(FULL_EVAL_RESULTS.md; SEED Qwen3-1.7B GRPO 40.8).
+did not pass its go-rule (X1_RESULTS.md). Full SEED-protocol test evaluation: pi0 20.83, E0 33.28, raw Qwen3-1.7B 24.87,
+SEED-scale full-parameter GRPO baseline R 35.61 macro EM (FULL_EVAL_RESULTS.md; SEED Qwen3-1.7B Vanilla 24.8, GRPO 40.8).
 
 ## Results so far (all frozen; details in the linked files)
 
@@ -21,6 +21,7 @@ did not pass its go-rule (X1_RESULTS.md). Full SEED-protocol test evaluation: pi
 | W0 diagnosis + replay | D-act - none +0.055 = sampling -0.003 + type +0.005 + within-type +0.052 (this 8-sibling decomposition only); best-search states: target query in 73.2% of searches but 43.5% of all executions vs 47.5% natural-sibling reference | no uplift claim | W0_RESULTS.md (post-hoc) |
 | X1 (frozen, exploratory, seed 17, development states already opened) | CHV - none +0.0071 [-0.0049, +0.0191]; CHV - SFT-continue +0.0028 [-0.0084, +0.0140] | NOT passed; stop | X1_RESULTS.md |
 | Full test eval (SEED protocol, 51,713, T=0.4) | pi0 20.83 / E0 33.28 macro EM | gap to SEED GRPO 40.8 is not an eval artefact | FULL_EVAL_RESULTS.md |
+| GRPO baseline R (raw Qwen3-1.7B, full FT, 150 x 128 x 8) | raw 24.87 -> R 35.61; R - E0 +2.33 [+1.31, +3.35] | SEED GRPO 40.8 not reproduced (-5.2, 1 seed); raw matches SEED Vanilla 24.8 | FULL_EVAL_RESULTS.md, GRPO_SEED_PLAN.md |
 
 W0 failure is kept; v2_confirm stays sealed; confirmation is not authorized.
 
@@ -29,10 +30,11 @@ W0 failure is kept; v2_confirm stays sealed; confirmation is not authorized.
 | Use | Questions | Full set? |
 |---|---|---|
 | Source | Search-R1 `train.parquet`: NQ train 79,168 + HotpotQA train 90,447 = 169,615 | yes (full Search-R1 train) |
+| GRPO baseline R training pool | 168,415 = 169,615 - 1,200 v2_confirm; 19,200 unique questions trained | sample of the pool, not a full epoch |
 | Actor training pool (Group 1) | 159,267 = 169,615 source - 920 v1 pools - 4,800 v2 pools - 4,628 other excluded ids | available pool; each run sampled at most 6,400 question visits, not a full epoch |
 | Writer / CHV experiments (Stage 1, CF, W0, X1) | small pools drawn from the same train source: dev 128, audit 300, v2_dev 600, v2_confirm 1,200, v2_writer_train 2,000, v2_reserve 1,000, cf_* pools | **no**: in-distribution NQ/HotpotQA train questions only; no official test set |
 | Actor evaluation (Group 1) | Search-R1 7 test sets, random <= 1,000 per set (Bamboogle all 125) | **subset**, not comparable to full-test numbers |
-| Full test evaluation (pi0, E0) | all 51,713 Search-R1 test records | yes |
+| Full test evaluation (pi0, E0, raw, R) | all 51,713 Search-R1 test records | yes |
 
 pi_0 reference (test panels): macro EM 21.4, macro F1 29.1.
 

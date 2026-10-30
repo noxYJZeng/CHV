@@ -1,2 +1,4 @@
 {"phase": "eval_full_pi0", "wall_s": 2558, "job": "6618364"}
 {"phase": "eval_full_e0", "wall_s": 4384, "job": "6618364"}
+{"phase": "eval_full_qwen3_1.7b_raw", "wall_s": 3155, "job": "6626848"}
+{"phase": "eval_full_grpo_seed_R_qwen3_1.7b_raw", "wall_s": 3978, "job": "6657543"}

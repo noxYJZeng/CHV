@@ -1,0 +1,26 @@
+{
+ "test_parquet": "/home/hice1/xzeng97/scratch/chv_data/searchR1/test.parquet",
+ "test_parquet_sha256": "928e82a6d73a91ed54cee6627b1ed9defcd8b6d45b1e05bb535c31687ee439d2",
+ "model": "/home/hice1/xzeng97/scratch/chv_data/chv/runs/grpo_seed/R_qwen3_1.7b_raw/hf_step150",
+ "model_sha256": "80000278d9b860f47784c350fd23c0f3c058ccaa126e317fd5bfefc800f91d1c",
+ "lora": null,
+ "lora_sha256": null,
+ "eval_code_sha256": "6ce3b58942100a0c6fc2ae72292a681dbc4ef6365072611661860c8b0aa3e60c",
+ "retriever": {
+  "e5_Flat.index": {
+   "path": "/home/hice1/xzeng97/scratch/data/searchR1/e5_Flat.index",
+   "size": 64559075373,
+   "mtime": 1791770987
+  },
+  "wiki-18.jsonl": {
+   "path": "/home/hice1/xzeng97/scratch/data/searchR1/wiki-18.jsonl",
+   "size": 14393579520,
+   "mtime": 1788657187
+  }
+ },
+ "temperature": 0.4,
+ "seed": 20261027,
+ "seed_stride": 16,
+ "n_rows": 51713,
+ "limit": null
+}

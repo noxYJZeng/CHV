@@ -130,3 +130,18 @@ Step time on H100: 62-126 s (mean 86 s).
 
 Run R (`R_qwen3_1.7b_raw`, init raw Qwen3-1.7B, commit 04a9f36) submitted 2026-10-28: links 6657535/6657536,
 6657537/6657538, 6657539/6657540, 6657541/6657542 (H100/H200 twins), final 6657543/6657544.
+
+## Execution log 2026-10-29/30: run R finished
+
+- Link L1 6657535 (H100x4, atl1-1-03-012-28-0, start 2026-10-29 09:07, wall 3 h 42 min, rc 0, phase train):
+  all 150 steps in one job (3 h 21 min of training, 80 s/step). Twin 6657536 cancelled by race_twins.
+  step_log: steps 1-150 contiguous, 19,200 question visits, 19,200 unique questions. Checkpoints 140 and 150 kept
+  (21 GiB each); older step dirs hold only data.pt.
+- Links L2-L4 (6657537-6657542) cancelled while pending: the run was finished, each link would only have exited
+  with phase finished after its own queue wait. grpo_final checks latest == 150 itself. Design unchanged.
+- Final 6657543 (H100, 1 h 19 min, rc 0): merge_check pass (310 tensors, 0 missing / extra / shape mismatch /
+  non-finite, 285 changed in bf16, max rel 8.2e-4); full evaluation 51,713 records. Twin 6657544 cancelled.
+- GPU time of R: 14.8 GPU-h training + 1.3 GPU-h merge and evaluation = 16.1 GPU-h.
+- Result (FULL_EVAL_RESULTS.md): macro EM 35.61 / F1 43.02; raw 24.87, E0 33.28, SEED GRPO 40.8.
+  R - E0 +2.33 [+1.31, +3.35], R - raw +10.74 [+9.74, +11.77] (test-question bootstrap). SEED's GRPO is not
+  reproduced (-5.2 EM, one seed). No checkpoint selection, no extension.
