@@ -21,10 +21,10 @@ def main():
     ap.add_argument("--skills", nargs="+", required=True)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
-    gold = {}
+    gold = {}  # target_fork_id -> gold answers of its paired source (older skill files have no source_qid)
     for line in Path(args.sources).read_text().splitlines():
-        q = json.loads(line)["source"]["q"]
-        gold[q["qid"]] = list(q["ground_truth"]["target"])
+        r = json.loads(line)
+        gold[r["target_fork_id"]] = list(r["source"]["q"]["ground_truth"]["target"])
     rows = defaultdict(list)
     for p in args.skills:
         for line in Path(p).read_text().splitlines():
@@ -36,7 +36,7 @@ def main():
                   "truncated": float(np.mean([r["truncated"] for r in rs])),
                   "words_mean": float(np.mean([len(r["skill"].split()) for r in rs])),
                   "copied_any": float(np.mean([bool(r["copied"]) for r in rs])),
-                  "source_gold_mentioned": float(np.mean([mentions_gold(r["skill"], gold[r["source_qid"]]) for r in rs]))}
+                  "source_gold_mentioned": float(np.mean([mentions_gold(r["skill"], gold[r["target_fork_id"]]) for r in rs]))}
         if "n_masked" in rs[0]:
             rep[w]["sources_with_masking"] = float(np.mean([r["n_masked"] > 0 for r in rs]))
             rep[w]["masked_per_source"] = float(np.mean([r["n_masked"] for r in rs]))

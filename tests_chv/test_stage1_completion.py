@@ -54,3 +54,22 @@ def test_power_simulation_calibrates_and_runs():
     null = simulate(0.0, M, Z, strata, 60, 16, 200, 5, np.random.default_rng(3))
     assert abs(sum(alt["decisions"].values()) - 1) < 1e-9 and null["decisions"].get("supported", 0) == 0
     assert alt["delta_ha"]["p50"] > null["delta_ha"]["p50"]
+
+
+def test_skill_stats_matches_sources_by_target(tmp_path):
+    import json
+    import subprocess
+    import sys
+    src = tmp_path / "src.jsonl"
+    src.write_text(json.dumps({"target_fork_id": "t1", "source": _ep().to_dict()}) + "\n")
+    old = {"writer": "sft", "target_fork_id": "t1", "skill": "Answer Marc Forster.", "parsed": True, "truncated": False,
+           "copied": ["marc forster"]}  # older format: no source_qid
+    new = {**old, "writer": "sft_masked", "skill": "Search first.", "copied": [], "n_masked": 4, "source_qid": "hotpotqa:1"}
+    sk = tmp_path / "sk.jsonl"
+    sk.write_text(json.dumps(old) + "\n" + json.dumps(new) + "\n")
+    out = tmp_path / "o.json"
+    subprocess.run([sys.executable, "-m", "chv.scripts.skill_stats", "--sources", str(src), "--skills", str(sk),
+                    "--out", str(out)], check=True, capture_output=True)
+    rep = json.loads(out.read_text())
+    assert rep["sft"]["source_gold_mentioned"] == 1.0 and rep["sft_masked"]["source_gold_mentioned"] == 0.0
+    assert rep["sft_masked"]["sources_with_masking"] == 1.0 and "sources_with_masking" not in rep["sft"]
