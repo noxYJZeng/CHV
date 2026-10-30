@@ -11,7 +11,8 @@ import json
 from pathlib import Path
 
 from chv.search_episode import Episode
-from chv.writer_prompt import copied_strings, mentions_gold, no_experience_prompt, parse_skill, state_prompt, writer_prompt
+from chv.writer_prompt import (copied_strings, mask_answers, mentions_gold, no_experience_prompt, parse_skill, state_prompt,
+                               writer_prompt)
 
 MAX_SKILL_TOKENS = 192
 
@@ -33,6 +34,8 @@ def main():
                     help="no source episode: task type only, or with --state_bank the target state only")
     ap.add_argument("--state_bank", default=None,
                     help="bank of the paired targets: condition the writer on the target's visible history")
+    ap.add_argument("--mask_answers", action="store_true",
+                    help="answer-masked source episodes (gold and agent answers replaced, chv.writer_prompt.mask_answers)")
     args = ap.parse_args()
     if args.n > 1 and args.temperature <= 0:
         raise SystemExit("--n > 1 needs --temperature > 0")
@@ -44,7 +47,9 @@ def main():
     if args.data_source:
         rows = [r for r in rows if r["source"]["q"]["data_source"] == args.data_source]
     rows = rows[:args.limit]
-    eps = [Episode.from_dict(r["source"]) for r in rows]
+    orig = [Episode.from_dict(r["source"]) for r in rows]
+    masked = [mask_answers(ep) for ep in orig] if args.mask_answers else [(ep, 0) for ep in orig]
+    eps = [m[0] for m in masked]
     policy = VLLMPolicy(args.model, enable_lora=args.lora is not None)
     if args.state_bank:
         from chv.fork import Fork
@@ -59,7 +64,7 @@ def main():
                            max_tokens=args.max_new_tokens, max_prompt_tokens=WRITER_MAX_PROMPT_TOKENS)
     tok = policy.tok
     with open(args.out, "w") as f:
-        for r, ep, fk, row in zip(rows, eps, targets, outs):
+        for r, ep, (_, n_masked), fk, row in zip(rows, orig, masked, targets, outs):
             for j, raw in enumerate(row):
                 skill = parse_skill(raw) or ""
                 ids = tok(skill, add_special_tokens=False)["input_ids"]
@@ -69,6 +74,8 @@ def main():
                 rec = {"writer": args.name, "target_fork_id": r["target_fork_id"], "source_qid": ep.q.qid, "source_type": ep.q.data_source,
                        "skill": skill, "parsed": bool(skill), "truncated": truncated,
                        "copied": [] if args.no_experience else copied_strings(skill, ep), "raw": raw}
+                if args.mask_answers:
+                    rec["n_masked"] = n_masked
                 if fk is not None:
                     rec["mentions_target_gold"] = mentions_gold(skill, fk.state["q"]["ground_truth"]["target"])
                 if args.n > 1:

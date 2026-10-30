@@ -7,9 +7,10 @@ because CHV scores each skill on *other* questions of the same type.
 
 from __future__ import annotations
 
+import copy
 import json
 import re
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from chv.search_episode import Episode
 
@@ -160,6 +161,45 @@ def parse_skill(text: str) -> Optional[str]:
 
 def _norm(s: str) -> str:
     return " ".join(re.sub(r"[^\w\s]", " ", s.lower()).split())
+
+
+MASK_TOKEN = "[MASKED]"
+
+
+def answer_strings(ep: Episode) -> List[str]:
+    """Gold answers of the episode plus every answer the agent gave in it (empty strings dropped)."""
+    out = [str(a) for a in ep.q.ground_truth.get("target", [])]
+    out += [m.group(1) for t in ep.turns for m in re.finditer(r"<answer>(.*?)</answer>", t.action or "", re.S)]
+    seen, keep = set(), []
+    for a in (a.strip() for a in out):
+        if a and a.lower() not in seen:
+            seen.add(a.lower()); keep.append(a)
+    return keep
+
+
+def mask_answers(ep: Episode) -> Tuple[Episode, int]:
+    """Answer-masked copy of a source episode (preregistered Stage-1 diagnostic, implemented 2026-10-30).
+
+    Every case-insensitive, word-bounded occurrence of a gold answer or of an answer the agent gave is replaced
+    by MASK_TOKEN in the question, the responses, the actions and the returned information, longest string
+    first. The success label is kept. Returns the copy and the number of replacements."""
+    pats = [re.compile(r"(?<!\w)" + re.escape(a) + r"(?!\w)", re.I)
+            for a in sorted(answer_strings(ep), key=len, reverse=True)]
+    n = 0
+
+    def sub(text: str) -> str:
+        nonlocal n
+        for p in pats:
+            text, k = p.subn(MASK_TOKEN, text)
+            n += k
+        return text
+
+    out = copy.deepcopy(ep)
+    out.q.question = sub(out.q.question)
+    for t in out.turns:
+        t.prompt, t.response, t.action = sub(t.prompt), sub(t.response), sub(t.action)
+        t.information, t.information_raw = sub(t.information), sub(t.information_raw)
+    return out, n
 
 
 def copied_strings(skill: str, ep: Episode, min_len: int = 4) -> List[str]:
