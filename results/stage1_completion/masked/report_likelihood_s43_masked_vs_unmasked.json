@@ -1,0 +1,32 @@
+{
+ "returns": "f1",
+ "n_states": 128,
+ "ha": {
+  "likelihood_s43_masked": {
+   "ha": 0.5050656627575769,
+   "eligible_fraction": 0.6953125
+  },
+  "likelihood_s43": {
+   "ha": 0.5119831820787422,
+   "eligible_fraction": 0.6953125
+  }
+ },
+ "return_gap_quantiles": {
+  "p10": 0.0,
+  "p50": 0.125,
+  "p90": 0.9375
+ },
+ "delta_ha": -0.006917519321165133,
+ "per_seed_diff": {
+  "likelihood_s43_masked": -0.006917519321165133
+ },
+ "ci95": [
+  -0.04125399315540211,
+  0.0331022740864805
+ ],
+ "ci90": [
+  -0.03436113036450504,
+  0.0278418812387031
+ ],
+ "decision": "inconclusive"
+}

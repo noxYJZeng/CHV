@@ -1,0 +1,164 @@
+{
+ "sft": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 27.546875,
+  "copied_any": 0.0234375,
+  "source_gold_mentioned": 0.0078125
+ },
+ "chv_s17": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 27.3515625,
+  "copied_any": 0.015625,
+  "source_gold_mentioned": 0.0
+ },
+ "chv_s29": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 28.5390625,
+  "copied_any": 0.015625,
+  "source_gold_mentioned": 0.0
+ },
+ "chv_s43": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 26.8125,
+  "copied_any": 0.0234375,
+  "source_gold_mentioned": 0.0
+ },
+ "likelihood_s17": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 25.015625,
+  "copied_any": 0.0078125,
+  "source_gold_mentioned": 0.0
+ },
+ "likelihood_s29": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 23.8828125,
+  "copied_any": 0.0078125,
+  "source_gold_mentioned": 0.0
+ },
+ "likelihood_s43": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 23.890625,
+  "copied_any": 0.0078125,
+  "source_gold_mentioned": 0.0
+ },
+ "same_question_s17": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 27.6328125,
+  "copied_any": 0.015625,
+  "source_gold_mentioned": 0.0
+ },
+ "trajectory_s17": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 30.5,
+  "copied_any": 0.0234375,
+  "source_gold_mentioned": 0.0078125
+ },
+ "sft_masked": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 28.6953125,
+  "copied_any": 0.015625,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9921875,
+  "masked_per_source": 11.0390625
+ },
+ "chv_s17_masked": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 29.1640625,
+  "copied_any": 0.015625,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9921875,
+  "masked_per_source": 11.0390625
+ },
+ "chv_s29_masked": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 28.5234375,
+  "copied_any": 0.03125,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9921875,
+  "masked_per_source": 11.0390625
+ },
+ "chv_s43_masked": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 27.71875,
+  "copied_any": 0.0234375,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9921875,
+  "masked_per_source": 11.0390625
+ },
+ "likelihood_s17_masked": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 27.2421875,
+  "copied_any": 0.0078125,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9921875,
+  "masked_per_source": 11.0390625
+ },
+ "likelihood_s29_masked": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 25.6171875,
+  "copied_any": 0.0078125,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9921875,
+  "masked_per_source": 11.0390625
+ },
+ "likelihood_s43_masked": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 26.0625,
+  "copied_any": 0.0078125,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9921875,
+  "masked_per_source": 11.0390625
+ },
+ "same_question_s17_masked": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 28.1328125,
+  "copied_any": 0.0078125,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9921875,
+  "masked_per_source": 11.0390625
+ },
+ "trajectory_s17_masked": {
+  "n": 128,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 30.9765625,
+  "copied_any": 0.0078125,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9921875,
+  "masked_per_source": 11.0390625
+ }
+}

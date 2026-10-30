@@ -1,0 +1,32 @@
+{
+ "returns": "f1",
+ "n_states": 128,
+ "ha": {
+  "likelihood_s29_masked": {
+   "ha": 0.49955013001486287,
+   "eligible_fraction": 0.6953125
+  },
+  "likelihood_s29": {
+   "ha": 0.5423462903793744,
+   "eligible_fraction": 0.6953125
+  }
+ },
+ "return_gap_quantiles": {
+  "p10": 0.0,
+  "p50": 0.125,
+  "p90": 0.9375
+ },
+ "delta_ha": -0.04279616036451156,
+ "per_seed_diff": {
+  "likelihood_s29_masked": -0.04279616036451156
+ },
+ "ci95": [
+  -0.07782196722795916,
+  -0.00038587382502165886
+ ],
+ "ci90": [
+  -0.07214416672542054,
+  -0.005943397074542909
+ ],
+ "decision": "evidence_of_harm"
+}

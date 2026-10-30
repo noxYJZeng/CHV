@@ -1,0 +1,32 @@
+{
+ "returns": "f1",
+ "n_states": 128,
+ "ha": {
+  "trajectory_s17_masked": {
+   "ha": 0.4947524024830201,
+   "eligible_fraction": 0.6953125
+  },
+  "trajectory_s17": {
+   "ha": 0.5004254595196146,
+   "eligible_fraction": 0.6953125
+  }
+ },
+ "return_gap_quantiles": {
+  "p10": 0.0,
+  "p50": 0.125,
+  "p90": 0.9375
+ },
+ "delta_ha": -0.005673057036594487,
+ "per_seed_diff": {
+  "trajectory_s17_masked": -0.005673057036594487
+ },
+ "ci95": [
+  -0.041072152123963604,
+  0.024967613098334975
+ ],
+ "ci90": [
+  -0.035811292931502495,
+  0.018670753696151267
+ ],
+ "decision": "inconclusive"
+}
