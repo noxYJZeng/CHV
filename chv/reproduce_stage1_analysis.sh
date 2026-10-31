@@ -15,16 +15,18 @@ cd "$(dirname "$0")/.."
 PY=${PY:-python}
 R=results; B=$R/banks; OUT=${OUT:-$(mktemp -d)}; mkdir -p "$OUT"
 FAIL=0
-HA() { "$PY" -m chv.scripts.analyze_ha "$@" > /dev/null; }
-CMP() { "$PY" -m chv.scripts.compare_reports "$1" "$2" || FAIL=1; }
+LOG=$OUT/stderr.log; : > "$LOG"   # library warnings and tracebacks
+HA() { "$PY" -m chv.scripts.analyze_ha "$@" > /dev/null 2>> "$LOG"; }
+CMP() { [ -f "$1" ] || { echo "MISSING $1 (see $LOG)"; FAIL=1; return; }
+        "$PY" -m chv.scripts.compare_reports "$1" "$2" 2>> "$LOG" || FAIL=1; }
 SEEDS=(chv_s17 chv_s29 chv_s43); LIK=(likelihood_s17 likelihood_s29 likelihood_s43)
 echo "output: $OUT"
 
 # ---- calibration: R pilot and split-half reliability (STAGE1_RESULTS.md Sec. 2) -------------
-"$PY" -m chv.scripts.r_pilot --bank "$B/pilot.jsonl" --out "$OUT/r_choice.json" > /dev/null; CMP "$OUT/r_choice.json" "$B/r_choice.json"
-"$PY" -m chv.scripts.coverage_report --bank "$B/audit.jsonl" > "$OUT/reliability_audit.json"
+"$PY" -m chv.scripts.r_pilot --bank "$B/pilot.jsonl" --out "$OUT/r_choice.json" > /dev/null 2>> "$LOG"; CMP "$OUT/r_choice.json" "$B/r_choice.json"
+"$PY" -m chv.scripts.coverage_report --bank "$B/audit.jsonl" > "$OUT/reliability_audit.json" 2>> "$LOG"
 CMP "$OUT/reliability_audit.json" "$R/audit_final/primary/reliability.json"
-"$PY" -m chv.scripts.coverage_report --bank "$B/dev.jsonl" > "$OUT/reliability_dev.json"
+"$PY" -m chv.scripts.coverage_report --bank "$B/dev.jsonl" > "$OUT/reliability_dev.json" 2>> "$LOG"
 CMP "$OUT/reliability_dev.json" "$R/stage1_rep/dev/reliability.json"
 
 # ---- primary analysis on the audit, original writers (AUDIT_RESULTS.md Sec. 1) ---------------
@@ -41,7 +43,7 @@ primary() {  # $1 bank, $2 deltas, $3 committed dir, $4 output dir, $5 = audit t
   CMP "$o/report_sensitivity_em.json" "$c/report_sensitivity_em.json"
   if [ "${5:-}" = audit ]; then
     "$PY" -m chv.scripts.outcome_check --bank "$bank" --deltas "$d" --writers "${SEEDS[@]}" "${LIK[@]}" --baseline sft \
-        --out "$o/outcome.json" > /dev/null
+        --out "$o/outcome.json" > /dev/null 2>> "$LOG"
     CMP "$o/outcome.json" "$c/outcome.json"
   fi
 }
@@ -64,12 +66,12 @@ for scope in span all; do
 done
 "$PY" -m chv.scripts.outcome_check --bank "$B/audit.jsonl" --deltas "$D/deltas_span.jsonl" \
     --writers sft strong strong_shuffled fixed_generic noexp_greedy state_noexp state_exp ctrl_best ctrl_answer --baseline none \
-    --out "$OD/outcome_vs_none.json" > /dev/null
+    --out "$OD/outcome_vs_none.json" > /dev/null 2>> "$LOG"
 CMP "$OD/outcome_vs_none.json" "$D/outcome_vs_none.json"
 L=$R/knn_dev; mkdir -p "$OUT/audit_final/knn"
 "$PY" -m chv.scripts.knn_selector analyze --library "$L/library.jsonl" --train_bank "$B/train.jsonl" \
     --train_deltas "$L/train_deltas.jsonl" --eval_bank "$B/audit.jsonl" --eval_deltas "$R/audit_final/knn/audit_deltas.jsonl" \
-    --returns f1 --split auto --out "$OUT/audit_final/knn/report_audit.json" > /dev/null
+    --returns f1 --split auto --out "$OUT/audit_final/knn/report_audit.json" > /dev/null 2>> "$LOG"
 CMP "$OUT/audit_final/knn/report_audit.json" "$R/audit_final/knn/report_audit.json"
 
 # ---- dev reports (STAGE1_RESULTS.md Sec. 4) --------------------------------------------------
@@ -102,7 +104,7 @@ for w in sft "${SEEDS[@]}" "${LIK[@]}" same_question_s17 trajectory_s17; do
   case $w in same_question_s17|trajectory_s17) unmasked+=("$R/dev/controls_span/$w.jsonl") ;; *) unmasked+=("$R/dev/$w.jsonl") ;; esac
 done
 "$PY" -m chv.scripts.skill_stats --sources "$B/dev_sources.jsonl" --skills "${unmasked[@]}" "${masked[@]}" \
-    --out "$OM/skill_stats.json" > /dev/null
+    --out "$OM/skill_stats.json" > /dev/null 2>> "$LOG"
 CMP "$OM/skill_stats.json" "$M/skill_stats.json"
 
 # ---- corrected-bank replication (STAGE1_REPLICATION_RESULTS.md) -----------------------------
@@ -112,14 +114,14 @@ primary "$B/audit.jsonl" "$R/stage1_rep/audit/deltas.jsonl" "$R/stage1_rep/audit
 # ---- D2 power simulation (STAGE1_RESULTS.md Sec. 6), optional --------------------------------
 if [ "${POWER:-0}" = 1 ]; then
   P=$R/stage1_completion/power
-  "$PY" -m chv.scripts.power_sim --bank "$B/pilot.jsonl" --returns em --seed 0 --out "$OUT/power_pilot_em.json" > /dev/null
+  "$PY" -m chv.scripts.power_sim --bank "$B/pilot.jsonl" --returns em --seed 0 --out "$OUT/power_pilot_em.json" > /dev/null 2>> "$LOG"
   CMP "$OUT/power_pilot_em.json" "$P/power_pilot_em.json"
-  "$PY" -m chv.scripts.power_sim --bank "$B/dev.jsonl" --returns f1 --seed 0 --out "$OUT/power_dev_f1.json" > /dev/null
+  "$PY" -m chv.scripts.power_sim --bank "$B/dev.jsonl" --returns f1 --seed 0 --out "$OUT/power_dev_f1.json" > /dev/null 2>> "$LOG"
   CMP "$OUT/power_dev_f1.json" "$P/power_dev_f1.json"
 fi
 
 # ---- tables for the report -------------------------------------------------------------------
-"$PY" -m chv.scripts.stage1_tables --results "$R" --out "$OUT/STAGE1_TABLES.md" > /dev/null && \
+"$PY" -m chv.scripts.stage1_tables --results "$R" --out "$OUT/STAGE1_TABLES.md" > /dev/null 2>> "$LOG" && \
   { cmp -s "$OUT/STAGE1_TABLES.md" "$R/STAGE1_TABLES.md" && echo "same $R/STAGE1_TABLES.md" || { echo "DIFF $R/STAGE1_TABLES.md"; FAIL=1; }; }
 
 [ "$FAIL" = 0 ] && echo "ALL REPORTS REPRODUCED" || echo "SOME REPORTS DIFFER (see DIFF lines)"
