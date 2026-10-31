@@ -1,9 +1,0 @@
-{
- "lora": "/home/hice1/xzeng97/scratch/chv_data/chv/runs/cf5_distill_fixed_s17/final/actor",
- "lora_ids": {
-  "1000000": "/home/hice1/xzeng97/scratch/chv_data/chv/runs/cf1b_grpo_s17/final/actor",
-  "1000001": "/home/hice1/xzeng97/scratch/chv_data/chv/runs/cf5_distill_correct_s17/final/actor",
-  "1000002": "/home/hice1/xzeng97/scratch/chv_data/chv/runs/cf5_distill_fixed_s17/final/actor"
- },
- "adapter_sha256": "86691ff61e757e5c18d7f0f62977b458e2d378eca835578e83fa70e19323641a"
-}

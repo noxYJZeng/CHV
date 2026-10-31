@@ -1,3 +1,7 @@
+> **CHV Stage 1 (CSE 8803, Fall 2026).** This branch adds the Stage-1 code, jobs, plans and results of
+> *Counterfactually Verified Hindsight* on top of SEED. Start at [`chv/README.md`](chv/README.md); the complete
+> results are in [`chv/STAGE1_RESULTS.md`](chv/STAGE1_RESULTS.md). Everything below this note is SEED's original README.
+
 <h1 align="center">
 <img src="figs/seed_icon.svg" alt="SEED icon" width="42" style="vertical-align:middle;">
 SEED: Self-Evolving On-Policy Distillation for Agentic Reinforcement Learning

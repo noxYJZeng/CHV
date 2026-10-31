@@ -1,0 +1,19 @@
+{
+ "n_states": 64,
+ "R": 16,
+ "reliable": false,
+ "table": {
+  "4": {
+   "agreement": 0.7532470253058489,
+   "coverage": 0.28125
+  },
+  "8": {
+   "agreement": 0.803628663003663,
+   "coverage": 0.375
+  },
+  "16": {
+   "agreement": 0.7678400905347482,
+   "coverage": 0.421875
+  }
+ }
+}

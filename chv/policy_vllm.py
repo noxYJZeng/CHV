@@ -75,7 +75,7 @@ class VLLMPolicy:
                          seed: Optional[int] = None, lora_path: Optional[str] = None, lora_id: Optional[int] = None,
                          max_prompt_tokens: Optional[int] = POLICY_MAX_PROMPT_TOKENS) -> List[str]:
         """Continue each assistant response from ``partials[i]`` (already generated text) up to and including
-        ``stops[i]``; returns only the new text. Used for type-forced resampling (chv/type_value.py)."""
+        ``stops[i]``; returns only the new text. Not used by Stage 1 (type-forced resampling, branch stage2)."""
         from vllm import SamplingParams
         from vllm.lora.request import LoRARequest
 

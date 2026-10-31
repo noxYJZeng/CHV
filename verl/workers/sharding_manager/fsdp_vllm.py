@@ -197,10 +197,6 @@ class FSDPVLLMShardingManager(BaseShardingManager):
             # update model params
             self.update_params(params, peft_config=peft_config)
             log_gpu_memory_usage("After sync model weights in sharding manager", logger=logger)
-            if os.environ.get("TRAIN_SYNC_CHECK_DIR") and peft_config is None:
-                from chv.verl_checks import sync_check
-
-                sync_check(params, self.model_runner.model, os.environ["TRAIN_SYNC_CHECK_DIR"], torch.distributed.get_rank())
             del params
             if self.offload_param:
                 offload_fsdp_model_to_cpu(self.module)

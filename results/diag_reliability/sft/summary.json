@@ -1,0 +1,64 @@
+{
+ "n_sources": 32,
+ "n_candidates": 256,
+ "n=4": {
+  "ha": {
+   "target_sampling_rho": -0.012435946866716448,
+   "label_reliability_rho": 0.6973157542614693,
+   "selection_gain_val_ha": 0.002282714843750002,
+   "selection_gain_ci95": [
+    -0.009362894694010407,
+    0.013370971679687472
+   ]
+  },
+  "cov": {
+   "target_sampling_rho": -0.1662543029259897,
+   "label_reliability_rho": 0.9307587492828457,
+   "selection_gain_val_ha": -0.00041910807291665846,
+   "selection_gain_ci95": [
+    -0.010211791992187485,
+    0.009070434570312496
+   ]
+  }
+ },
+ "n=16": {
+  "ha": {
+   "target_sampling_rho": -0.07610155723859141,
+   "label_reliability_rho": 0.6780929934773623,
+   "selection_gain_val_ha": -0.004471842447916674,
+   "selection_gain_ci95": [
+    -0.013075764973958338,
+    0.004657491048177081
+   ]
+  },
+  "cov": {
+   "target_sampling_rho": -0.13754123637406773,
+   "label_reliability_rho": 0.8772231784279978,
+   "selection_gain_val_ha": -0.004650878906249998,
+   "selection_gain_ci95": [
+    -0.013491566975911444,
+    0.003618520100911435
+   ]
+  }
+ },
+ "n=32": {
+  "ha": {
+   "target_sampling_rho": 0.03503878140262817,
+   "label_reliability_rho": 0.6993753105306428,
+   "selection_gain_val_ha": 0.004691569010416676,
+   "selection_gain_ci95": [
+    -0.004539031982421875,
+    0.013804779052734376
+   ]
+  },
+  "cov": {
+   "target_sampling_rho": -0.03644040447504303,
+   "label_reliability_rho": 0.8742290590935171,
+   "selection_gain_val_ha": -0.007531738281249997,
+   "selection_gain_ci95": [
+    -0.018239644368489582,
+    0.0017172749837239692
+   ]
+  }
+ }
+}

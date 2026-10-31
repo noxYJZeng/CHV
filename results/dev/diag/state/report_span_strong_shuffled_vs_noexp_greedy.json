@@ -1,0 +1,32 @@
+{
+ "returns": "f1",
+ "n_states": 128,
+ "ha": {
+  "strong_shuffled": {
+   "ha": 0.5061446034593364,
+   "eligible_fraction": 0.6953125
+  },
+  "noexp_greedy": {
+   "ha": 0.5329257218652217,
+   "eligible_fraction": 0.6953125
+  }
+ },
+ "return_gap_quantiles": {
+  "p10": 0.0,
+  "p50": 0.125,
+  "p90": 0.9375
+ },
+ "delta_ha": -0.026781118405885374,
+ "per_seed_diff": {
+  "strong_shuffled": -0.026781118405885374
+ },
+ "ci95": [
+  -0.07635575986123795,
+  0.014384343675790503
+ ],
+ "ci90": [
+  -0.06884639820225467,
+  0.00666311487478398
+ ],
+ "decision": "inconclusive"
+}

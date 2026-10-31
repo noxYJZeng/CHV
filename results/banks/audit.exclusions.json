@@ -1,0 +1,11 @@
+{
+ "n_pool": 300,
+ "n_forks": 300,
+ "max_tries": 4,
+ "tries_histogram": {
+  "1": 284,
+  "2": 15,
+  "3": 1
+ },
+ "excluded": []
+}

@@ -1,0 +1,76 @@
+{
+ "returns": "f1",
+ "n_states": 128,
+ "ha": {
+  "ctrl_best": {
+   "ha": 0.6603002201031825,
+   "eligible_fraction": 0.6953125
+  },
+  "ctrl_shuffled": {
+   "ha": 0.5251454682359344,
+   "eligible_fraction": 0.6953125
+  },
+  "ctrl_answer": {
+   "ha": 0.5623462895592729,
+   "eligible_fraction": 0.6953125
+  },
+  "ctrl_worst": {
+   "ha": 0.3612544029797664,
+   "eligible_fraction": 0.6953125
+  },
+  "sft": {
+   "ha": 0.4947208925181258,
+   "eligible_fraction": 0.6953125
+  },
+  "chv_s17": {
+   "ha": 0.48211303155470103,
+   "eligible_fraction": 0.6953125
+  },
+  "chv_s29": {
+   "ha": 0.5085144239045478,
+   "eligible_fraction": 0.6953125
+  },
+  "chv_s43": {
+   "ha": 0.4746821795481504,
+   "eligible_fraction": 0.6953125
+  },
+  "likelihood_s17": {
+   "ha": 0.48015298453882216,
+   "eligible_fraction": 0.6953125
+  },
+  "likelihood_s29": {
+   "ha": 0.5342707157116335,
+   "eligible_fraction": 0.6953125
+  },
+  "likelihood_s43": {
+   "ha": 0.4930078329637262,
+   "eligible_fraction": 0.6953125
+  },
+  "same_question_s17": {
+   "ha": 0.5066255389167231,
+   "eligible_fraction": 0.6953125
+  },
+  "trajectory_s17": {
+   "ha": 0.5046855751416945,
+   "eligible_fraction": 0.6953125
+  }
+ },
+ "return_gap_quantiles": {
+  "p10": 0.0,
+  "p50": 0.125,
+  "p90": 0.9375
+ },
+ "delta_ha": 0.135154751867248,
+ "per_seed_diff": {
+  "ctrl_best": 0.135154751867248
+ },
+ "ci95": [
+  0.05503432702237849,
+  0.1895175523339163
+ ],
+ "ci90": [
+  0.06513333866249077,
+  0.18007196319664867
+ ],
+ "decision": "supported"
+}

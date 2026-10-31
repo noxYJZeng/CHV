@@ -1,0 +1,48 @@
+{
+ "returns": "f1",
+ "n_states": 128,
+ "ha": {
+  "strong": {
+   "ha": 0.5337217616168349,
+   "eligible_fraction": 0.6953125
+  },
+  "sft": {
+   "ha": 0.49012766427321214,
+   "eligible_fraction": 0.6953125
+  },
+  "chv_s17": {
+   "ha": 0.49399284753564066,
+   "eligible_fraction": 0.6953125
+  },
+  "sft_sameq": {
+   "ha": 0.48763861667597175,
+   "eligible_fraction": 0.6953125
+  },
+  "chv_s17_sameq": {
+   "ha": 0.4979089034135421,
+   "eligible_fraction": 0.6953125
+  },
+  "strong_sameq": {
+   "ha": 0.5059633551970937,
+   "eligible_fraction": 0.6953125
+  }
+ },
+ "return_gap_quantiles": {
+  "p10": 0.0,
+  "p50": 0.125,
+  "p90": 0.9375
+ },
+ "delta_ha": 0.043594097343622795,
+ "per_seed_diff": {
+  "strong": 0.043594097343622795
+ },
+ "ci95": [
+  -0.0029150529931721036,
+  0.07917205176717639
+ ],
+ "ci90": [
+  0.0028541118286898683,
+  0.07210808042169577
+ ],
+ "decision": "inconclusive"
+}

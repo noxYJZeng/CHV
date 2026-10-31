@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.."
 source chv/ice/config.sh
 "$PY_CHV" - <<'PY'
 import vllm, peft, torch, transformers
-import chv.stage2.trainer, chv.writer_trainer, seed.prompting, verl.trainer.ppo.core_algos as c
+import chv.writer_trainer, seed.prompting, verl.trainer.ppo.core_algos as c
 assert "/CHV/" in c.__file__, c.__file__
 print("ok: vllm", vllm.__version__, "peft", peft.__version__, "torch", torch.__version__, "verl from", c.__file__)
 PY

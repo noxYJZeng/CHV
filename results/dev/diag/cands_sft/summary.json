@@ -1,0 +1,21 @@
+{
+ "n_sources": 128,
+ "n_candidates": 2048,
+ "mean_ha_sel": 0.4975648322887552,
+ "mean_ha_val": 0.5118684207379863,
+ "sel_val_spearman": 0.13590897679166233,
+ "within_source_rho": 0.005406941667248106,
+ "best_of_n_gain": 0.0012605064557537592,
+ "best_of_n_gain_ci95": [
+  -0.006542592043454919,
+  0.009265629090233379
+ ],
+ "grpo4_top_agreement": 0.287109375,
+ "grpo4_groups": 512,
+ "val_ha_quantiles_of_best": {
+  "p10": 0.4016191767110885,
+  "p50": 0.5022565628815628,
+  "p90": 0.6247601495726496
+ },
+ "frac_best_val_ha_above_0.55": 0.328125
+}

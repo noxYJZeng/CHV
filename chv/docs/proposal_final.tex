@@ -1,0 +1,115 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\setlist{nosep,leftmargin=*}
+\titleformat{\section}{\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{4pt}{1pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\DeclareMathOperator{\Cov}{\widehat{Cov}}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries Counterfactually Verified Hindsight:\\Learning Skills for Search Agents}\\[3pt]
+CSE 8803, Fall 2026 \quad --- \quad Xilu Zeng, Jiawen Chen, Guohuan Feng
+\end{center}
+
+\section{1. Problem Statement}
+Hindsight self-distillation uses a completed trajectory to write a skill, then uses that skill to score the agent's actions. A higher skill-conditioned likelihood need not mean a better action. This matters because the method is increasingly used to post-train tool-using agents while resting on this untested assumption. We propose Counterfactually Verified Hindsight (CHV): train the skill writer using the outcomes of alternative actions from the same state. The course project will test whether this improves action ranking on unseen questions, with the actor and scoring model held fixed. Policy training is a conditional extension.
+
+\section{2. Research Question / Hypothesis}
+Can a writer learn reusable skills that shift a frozen model's preferences toward actions with higher continuation returns? Our primary hypothesis is an increase of at least 0.08 in held-out hindsight alignment (HA) over the SFT writer, averaged over three training seeds, with a positive difference in each seed. HA measures pairwise agreement between skill-induced likelihood shifts and branch returns. A second question, if resources permit, is whether better HA translates into better QA accuracy after policy training.
+
+\section{3. Related Work}
+SEED~[1] learns from hindsight skills; its analysis links a reweighted target's local value gain to a covariance between action value and the skill-induced gate. OVCSD~[2] and OG-OPD~[3] check teacher guidance through continuations. Nguyen et al.~[4] examine when privileged likelihood fails to track outcomes. Skill-$\alpha$~[5] trains a skill generator through task success, while LOPD~[6] uses outcome-weighted likelihood margins. CHV combines writer training, a contrast across sibling actions, and evaluation on questions excluded from the writer's input. We use Search-R1's retrieval setting~[7] and Qwen3-1.7B~[8].
+
+\section{4. Proposed Method}
+\textbf{Setup and banks.} We use NQ and HotpotQA, the Search-R1 Wikipedia retrieval index, top-3 passages, at most four agent turns, and exact-match (EM) reward. About 1,000 trajectory--skill pairs provide a shared warm start $\pi_0$. The writer has an independent LoRA adapter; the actor and scorer remain $\pi_0$ throughout Stage~1. Train, dev, and audit question pools are disjoint. We precompute 640 training states ($K=4$ actions), 128 dev states ($K=8$), and 300 audit states ($K=8$), one non-final search decision per question. Dev and audit states each receive a distinct source episode from a different question of the same dataset and hop category. At state $h_f$, we sample sibling turns $a_{f,k}$ and continue each $R$ times with $\pi_0$, without a skill. Their mean EM is $G_{f,k}$. A pilot on training questions chooses $R\in\{4,8,16\}$ using split-half ordering stability. Return estimates can be reused because the actor is frozen.
+
+\textbf{Stage 1: writer training.} Each of 100 updates samples 64 source episodes and 32 target states from the training bank. The writer produces four skills per episode, each at most 192 tokens. All four skills share four target states from other questions of the same type, with the same cached returns. For skill $s$, let $\bar\Delta_s(h,a)$ be the mean per-token change in log likelihood under $\pi_0$ when $s$ is added; only query or answer tokens are scored. The reward is
+\[
+r(s)=\frac{1}{4}\sum_{f\in F}\Cov_k\!\big(\sigma(5\bar\Delta_s(h_f,a_{f,k})),\,G_{f,k}\big).
+\]
+We use centered sample covariance; a constant gate or all-tied returns give zero reward. GRPO compares the four skills. This is a turn-level surrogate, rather than an unbiased estimator of SEED's token-level covariance. The prompt asks for a reusable procedure; copying and answer masking are measured separately.
+
+\textbf{Stage 2: conditional policy training.} We proceed after Oct 29 if dev HA improves by at least 0.05 and the allocation covers four actor conditions: synchronous SEED, frozen SFT writer, frozen CHV writer, and direct branch-return advantages. The SFT condition controls for freezing. All share an initialization and nominal schedule: one matched seed, up to 100 updates, 64 questions and eight rollouts per update; $\lambda_{\text{opd}}=0.01$ where applicable. A common environment-step cap includes auxiliary sampling. This comparison is exploratory.
+
+\section{5. Evaluation Plan}
+\textbf{Primary comparison.} CHV, unchanged SFT, and a writer rewarded for source-action likelihood gain share the warm start, prompt, and length cap. The trained writers share 100 updates and seeds 17, 29, and 43. Audit HA uses one frozen scorer. Audit data are reserved for final evaluation; tuning and the Stage-2 gate use dev data.
+
+\textbf{Diagnostics.} We measure ordering stability, gate--return covariance, copying, and training curves. Two shorter, single-seed runs test same-question and trajectory-level rewards. Shuffled skills, answer-masked episodes, and strong-model positive controls probe specificity and scorer sensitivity. Each writer also selects a sibling action; an independent continuation bank measures its return. We report unequal-return coverage and include all-tied states in this outcome check. The pilot simulates power and interval width; wide intervals remain inconclusive.
+
+\textbf{Optional policy evaluation.} Stage 2 uses greedy macro EM on panels of at most 1,000 questions per test set: NQ, TriviaQA, PopQA, HotpotQA, 2Wiki, MuSiQue, and Bamboogle. IDs and denominators are fixed before training. Bootstrap draws sample paired questions within datasets. A 90\% interval within $\pm1$ EM point supports practical equivalence. We also report tokens, retrieval calls, and GPU-hours.
+
+\section{6. Timeline and Milestones}
+\textbf{W6:} proposal, preregistration, compute request.
+\textbf{W7:} retrieval server, prefix-fork replay checks, warm start.
+\textbf{W8:} $R$ pilot; train/dev banks; sealed audit inputs; final settings.
+\textbf{W9:} Stage-1 writer training (three seeds) and likelihood-gain baseline.
+\textbf{W10:} dev diagnostics; Oct 29 check-in and Stage-2 gate decision.
+\textbf{W11:} Stage-2 runs begin, or Stage-1 diagnostic runs (same-question, trajectory-level, controls).
+\textbf{W12:} finish Stage 2 or diagnostics; freeze checkpoints.
+\textbf{W13:} final audit HA and optional test evaluation.
+\textbf{W14:} analysis, report draft, reproduction scripts.
+\textbf{W15:} final report, code, video (Dec 3). ALFWorld is out of course scope.
+
+\section{7. Team Roles}
+Xilu Zeng leads writer training and the optional policy trainer. Jiawen Chen leads retrieval, prefix forking, and bank construction. Guohuan Feng leads evaluation, statistical analysis, and experiment scheduling. All three contribute to implementation and the final report.
+
+\section{8. Compute Requirements}
+Stage 1 includes six full writer runs, two half-length diagnostics, and banks. At $R=8$, banks require 67,072 continuation trials, including independent audit outcome estimates. These unmeasured estimates assume two generated turns per continuation, 2,000 agent calls per L40S-hour, and 25\% reserve:
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Scope & H100-hours & L40S-hours & H200-hours\\
+\midrule
+Stage 1, $R=8$ & 150 & 110 & Profile separately\\
+Stage 1, $R=16$ & 150 & 190 & Profile separately\\
+Stage 2, additional & 200 & 50 & Profile separately\\
+\bottomrule
+\end{tabular}
+\end{center}
+Writer estimates assume 6,000 skills/hour, 40,000 scores/hour, and 12,000 training tokens/second on H100; W7 profiling replaces these assumptions. A released retrieval index is used; rebuilding embeddings and API annotations need separate budgets. \textbf{Stage 2 likely exceeds the course allocation.}
+
+\newpage
+\begin{center}{\large\bfseries Preregistration: Stage 1}\end{center}
+
+\section{1. Metric}
+The primary quantity is the CHV writer's change in audit hindsight alignment relative to the SFT writer, averaged over training seeds $S=\{17,29,43\}$:
+\[
+\Delta_{\text{HA}}=\frac{1}{3}\sum_{j\in S}\Big[\mathrm{HA}\big(\omega^{\text{CHV}}_{j,100}\big)-\mathrm{HA}\big(\omega^{\text{SFT}}\big)\Big].
+\]
+The audit set contains 300 target states from distinct audit questions, stratified by dataset and turn index. Each is paired with a source episode from a different, unique audit question of the same type. The 600 source/target question IDs are disjoint from train and dev. A fixed selection seed (42) chooses one non-final search decision per target question; exclusions are logged. Each state has eight sibling turns sampled from $\pi_0$. Each sibling receives $R$ skill-free continuations from $\pi_0$; $G_{f,k}$ is their mean EM. Each writer generates one skill greedily from the paired source episode. The same frozen $\pi_0$ computes $\bar\Delta_s$ for all writers.
+
+For each pair with unequal estimated returns, the score is 1 if $\bar\Delta_s$ orders the actions in the same direction as $G$, 0 if it reverses them, and 0.5 for a likelihood-shift tie (absolute tolerance $10^{-6}$). HA averages within a state, then across states containing at least one unequal-return pair. We also report the eligible-state fraction and the return-gap distribution. HA concerns action ordering under $\pi_0$; it does not itself measure a policy update's benefit.
+
+\textbf{Calibration and uncertainty.} On 64 separate training-pilot states, choose the smallest $R\in\{4,8,16\}$ with split-half ordering agreement at least 0.8 and eligible pairs in at least half the states. For pairs untied in both halves, agreement is 1 for matching signs and 0 otherwise; average within states, then across eligible states. Coverage is reported. If none qualifies, use $R=16$ and mark reliability insufficient. The pilot simulates power for a 0.08 gain and interval width at 300 audit states. Settings are fixed before audit returns are examined.
+
+We use 10,000 paired bootstrap draws over source--target question pairs, stratified by dataset. Within each sampled state, continuation seed blocks are resampled jointly across sibling actions; returns and pair eligibility are recomputed. All writers share the same resamples. These intervals reflect question and Monte Carlo uncertainty, conditional on the three trained seeds; individual seed differences are also reported. The independent outcome-check continuations are kept separate from HA labels.
+
+\section{2. Baseline}
+The primary baseline is the shared SFT warm start with no writer-reward training, measured on our audit bank with the same scorer and scripts. The secondary baseline is a controlled likelihood-gain writer: 100 GRPO updates, rewarding mean source-action likelihood gain on successful source episodes and assigning zero reward to failed episodes. It shares CHV's initialization, prompt, length cap, and three seeds.
+
+\section{3. Decision Rule}
+\emph{Support for the hypothesis:} $\Delta_{\text{HA}}\geq 0.08$, all three per-seed differences are positive, and the 95\% interval is wholly above zero. \emph{Practical equivalence:} the 90\% interval lies wholly within $(-0.03,\,0.03)$ and audit split-half reliability meets the 0.8 and coverage criteria above. This conclusion is limited to the specified writer, scorer, tasks, and budget. \emph{Evidence of harm:} if equivalence is not established, the 95\% interval is wholly below zero. \emph{Inconclusive:} all other cases, including missing seeds or no eligible states. Diagnostics suggest explanations, without establishing an exclusive cause. The Oct 29 gate uses dev HA only. Amendments are dated before audit evaluation; no audit-driven tuning is allowed.
+
+\newpage
+\section*{References}\sloppy
+\begin{enumerate}[label={[\arabic*]},leftmargin=2em,itemsep=4pt]
+\item Jinyang Wu et al. SEED: Self-Evolving On-Policy Distillation for Agentic Reinforcement Learning. 2026. arXiv:2607.14777.
+\item Xu Xia et al. From Scoring to Acting: Outcome-Verified Comparative Self-Distillation for LLM Agents. 2026. arXiv:2607.27937.
+\item Tong Zhang et al. Teacher--Student Gaps Are Not Enough: Outcome-Guided On-Policy Distillation for Multi-Turn Autonomous Agents. 2026. arXiv:2609.35319.
+\item Xuan-Phi Nguyen et al. Privileged Likelihood Is Not Automatically Value: Three Checks for Token Credit in On-Policy Self-Distillation. 2026. arXiv:2608.09263.
+\item Junhao Shen et al. Progressive Agent Skill Generation via Reinforcement Learning. 2026. arXiv:2608.01678.
+\item Guibin Zhang et al. Latent On-Policy Self-Distillation. 2026. arXiv:2608.13040.
+\item Bowen Jin et al. Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning. 2025. arXiv:2503.09516.
+\item An Yang et al. Qwen3 Technical Report. 2025. arXiv:2505.09388.
+\end{enumerate}
+\end{document}

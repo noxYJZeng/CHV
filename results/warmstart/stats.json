@@ -1,0 +1,9 @@
+{
+ "episodes": 1024,
+ "kept": 910,
+ "train": 864,
+ "val": 46,
+ "parse_fail": 0,
+ "copied": 114,
+ "success_rate": 0.2685546875
+}

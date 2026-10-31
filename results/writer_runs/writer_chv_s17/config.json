@@ -1,0 +1,23 @@
+{
+ "updates": 100,
+ "sources_per_update": 64,
+ "targets_per_update": 32,
+ "targets_per_skill": 4,
+ "M": 4,
+ "temperature": 1.0,
+ "max_new_tokens": 384,
+ "lr": 2e-05,
+ "kl_coef": 0.01,
+ "grad_clip": 1.0,
+ "micro_batch": 4,
+ "gate_beta": 5.0,
+ "reward_mode": "chv",
+ "returns": "f1",
+ "downstream_coef": 1.0,
+ "seed": 17,
+ "lora_r": 16,
+ "lora_alpha": 32,
+ "lora_dropout": 0.0,
+ "save_every": 25,
+ "ckpt_every": 5
+}
