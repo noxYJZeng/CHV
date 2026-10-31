@@ -1,0 +1,54 @@
+{
+ "returns": "f1",
+ "n_states": 300,
+ "ha": {
+  "chv_s17": {
+   "ha": 0.5133476710176069,
+   "eligible_fraction": 0.72
+  },
+  "chv_s29": {
+   "ha": 0.5059937622706526,
+   "eligible_fraction": 0.72
+  },
+  "chv_s43": {
+   "ha": 0.49343612062510694,
+   "eligible_fraction": 0.72
+  },
+  "sft": {
+   "ha": 0.5212377543140728,
+   "eligible_fraction": 0.72
+  },
+  "likelihood_s17": {
+   "ha": 0.5101616379510848,
+   "eligible_fraction": 0.72
+  },
+  "likelihood_s29": {
+   "ha": 0.5239357942698503,
+   "eligible_fraction": 0.72
+  },
+  "likelihood_s43": {
+   "ha": 0.5157392517194492,
+   "eligible_fraction": 0.72
+  }
+ },
+ "return_gap_quantiles": {
+  "p10": 0.0,
+  "p50": 0.125,
+  "p90": 1.0
+ },
+ "delta_ha": -0.016978569676283972,
+ "per_seed_diff": {
+  "chv_s17": -0.0078900832964659,
+  "chv_s29": -0.015243992043420196,
+  "chv_s43": -0.027801633688965932
+ },
+ "ci95": [
+  -0.030711859400338114,
+  -0.0038334775655017145
+ ],
+ "ci90": [
+  -0.02846812057836622,
+  -0.0058580777422031095
+ ],
+ "decision": "evidence_of_harm"
+}

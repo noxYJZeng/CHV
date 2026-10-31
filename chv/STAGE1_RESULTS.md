@@ -99,14 +99,31 @@ Job 6670303 (CPU), 500 simulated audits per scenario (300 states, R = 16, three 
   are strongly correlated, while the model draws independent noise per writer. Simulated power is approximate.
 - The observed result (-0.016, upper bound -0.0001) lies far below 0.08 under either interval width.
 
+## 8. Corrected-bank replication (run 2026-10-30/31, after the audit; STAGE1_REPLICATION_RESULTS.md)
+
+All six writers were retrained on `banks/train.jsonl` (320 NQ + 320 HotpotQA) with everything else unchanged
+(jobs 6673689-6673695, commit 3fbe7b4). Exploratory, second use of the audit bank.
+
+| | Original (HotpotQA-only bank) | Corrected bank |
+|---|---|---|
+| Audit Delta_HA (CHV - SFT) [95% CI] | -0.016 [-0.0346, -0.0001] | -0.017 [-0.0307, -0.0038] |
+| Per seed s17 / s29 / s43 | -0.020 / -0.021 / -0.007 | -0.008 / -0.015 / -0.028 |
+| Decision | evidence of harm | evidence of harm |
+| EM sensitivity | -0.021 [-0.042, +0.0005] | -0.018 [-0.034, -0.0027] |
+| Dev Delta_HA | +0.0036 [-0.016, +0.025] | +0.011 [-0.009, +0.027] |
+| CHV training reward, last 10 updates | ~0 | ~0 |
+
+The training-bank deviation does not explain the result.
+
 ## 7. Deviations from the proposal (disclosed)
 
 1. The trained writers used a HotpotQA-only training bank (bank-limit prefix bug, fixed afterwards); audit, dev
-   and the warm start are unaffected, but no CHV writer was trained on NQ.
+   and the warm start are unaffected, but no CHV writer was trained on NQ. Remedied by the corrected-bank
+   replication (Sec. 8), which gives the same result.
 2. 296 / 300 audit states are first search decisions (turn 0): the result concerns the first query, not the use
    of experience after retrieval.
 3. Returns: token F1 instead of EM (Amendment 1, before any writer was trained).
 4. The answer-masked diagnostic and the power simulation were run after the audit (Sec. 5, 6), not before.
 5. Dev was opened many times for exploration; only audit numbers are confirmatory.
 
-Raw data: `results/audit_final/`, `results/stage1_completion/{masked,power}/`.
+Raw data: `results/audit_final/`, `results/stage1_completion/{masked,power}/`, `results/stage1_rep/`.

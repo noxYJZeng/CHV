@@ -10,6 +10,7 @@ SEED-scale full-parameter GRPO baseline R 35.61 macro EM (FULL_EVAL_RESULTS.md; 
 |---|---|---|---|
 | Stage 1: CHV writer vs SFT writer (audit, opened once) | dHA -0.016 [-0.035, -0.0001] | evidence of harm (borderline, small); training stopped | AUDIT_RESULTS.md |
 | Stage 1 completion (2026-10-30, after the audit) | answer-masked dev: CHV - SFT -0.018 [-0.038, -0.003], answers almost never copied; power at true gain 0.08: 41% (pilot EM) / 52% (dev F1); CHV training reward ~0 for all 100 updates | Stage 1 complete; primary result unchanged | STAGE1_RESULTS.md |
+| Stage 1 corrected-bank replication (2026-10-31, exploratory, audit reused) | writers retrained on NQ+HotpotQA bank: audit dHA -0.017 [-0.031, -0.004], all seeds < 0; dev +0.011 [-0.009, +0.027]; CHV training reward still ~0 | same decision (evidence of harm); bank deviation does not explain the result | STAGE1_REPLICATION_RESULTS.md |
 | Group 1: Actor training, 3 seeds | frozen_chv - frozen_sft EM -0.30 [-0.83, +0.21] | inconclusive; seed variance dominated by multi-search learning | ACTOR_RESULTS.md |
 | v2 dev | CHV ~ SFT at every layer; L1 siblings almost all answers | no layer effect | V2_DEV_RESULTS.md |
 | CF 1a / L0 confirmation | correct - fixed +0.017 [+0.008, +0.027], driven by answer-labelled states | conditional | CF_1A_RESULTS.md, CF_L0_RESULTS.md |
