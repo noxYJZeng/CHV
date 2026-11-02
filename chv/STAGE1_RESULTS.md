@@ -4,6 +4,10 @@ Everything the proposal (`proposal_final.tex`, Stage 1 and its preregistration) 
 The confirmatory result is the audit primary analysis (AUDIT_RESULTS.md, 2026-10-15); everything else is a
 diagnostic without a decision rule. Items run after the audit are marked.
 
+Tables: `results/STAGE1_TABLES.md`. Figures (`results/figures/`): `fig_delta_ha` (Sec. 1, 4, 5, 8), `fig_ha_writers`
+(Sec. 1, 4), `fig_return_gaps` (Sec. 2), `fig_training` (Sec. 3, 8), `fig_power` (Sec. 6). All are generated from the
+committed reports (`chv/scripts/stage1_tables.py`, `chv/scripts/stage1_figures.py`).
+
 ## 1. Preregistered primary result (audit, opened once; AUDIT_RESULTS.md)
 
 300 audit states, K = 8, R = 16, F1 returns (Amendment 1); 72% have an unequal-return pair.
@@ -17,7 +21,7 @@ diagnostic without a decision rule. Items run after the audit are marked.
 - Delta_HA (CHV - SFT) = **-0.016**, 95% CI [-0.0346, -0.0001], per seed -0.020 / -0.021 / -0.007.
 - **Preregistered decision: evidence of harm** (upper bound at the boundary; small effect). Practical equivalence
   unavailable (audit split-half agreement 0.778 < 0.8).
-- Secondary, CHV - likelihood-gain per seed: all 95% CIs include 0. EM sensitivity: -0.021 [-0.042, +0.0005].
+- Secondary, CHV - likelihood-gain per seed: all 95% CIs include 0. EM sensitivity: -0.020 [-0.042, +0.0005].
 - Outcome check (top-Delta sibling, independent continuations): CHV - SFT -0.004 / -0.009 / +0.008, all CIs
   include 0.
 - Stage-2 gate (dev Delta_HA >= 0.05): dev Delta_HA +0.0036 [-0.016, +0.025]; not met. Stage 2 as proposed did
@@ -29,9 +33,24 @@ diagnostic without a decision rule. Items run after the audit are marked.
 R = 4 / 8 / 16. No R met both criteria; R = 16, "reliability insufficient". Amendment 1 (F1) raised dev coverage to
 0.64 at agreement 0.796.
 
+**Return-gap distribution** (preregistration Sec. 1; computed 2026-11-01 from the existing banks by
+`chv/scripts/return_gaps.py`, descriptive, `results/return_gaps/`). G is the mean continuation return of a
+sibling, i.e. the HA label.
+
+| Bank | Returns | Eligible states | State gap max G - min G, p50 / p75 / p90 | Unequal pairs | Pair gap p25 / p50 / p75 |
+|---|---|---|---|---|---|
+| Audit (300) | F1 | 0.72 | 0.125 / 0.611 / 1.000 | 4,592 | 0.027 / 0.073 / 0.286 |
+| Audit (300) | EM | 0.43 | 0.000 / 0.500 / 1.000 | 2,317 | 0.062 / 0.188 / 0.625 |
+| Dev (128) | F1 | 0.70 | 0.125 / 0.447 / 0.938 | 1,875 | 0.031 / 0.080 / 0.262 |
+| Dev (128) | EM | 0.45 | 0.000 / 0.438 / 0.938 | 981 | 0.062 / 0.188 / 0.562 |
+
+Half of the unequal-return pairs that HA scores on the audit differ by less than 0.073 in mean F1 (about one
+continuation in sixteen), so many HA comparisons rest on small return differences; the distribution is
+bimodal, with a second mass of states whose siblings differ by the full return (gap 1.0).
+
 ## 3. Writer training (100 updates; same-question / trajectory 50)
 
-Means over the first and last 10 updates (`runs/writer_*/log.jsonl`). "Training signal" is the reward term of
+Means over the first and last 10 updates (`results/writer_runs/writer_*/log.jsonl`; curves: `fig_training`). "Training signal" is the reward term of
 each mode (CHV: gate-return covariance; likelihood: source-action likelihood gain); "zero-adv" is the share of
 GRPO groups with no advantage.
 
@@ -109,7 +128,7 @@ All six writers were retrained on `banks/train.jsonl` (320 NQ + 320 HotpotQA) wi
 | Audit Delta_HA (CHV - SFT) [95% CI] | -0.016 [-0.0346, -0.0001] | -0.017 [-0.0307, -0.0038] |
 | Per seed s17 / s29 / s43 | -0.020 / -0.021 / -0.007 | -0.008 / -0.015 / -0.028 |
 | Decision | evidence of harm | evidence of harm |
-| EM sensitivity | -0.021 [-0.042, +0.0005] | -0.018 [-0.034, -0.0027] |
+| EM sensitivity | -0.020 [-0.042, +0.0005] | -0.018 [-0.034, -0.0027] |
 | Dev Delta_HA | +0.0036 [-0.016, +0.025] | +0.011 [-0.009, +0.027] |
 | CHV training reward, last 10 updates | ~0 | ~0 |
 

@@ -63,7 +63,7 @@ Reading:
 | CHV - likelihood s17 | -0.009 [-0.027, +0.010] | -0.006 [-0.022, +0.018] |
 | CHV - likelihood s29 | -0.001 [-0.024, +0.025] | -0.020 [-0.038, +0.0009] |
 | CHV - likelihood s43 | -0.010 [-0.032, +0.014] | -0.011 [-0.028, +0.011] |
-| EM sensitivity, CHV - SFT | -0.021 [-0.042, +0.0005], inconclusive | -0.018 [-0.034, -0.0027], evidence of harm |
+| EM sensitivity, CHV - SFT | -0.020 [-0.042, +0.0005], inconclusive | -0.018 [-0.034, -0.0027], evidence of harm |
 
 All CHV - likelihood intervals include 0, as before. Under EM returns the replication interval also excludes 0.
 

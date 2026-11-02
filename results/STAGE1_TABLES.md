@@ -19,6 +19,17 @@ Chosen R = 16, reliable: False.
 | audit | EM | 0.43 | 0.864 | 0.38 |
 | audit | F1 | 0.72 | 0.778 | 0.66 |
 
+## Return-gap distribution of the HA labels (preregistration Sec. 1)
+
+G = mean continuation return of each sibling. State gap = max G - min G over all states (0 for all-tied states); pair gap = |G_a - G_b| over the unequal-return pairs that HA scores. Quantiles p10 / p25 / p50 / p75 / p90.
+
+| Bank | Returns | States | Eligible | State gap | Unequal pairs | Pair gap | Pair gap mean |
+|---|---|---|---|---|---|---|---|
+| audit | F1 | 300 | 0.720 | 0.000 / 0.000 / 0.125 / 0.611 / 1.000 | 4592 | 0.006 / 0.027 / 0.073 / 0.286 / 0.800 | 0.224 |
+| audit | EM | 300 | 0.430 | 0.000 / 0.000 / 0.000 / 0.500 / 1.000 | 2317 | 0.062 / 0.062 / 0.188 / 0.625 / 1.000 | 0.368 |
+| dev | F1 | 128 | 0.695 | 0.000 / 0.000 / 0.125 / 0.447 / 0.938 | 1875 | 0.009 / 0.031 / 0.080 / 0.262 / 0.688 | 0.206 |
+| dev | EM | 128 | 0.453 | 0.000 / 0.000 / 0.000 / 0.438 / 0.938 | 981 | 0.062 / 0.062 / 0.188 / 0.562 / 0.938 | 0.337 |
+
 ## Audit primary analysis (original = preregistered, confirmatory; corrected bank = exploratory replication)
 
 300 states, F1 returns.

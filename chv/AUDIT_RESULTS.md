@@ -29,7 +29,7 @@ No setting was changed after audit results were seen.
   writer, scorer, tasks and budget.
 - Secondary (no decision rule): CHV vs likelihood-gain s17 / s29 / s43: -0.009 [-0.027, 0.010],
   -0.001 [-0.024, 0.025], -0.010 [-0.032, 0.014].
-- Sensitivity (pre-amendment EM returns): Delta_HA = -0.021, 95% CI [-0.042, 0.0005], inconclusive.
+- Sensitivity (pre-amendment EM returns): Delta_HA = -0.020 (-0.0205; rounding corrected 2026-11-01, was -0.021), 95% CI [-0.042, 0.0005], inconclusive.
 - Outcome check (top-Delta sibling on the independent outcome continuations, all 300 states, F1):
   SFT 0.280, CHV 0.276 / 0.271 / 0.288, mean sibling 0.295. CHV minus SFT: -0.004 [-0.020, 0.012],
   -0.009 [-0.027, 0.009], +0.008 [-0.011, 0.028]. EM gives the same pattern.

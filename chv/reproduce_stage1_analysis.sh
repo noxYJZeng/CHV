@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Recompute every Stage-1 analysis from the committed data in results/ (CPU only, no GPU, retriever or model) and
-# compare each recomputed report with the committed one (chv.scripts.compare_reports).
+# compare each recomputed report with the committed one (chv.scripts.compare_reports); then regenerate the report
+# tables (byte-compared with results/STAGE1_TABLES.md) and figures (results/figures).
 #
 #   bash chv/reproduce_stage1_analysis.sh                 # all analyses except the power simulation (~10-20 min)
 #   POWER=1 bash chv/reproduce_stage1_analysis.sh         # also the power simulation (about 1-2 CPU-hours)
@@ -28,6 +29,13 @@ echo "output: $OUT"
 CMP "$OUT/reliability_audit.json" "$R/audit_final/primary/reliability.json"
 "$PY" -m chv.scripts.coverage_report --bank "$B/dev.jsonl" > "$OUT/reliability_dev.json" 2>> "$LOG"
 CMP "$OUT/reliability_dev.json" "$R/stage1_rep/dev/reliability.json"
+
+mkdir -p "$OUT/return_gaps"   # return-gap distribution of the HA labels (preregistration Sec. 1)
+for b in audit dev; do for ret in f1 em; do
+  f="return_gaps_${b}_$ret.json"
+  "$PY" -m chv.scripts.return_gaps --bank "$B/$b.jsonl" --returns "$ret" --out "$OUT/return_gaps/$f" > /dev/null 2>> "$LOG"
+  CMP "$OUT/return_gaps/$f" "$R/return_gaps/$f"
+done; done
 
 # ---- primary analysis on the audit, original writers (AUDIT_RESULTS.md Sec. 1) ---------------
 primary() {  # $1 bank, $2 deltas, $3 committed dir, $4 output dir, $5 = audit to run the outcome check
@@ -120,9 +128,13 @@ if [ "${POWER:-0}" = 1 ]; then
   CMP "$OUT/power_dev_f1.json" "$P/power_dev_f1.json"
 fi
 
-# ---- tables for the report -------------------------------------------------------------------
+# ---- tables and figures for the report -------------------------------------------------------
 "$PY" -m chv.scripts.stage1_tables --results "$R" --out "$OUT/STAGE1_TABLES.md" > /dev/null 2>> "$LOG" && \
   { cmp -s "$OUT/STAGE1_TABLES.md" "$R/STAGE1_TABLES.md" && echo "same $R/STAGE1_TABLES.md" || { echo "DIFF $R/STAGE1_TABLES.md"; FAIL=1; }; }
+
+"$PY" -m chv.scripts.stage1_figures --results "$R" --out "$OUT/figures" > /dev/null 2>> "$LOG"
+n=$(ls "$OUT"/figures/fig_*.pdf 2>/dev/null | wc -l)
+[ "$n" -eq 5 ] && echo "figures: 5 drawn in $OUT/figures (compare visually with $R/figures)" || { echo "FIGURES FAILED ($n of 5, see $LOG)"; FAIL=1; }
 
 [ "$FAIL" = 0 ] && echo "ALL REPORTS REPRODUCED" || echo "SOME REPORTS DIFFER (see DIFF lines)"
 exit "$FAIL"

@@ -27,3 +27,21 @@ def test_stage1_tables_match_committed_file(tmp_path):
 
 def test_reproduction_script_parses():
     subprocess.run(["bash", "-n", str(ROOT / "chv/reproduce_stage1_analysis.sh")], check=True)
+
+
+def test_return_gaps_counts_only_unequal_pairs():
+    from chv.scripts.return_gaps import gaps
+
+    g = gaps([[0.5, 0.5, 0.5], [0.0, 0.25, 0.25, 1.0]])
+    assert g["n_states"] == 2 and g["eligible_fraction"] == 0.5
+    assert g["state_gap"]["n"] == 2 and sum(g["state_gap"]["hist_counts"]) == 2
+    assert g["unequal_pair_gap"]["n"] == 5  # 6 pairs in the second state, one tied (0.25, 0.25)
+    assert abs(g["unequal_pair_gap"]["mean"] - (0.25 + 0.25 + 1.0 + 0.75 + 0.75) / 5) < 1e-12
+
+
+def test_stage1_figures_draw_all(tmp_path):
+    subprocess.run([sys.executable, "-m", "chv.scripts.stage1_figures", "--results", str(ROOT / "results"), "--out", str(tmp_path)],
+                   check=True, capture_output=True, cwd=ROOT)
+    names = {p.stem for p in tmp_path.glob("fig_*.pdf")}
+    assert names == {"fig_training", "fig_delta_ha", "fig_ha_writers", "fig_return_gaps", "fig_power"}
+    assert all((tmp_path / f"{n}.png").stat().st_size > 10_000 for n in names)
