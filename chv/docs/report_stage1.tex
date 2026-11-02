@@ -1,0 +1,265 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\setlist{nosep,leftmargin=*}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{../../results/figures/}}
+\DeclareMathOperator{\Cov}{\widehat{Cov}}
+\newcommand{\dHA}{\Delta_{\text{HA}}}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries Counterfactually Verified Hindsight:\\Learning Skills for Search Agents --- Stage 1 Report}\\[3pt]
+CSE 8803, Fall 2026 \quad --- \quad Xilu Zeng, Jiawen Chen, Guohuan Feng
+\end{center}
+
+\begin{abstract}
+Hindsight self-distillation writes a skill from a completed trajectory and uses the skill to rescore the agent's
+actions; it assumes that a higher skill-conditioned likelihood marks a better action. We tested whether a skill
+writer trained on the returns of counterfactual sibling actions (CHV) learns skills that reorder a frozen model's
+action preferences in line with those returns on unseen questions. With a preregistered design (Search-QA on NQ
+and HotpotQA, Qwen3-1.7B, three writer seeds, 300 held-out audit states, paired bootstrap), the CHV writer did not
+improve hindsight alignment (HA) over the untrained SFT writer: $\dHA=-0.016$, 95\% CI $[-0.0346,-0.0001]$, which
+the preregistered rule classifies as evidence of harm (small effect, upper bound at the boundary). The CHV
+training reward stayed at about zero for all 100 updates in every seed. A replication on the corrected training
+bank gave the same decision ($-0.017$, $[-0.0307,-0.0038]$). Label-leaking control skills show that the measurement
+can detect a signal. The Stage-2 gate (dev $\dHA\ge0.05$) was not met, so the conditional policy-training stage
+did not start.
+\end{abstract}
+
+\section{Introduction}
+SEED~[1] and related methods~[2,3,6] post-train tool-using agents with skills written in hindsight: a writer
+reads a finished episode, writes a short reusable procedure, and the skill-conditioned model scores or guides the
+agent's actions. Whether the skill-induced likelihood shift points toward better actions is usually assumed, not
+measured~[4]. Counterfactually Verified Hindsight (CHV) trains the writer directly on this property: a skill is
+rewarded when it raises the likelihood of sibling actions that, from the same state, lead to higher continuation
+returns. Stage 1 of the project asks a narrow question with the actor and scorer frozen: \emph{can a writer learn
+reusable skills that shift a frozen model's preferences toward actions with higher continuation returns on
+unseen questions?} The hypothesis, decision rule and analysis were preregistered (proposal, Sec.~5 and
+``Preregistration: Stage~1'') before any writer was trained.
+
+\section{Method}
+\textbf{Task and model.} Search-QA in SEED's format on NQ and HotpotQA with the Search-R1 Wikipedia index~[7]
+(E5, top-3 passages, at most four agent turns). A shared warm start $\pi_0$ is Qwen3-1.7B~[8] fine-tuned with
+SEED's SFT trainer on 910 trajectory--skill pairs (1,024 base-model episodes annotated by a local Qwen3-8B; 114
+dropped for copying). In Stage~1, $\pi_0$ is the actor, the frozen scorer and the SFT writer.
+
+\textbf{Fork banks.} Train, dev and audit question pools are disjoint. At one non-final search decision $h_f$ per
+question we sample $K$ sibling turns $a_{f,k}$ and continue each $R$ times with $\pi_0$ without a skill; the
+sibling's return $G_{f,k}$ is the mean continuation return. Banks: 640 training states ($K=4$; 320 NQ, 320
+HotpotQA), 128 dev states and 300 audit states ($K=8$, $R=16$). Each dev/audit state receives a source episode
+from a different question of the same dataset and hop category, and the audit states also carry independent
+outcome-check continuations that are never used for HA labels.
+
+\textbf{Skill effect.} For skill $s$, $\bar\Delta_s(h,a)$ is the mean per-token change in log-likelihood of the
+sibling's query or answer tokens under $\pi_0$ when $s$ is added to the prompt.
+
+\textbf{Writer training.} The writer is a LoRA adapter (rank 16, $\alpha=32$) on $\pi_0$, trained with GRPO for
+100 updates (learning rate $2\times10^{-5}$, KL coefficient 0.01). Each update samples 64 source episodes; the
+writer writes $M=4$ skills per episode (at most 192 skill tokens), and the four skills share four target states
+from other questions of the same data source. The CHV reward is the gate--return covariance
+\[
+r(s)=\frac{1}{4}\sum_{f\in F}\Cov_k\!\big(\sigma(5\bar\Delta_s(h_f,a_{f,k})),\,G_{f,k}\big),
+\]
+added to SEED's format terms. The secondary baseline is SEED's likelihood-gain writer (mean source-action
+likelihood gain on successful source episodes, zero on failed ones) with the same initialization, prompt,
+length cap, budget and seeds 17, 29, 43. Two single-seed, 50-update diagnostics use a same-question covariance
+reward and a trajectory-level reward $(2R(\tau)-1)\,\bar\Delta$.
+
+\textbf{Hindsight alignment.} For every pair of siblings with unequal $G$, a writer scores 1 if
+$\bar\Delta_s$ orders the pair as $G$ does, 0 if reversed, and 0.5 for a $\bar\Delta$ tie ($10^{-6}$). HA
+averages within a state, then over states with at least one unequal pair. With no skill, HA $=0.5$.
+
+\textbf{Preregistered analysis.} The primary quantity is $\dHA$, the CHV writer's audit HA minus the SFT
+writer's, averaged over the three seeds. Uncertainty: 10,000 paired bootstrap draws over states, stratified by
+dataset, resampling continuation seed blocks jointly across siblings; all writers share the resamples.
+\emph{Support}: $\dHA\ge0.08$, all three per-seed differences positive, 95\% CI above 0. \emph{Practical
+equivalence}: 90\% CI within $(-0.03,0.03)$ and audit split-half reliability $\ge0.8$ with coverage $\ge0.5$.
+\emph{Evidence of harm}: no equivalence and 95\% CI wholly below 0. Otherwise \emph{inconclusive}. The Stage-2
+gate uses dev only. The audit was run once, with the code checked against a hash manifest.
+
+\textbf{Amendment 1 (2026-10-12, before any writer was trained).} The $R$ pilot (64 states, 32 continuations)
+met no reliability criterion under exact match (split-half agreement 0.75/0.80/0.77 and coverage 0.28/0.38/0.42
+for $R=4/8/16$), so $R=16$ was used and marked ``reliability insufficient''. Sibling returns for the CHV reward
+and HA were changed from EM to token F1, which raised the share of dev states with unequal returns from 45\% to
+70\%. EM results are reported as a sensitivity analysis.
+
+\section{Results}
+\textbf{Labels.} On the audit, 72\% of states have an unequal-return pair under F1 (43\% under EM). Audit split-half
+agreement is 0.778 ($<0.8$), so practical equivalence cannot be concluded whatever the interval.
+Figure~\ref{fig:gaps} shows the return gaps: half of the 4,592 audit pairs that HA scores differ by less than
+0.073 in mean F1, while a second mode of states has siblings that differ by the full return.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_delta_ha.pdf}
+\caption{$\dHA$ (CHV $-$ SFT). Dot: mean over three seeds; thick bar: 90\% CI; thin bar: 95\% CI; ticks: per-seed
+differences. Grey band: equivalence margin; dashed line: hypothesised gain 0.08. Only the first row is
+confirmatory; the replication reuses the audit, and dev was used for exploration. The decision label is the output
+of the preregistered rule.}
+\label{fig:delta}
+\end{figure}
+
+\textbf{Primary result.} Table~\ref{tab:primary} and Figure~\ref{fig:delta}. Audit HA was 0.521 for the SFT writer,
+0.501/0.501/0.514 for the three CHV seeds and 0.514/0.506/0.515 for the likelihood-gain writers. $\dHA=-0.016$ with
+95\% CI $[-0.0346,-0.0001]$ and per-seed differences $-0.020$/$-0.021$/$-0.007$. The preregistered decision is
+\textbf{evidence of harm}: the interval lies wholly below zero, but its upper bound is at the boundary and the
+effect is small. The hypothesised gain of 0.08 lies far outside the interval.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+& Audit (preregistered) & Corrected-bank replication \\
+\midrule
+HA: SFT & 0.521 & 0.521 \\
+HA: CHV s17 / s29 / s43 & 0.501 / 0.501 / 0.514 & 0.513 / 0.506 / 0.493 \\
+HA: likelihood s17 / s29 / s43 & 0.514 / 0.506 / 0.515 & 0.510 / 0.524 / 0.516 \\
+$\dHA$ (CHV $-$ SFT) & $-0.016$ & $-0.017$ \\
+95\% CI & $[-0.0346,-0.0001]$ & $[-0.0307,-0.0038]$ \\
+90\% CI & $[-0.0318,-0.0026]$ & $[-0.0285,-0.0059]$ \\
+Per seed s17 / s29 / s43 & $-0.020$/$-0.021$/$-0.007$ & $-0.008$/$-0.015$/$-0.028$ \\
+Decision & evidence of harm & evidence of harm \\
+EM sensitivity & $-0.020$ $[-0.042,+0.0005]$, inconclusive & $-0.018$ $[-0.034,-0.0027]$ \\
+Dev $\dHA$ (Stage-2 gate $\ge0.05$) & $+0.004$ $[-0.016,+0.025]$, not met & $+0.011$ $[-0.009,+0.027]$ \\
+\bottomrule
+\end{tabular}
+\caption{Primary analysis, 300 audit states, F1 returns. The replication (Sec.~4) reuses the audit labels and is
+exploratory.}
+\label{tab:primary}
+\end{table}
+
+\textbf{Secondary baseline, sensitivity and outcome check.} CHV minus the likelihood-gain writer was
+$-0.009$ $[-0.027,0.010]$, $-0.001$ $[-0.024,0.025]$ and $-0.010$ $[-0.032,0.014]$ for the three seeds. Under EM
+returns $\dHA=-0.020$ $[-0.042,0.0005]$ (inconclusive). In the outcome check each writer picks its top-$\bar\Delta$
+sibling, whose return is measured on the independent continuations: SFT 0.280, CHV 0.276/0.271/0.288, mean sibling
+0.295; CHV minus SFT $-0.004$ $[-0.020,0.012]$, $-0.009$ $[-0.027,0.009]$, $+0.008$ $[-0.011,0.028]$. No writer's
+selected sibling had a higher return than the mean sibling.
+
+\textbf{Writer training.} Figure~\ref{fig:training}. The CHV reward stayed at about zero for all 100 updates in
+every seed (first vs.\ last ten updates: $0.0023\to0.0019$, $0.0011\to-0.0002$, $0.0011\to0.0000$), with about
+2--3\% of GRPO groups carrying no advantage. The writer did not increase the quantity it was trained on. The
+likelihood-gain writers increased their reward ($-0.057\to-0.038$ and similar) although about 77\% of their groups
+had no signal (failed source episodes receive zero reward). The share of skills copying source strings stayed between about 2\% and 8\%.
+A CHV run took about 3.4 H100-hours and a likelihood run about 1.2.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_training.pdf}
+\caption{Writer training curves. Rows: CHV, likelihood gain, single-seed diagnostics; columns: training signal
+(the reward term of each mode), share of skills that copy source strings, share of GRPO groups without
+advantage. Dashed: replication on the corrected bank.}
+\label{fig:training}
+\end{figure}
+
+\textbf{Is the measurement able to detect a signal?} Control skills leak hindsight on purpose and are scored by
+the same scorer: ``search for exactly'' the best (or worst) sibling's query, the gold answer, and, as a null, the
+gold answer of a different state (shuffled). On dev, the best-sibling control reached HA 0.684 and the
+worst-sibling control 0.372, against 0.525 for the shuffled control (best $-$ shuffled $+0.160$ $[0.092,0.212]$;
+Figure~\ref{fig:ha}). On the audit the effects are smaller but present: best $-$ shuffled $+0.083$
+$[0.024,0.112]$, worst $-$ shuffled $-0.186$ $[-0.230,-0.152]$. Every trained writer, by contrast, stays near
+0.5. Skills written by Qwen3-8B also did not beat the SFT writer on the audit ($+0.002$ $[-0.026,0.023]$; its dev
+gain of $+0.044$ did not replicate), and a kNN selector choosing a skill per state from a fixed library did not beat the best
+fixed skill ($+0.012$ $[-0.014,0.037]$), although a label-assisted per-state oracle shows headroom of $+0.18$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_ha_writers.pdf}
+\caption{Left: audit HA per writer, original and corrected training bank. Right: dev HA of the label-leaking
+controls (green: best sibling, answer; grey: shuffled; red: worst sibling) and the trained writers. Dotted: 0.5,
+the value of no skill.}
+\label{fig:ha}
+\end{figure}
+
+\textbf{Answer-masked sources (run after the audit, dev).} Masking every gold or agent answer string in the
+source episode changed HA for three of nine writers (SFT $+0.045$ $[0.012,0.081]$, CHV s43 $+0.054$
+$[0.011,0.089]$, likelihood s29 $-0.043$ $[-0.078,-0.0004]$; no multiplicity correction), in both directions.
+The writers almost never copy answers (gold mentioned in 0--0.8\% of skills), so these changes are not answer
+copying; they show that HA moves by up to about 0.05 when the source text is perturbed. Under masking,
+CHV $-$ SFT on dev was $-0.018$ $[-0.038,-0.003]$, the same sign as the audit.
+
+\textbf{Power (run after the audit).} Figure~\ref{fig:power}. Simulating the preregistered rule with 300 states,
+$R=16$ and three seeds, a true gain of exactly 0.08 is classified ``supported'' in 41\% (pilot model, EM) to 52\%
+(dev model, F1) of simulated audits: the rule requires the point estimate to reach 0.08, so power at the
+threshold cannot exceed about one half. Under no effect the rule reported harm in about 2\% of simulations. The
+observed audit interval (width 0.035) is half the simulated width or less, because the real writers share one base
+and are correlated, while the simulation draws independent noise. The observed result lies far below 0.08 under
+either width.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{fig_return_gaps.pdf}\\[2pt]
+\includegraphics[width=0.85\linewidth]{fig_power.pdf}
+\caption{Top: return-gap distribution of the HA labels (F1). Bottom: decisions of the preregistered rule in 500
+simulated audits per scenario, and the simulated 95\% interval width against the observed audit width.}
+\label{fig:gaps}\label{fig:power}
+\end{figure}
+
+\section{Replication on the corrected training bank}
+After the audit we found that the trained writers had used a HotpotQA-only training bank (a bank-limit prefix
+bug); dev, audit and the warm start were unaffected. A replication plan was fixed before training, and all six
+writers were retrained on the 320 NQ + 320 HotpotQA bank with everything else unchanged (about 15 H100-hours). The
+SFT audit skills were byte-identical to the original. The result was the same (Table~\ref{tab:primary}): $\dHA=-0.017$
+$[-0.0307,-0.0038]$, negative in all three seeds, evidence of harm; dev $+0.011$ $[-0.009,0.027]$; the CHV reward
+again stayed at about zero. This run reuses the audit labels and is exploratory; the training-bank error does
+not explain the negative result.
+
+\section{Discussion and limitations}
+Under the specified writer, scorer, tasks and budget, training the writer on counterfactual sibling returns did
+not produce skills that reorder a frozen model's actions toward higher returns on unseen questions, and on the
+audit the CHV writer was slightly worse than the untrained SFT writer. The most direct observation is that the CHV training
+reward did not increase: its mean stayed near zero throughout training, although almost every GRPO group had
+non-zero advantages, so whatever differences between skills GRPO exploited did not accumulate into a higher
+reward or a transferable effect. Two features of the setting make the reward small and noisy: the covariance of a
+squashed per-token likelihood shift with the return is small when skills move likelihoods little, and many target
+states have tied or nearly tied returns (Figure~\ref{fig:gaps}). These are explanations suggested by the diagnostics, not established
+causes.
+
+Limitations and deviations, all disclosed in the repository:
+\begin{enumerate}
+\item The original writers were trained on a HotpotQA-only bank; the corrected-bank replication gives the same
+result (Sec.~4).
+\item 296 of 300 audit states are first search decisions, so the result concerns the effect of a skill on the
+first query, not the use of experience after retrieval feedback.
+\item Returns are token F1 instead of EM (Amendment 1, before training); EM is reported as sensitivity.
+\item The answer-masked diagnostic and the power simulation were run after the audit, not before.
+\item Label reliability was insufficient (agreement 0.778), so practical equivalence was unavailable by design;
+the conclusion is a classification under the preregistered rule with a small effect at the boundary.
+\item Dev was used for many exploratory comparisons; only audit numbers are confirmatory. Several dev differences
+(e.g.\ the 8B writer's $+0.044$) shrank to about zero on the audit.
+\end{enumerate}
+
+\section{Conclusion}
+The preregistered Stage-1 hypothesis (an HA gain of at least 0.08 over the SFT writer) was not supported; the
+audit result is evidence of a small harm, $\dHA=-0.016$ $[-0.0346,-0.0001]$, and it replicated on the corrected
+training bank. The Stage-2 gate was not met, so conditional policy training did not start. A future writer
+objective would need a reward that varies across skills far more than the gate--return covariance did here.
+
+\section{Reproducibility}
+Code, job scripts, banks, all per-sibling scores, reports, tables and figures: \texttt{github.com/noxYJZeng/CHV},
+branch \texttt{stage1} (entry point \texttt{chv/README.md}). \texttt{bash chv/reproduce\_stage1\_analysis.sh}
+recomputes every analysis from the committed data on a CPU and compares it with the committed reports (all 75
+match). Model weights ($\pi_0$ and the evaluated writer adapters) are not in the repository; the evaluation jobs
+recorded their sha256 hashes (\texttt{results/**/inputs.sha256}), and \texttt{chv/scripts/archive\_weights.py}
+uploads them to a model hub and checks them against those hashes.
+
+\section*{References}\sloppy
+\begin{enumerate}[label={[\arabic*]},leftmargin=2em,itemsep=4pt]
+\item Jinyang Wu et al. SEED: Self-Evolving On-Policy Distillation for Agentic Reinforcement Learning. 2026. arXiv:2607.14777.
+\item Xu Xia et al. From Scoring to Acting: Outcome-Verified Comparative Self-Distillation for LLM Agents. 2026. arXiv:2607.27937.
+\item Tong Zhang et al. Teacher--Student Gaps Are Not Enough: Outcome-Guided On-Policy Distillation for Multi-Turn Autonomous Agents. 2026. arXiv:2609.35319.
+\item Xuan-Phi Nguyen et al. Privileged Likelihood Is Not Automatically Value: Three Checks for Token Credit in On-Policy Self-Distillation. 2026. arXiv:2608.09263.
+\item Junhao Shen et al. Progressive Agent Skill Generation via Reinforcement Learning. 2026. arXiv:2608.01678.
+\item Guibin Zhang et al. Latent On-Policy Self-Distillation. 2026. arXiv:2608.13040.
+\item Bowen Jin et al. Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning. 2025. arXiv:2503.09516.
+\item An Yang et al. Qwen3 Technical Report. 2025. arXiv:2505.09388.
+\end{enumerate}
+\end{document}

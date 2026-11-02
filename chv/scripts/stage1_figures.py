@@ -95,7 +95,7 @@ def fig_delta_ha(R: Path, out: Path) -> None:
             ("Dev, F1", R / "dev/report_f1.json", ""),
             ("Dev, F1, corrected bank", R / "stage1_rep/dev/report_primary_f1.json", ""),
             ("Dev, F1, answer-masked sources (D1)", M / "report_masked_chv_vs_sft.json", "_masked")]
-    fig, a = plt.subplots(figsize=(7.2, 3.0))
+    fig, a = plt.subplots(figsize=(7.2, 3.3))
     a.axvspan(-EQUIV, EQUIV, color="0.92", zorder=0, label=f"equivalence margin (+/-{EQUIV})")
     a.axvline(0, color="k", lw=0.6)
     a.axvline(TARGET, color="0.4", ls="--", lw=0.8, label=f"hypothesised gain {TARGET}")
@@ -111,7 +111,7 @@ def fig_delta_ha(R: Path, out: Path) -> None:
     a.set_yticks([-y for y in range(len(rows))], [r[0] for r in rows])
     a.set_xlim(-0.07, 0.125)
     a.set_xlabel("Delta_HA, CHV - SFT (dot: mean of 3 seeds; thick: 90% CI; thin: 95% CI; ticks: per seed)")
-    a.legend(fontsize=6.5, loc="upper right")
+    a.legend(fontsize=6.5, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
     save(fig, out, "fig_delta_ha")
 
 
@@ -150,7 +150,7 @@ def fig_return_gaps(R: Path, out: Path) -> None:
         g = load(G / f"return_gaps_{name}_f1.json")
         edges = np.asarray(g["bin_edges"])
         for a, key, title in ((ax[0], "state_gap", "per state: max G - min G (all states)"),
-                              (ax[1], "unequal_pair_gap", "per unequal-return pair (scored by HA): |G_a - G_b|")):
+                              (ax[1], "unequal_pair_gap", "per unequal-return pair: |G_a - G_b|")):
             h = np.asarray(g[key]["hist_counts"], float)
             a.stairs(h / h.sum(), edges, color=c, lw=1.2,
                      label=f"{name} ({g['n_states']} states, eligible {g['eligible_fraction']:.2f}; "
