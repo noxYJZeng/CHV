@@ -88,6 +88,7 @@ Scripts (`python -m chv.scripts.<name> --help`):
 | `stage1_tables` | All report tables from `results/` |
 | `stage1_figures` | All report figures from `results/` |
 | `compare_reports` | Recomputed vs committed report (used by the reproduction script) |
+| `archive_weights` | Pack, upload, verify and fetch the model weights (GitHub release `stage1-weights`) |
 
 ## Reproduce
 
@@ -176,13 +177,22 @@ The tests check:
 | `stage1_completion/` | `masked/` (D1) and `power/` (D2) |
 | `stage1_rep/` | Corrected-bank replication: dev and audit skills, Delta scores, reports |
 | `return_gaps/` | Return-gap distribution of the audit and dev labels (F1, EM) |
+| `weights_manifest.json` | Every archived weight file: path under `$DATA`, sha256, size, release assets |
 | `STAGE1_TABLES.md` | All tables |
 | `figures/` | `fig_training`, `fig_delta_ha`, `fig_ha_writers`, `fig_return_gaps`, `fig_power` (PDF + PNG) |
 
-Model weights (pi_0, writer LoRA adapters) are not in the repository. `chv/scripts/archive_weights.py`
-(`chv/ice/archive_weights.sbatch`) uploads them to the Hugging Face Hub, checks them against the hashes recorded by
-the evaluation jobs and writes `results/weights_manifest.json`; `ACTION=fetch` restores them into `$DATA`. They are on ICE under `$DATA/models` and
-`$DATA/chv/runs`; the input hashes of every evaluation are recorded in the `inputs.sha256` files.
+Model weights (pi_0 and the evaluated adapter of each of the 14 writer runs, with their configs and logs; 9.1 GB)
+are not in git but in the GitHub release
+[`stage1-weights`](https://github.com/noxYJZeng/CHV/releases/tag/stage1-weights) of this repository. Restore them
+into the layout the jobs expect (needs `gh auth login`; checks every file's sha256 against
+`results/weights_manifest.json`, whose hashes match those recorded by the evaluation jobs):
+
+```bash
+python -m chv.scripts.archive_weights fetch --data $DATA     # or: ACTION=fetch sbatch chv/ice/archive_weights.sbatch
+```
+
+On ICE they are also under `$DATA/models` and `$DATA/chv/runs`; the input hashes of every evaluation are recorded
+in the `inputs.sha256` files.
 
 ## Report section -> source
 

@@ -247,9 +247,10 @@ objective would need a reward that varies across skills far more than the gate--
 Code, job scripts, banks, all per-sibling scores, reports, tables and figures: \texttt{github.com/noxYJZeng/CHV},
 branch \texttt{stage1} (entry point \texttt{chv/README.md}). \texttt{bash chv/reproduce\_stage1\_analysis.sh}
 recomputes every analysis from the committed data on a CPU and compares it with the committed reports (all 75
-match). Model weights ($\pi_0$ and the evaluated writer adapters) are not in the repository; the evaluation jobs
-recorded their sha256 hashes (\texttt{results/**/inputs.sha256}), and \texttt{chv/scripts/archive\_weights.py}
-uploads them to a model hub and checks them against those hashes.
+match). Model weights ($\pi_0$ and the evaluated writer adapters, 9.1\,GB) are assets of the release
+\texttt{stage1-weights} of the same repository; \texttt{python -m chv.scripts.archive\_weights fetch --data
+\$DATA} restores them and checks every file against \texttt{results/weights\_manifest.json}, whose sha256 hashes
+match those recorded by the evaluation jobs.
 
 \section*{References}\sloppy
 \begin{enumerate}[label={[\arabic*]},leftmargin=2em,itemsep=4pt]
