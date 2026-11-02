@@ -229,3 +229,24 @@ CHV - SFT unmasked +0.0036 [-0.016, +0.025]; masked -0.0180 [-0.038, -0.003] (pe
 | best_fixed-none | -0.012 [-0.043, +0.019] | 0.48 / 0.05 / 0.47 |
 | knn_select-random | -0.004 [-0.025, +0.017] | 0.51 / 0.00 / 0.49 |
 
+## Measured compute (Slurm accounting, results/compute/stage1_jobs.tsv)
+
+GPU-hours = elapsed x allocated GPUs (H100 or H200), including failed and cancelled attempts. Proposal estimate for Stage 1: 150 H100-hours.
+
+| Phase | Jobs | GPU-hours | Not completed |
+|---|---|---|---|
+| 0 setup | 2 | 0.0 | 1 (0.0 GPU-h) |
+| 1 smoke test | 3 | 1.1 | 2 (0.8 GPU-h) |
+| 2 warm-start SFT | 1 | 0.5 | 0 (0.0 GPU-h) |
+| 2 warm-start data | 2 | 0.7 | 1 (0.1 GPU-h) |
+| 3 fork banks | 4 | 1.2 | 1 (0.1 GPU-h) |
+| 4 writer training (incl. pilot writer) | 26 | 17.4 | 8 (1.6 GPU-h) |
+| 5 dev diagnostics | 9 | 2.8 | 1 (0.1 GPU-h) |
+| 5 dev evaluation | 1 | 0.2 | 0 (0.0 GPU-h) |
+| 6 audit (once) | 2 | 0.6 | 1 (0.1 GPU-h) |
+| 7 post-audit diagnostics | 3 | 0.3 | 1 (0.3 GPU-h) |
+| 8 replication | 7 | 15.3 | 0 (0.0 GPU-h) |
+| total | 60 | 40.1 |  |
+
+Without the post-audit replication: 24.8 GPU-hours.
+

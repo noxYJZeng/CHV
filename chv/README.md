@@ -177,6 +177,7 @@ The tests check:
 | `stage1_completion/` | `masked/` (D1) and `power/` (D2) |
 | `stage1_rep/` | Corrected-bank replication: dev and audit skills, Delta scores, reports |
 | `return_gaps/` | Return-gap distribution of the audit and dev labels (F1, EM) |
+| `compute/stage1_jobs.tsv` | Slurm accounting of every Stage-1 job (phase, state, elapsed, GPUs); measured compute table |
 | `weights_manifest.json` | Every archived weight file: path under `$DATA`, sha256, size, release assets |
 | `STAGE1_TABLES.md` | All tables |
 | `figures/` | `fig_training`, `fig_delta_ha`, `fig_ha_writers`, `fig_return_gaps`, `fig_power` (PDF + PNG) |

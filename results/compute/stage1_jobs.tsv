@@ -1,0 +1,61 @@
+job_id	name	phase	state	elapsed_s	gpus	gpu_type	start
+6054335	chv-setup	0 setup	CANCELLED	800	0	-	2026-10-03T02:37:34
+6054696	chv-data	0 setup	COMPLETED	129	0	-	2026-10-03T02:52:52
+6221474	chv-smoke	1 smoke test	CANCELLED	1799	1	h200	2026-10-12T14:35:33
+6221921	chv-smoke	1 smoke test	FAILED	1049	1	h200	2026-10-12T15:07:47
+6223379	chv-smoke	1 smoke test	COMPLETED	1220	1	h200	2026-10-12T16:54:25
+6223380	chv-wsdata	2 warm-start data	FAILED	211	2	h100	2026-10-12T17:16:57
+6224024	chv-wsdata	2 warm-start data	COMPLETED	987	2	h200	2026-10-12T18:49:04
+6224025	chv-sft	2 warm-start SFT	COMPLETED	1626	1	h100	2026-10-12T19:06:35
+6224026	chv-banks	3 fork banks	COMPLETED	780	1	h200	2026-10-12T19:44:08
+6224027	chv-banks	3 fork banks	FAILED	520	1	h200	2026-10-12T20:12:11
+6227011	chv-banks	3 fork banks	COMPLETED	1528	1	h200	2026-10-12T20:25:42
+6227814	chv-writer	4 writer training (incl. pilot writer)	CANCELLED	999	1	h100	2026-10-12T21:24:17
+6227816	chv-writer	4 writer training (incl. pilot writer)	FAILED	385	1	h100	2026-10-12T21:32:17
+6227817	chv-writer	4 writer training (incl. pilot writer)	CANCELLED	128	1	h100	2026-10-12T21:38:48
+6227818	chv-writer	4 writer training (incl. pilot writer)	CANCELLED	519	1	h100	2026-10-12T21:32:17
+6228138	chv-writer	4 writer training (incl. pilot writer)	FAILED	2423	1	h100	2026-10-12T21:42:48
+6228139	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	10119	1	h100	2026-10-12T22:23:22
+6228140	chv-writer	4 writer training (incl. pilot writer)	FAILED	326	1	h100	2026-10-12T21:45:48
+6228141	chv-writer	4 writer training (incl. pilot writer)	FAILED	324	1	h100	2026-10-12T21:51:19
+6228142	chv-writer	4 writer training (incl. pilot writer)	FAILED	494	1	h100	2026-10-12T21:47:19
+6228143	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	12168	1	h100	2026-10-12T21:55:49
+6228144	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	4035	1	h100	2026-10-12T21:47:49
+6228145	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	444	1	h100	2026-10-12T22:55:24
+6228146	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	4383	1	h100	2026-10-12T21:56:49
+6228147	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	51	1	h100	2026-10-12T23:09:56
+6228148	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	4457	1	h100	2026-10-12T23:02:55
+6228149	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	111	1	h100	2026-10-13T00:17:32
+6228150	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	2861	1	h100	2026-10-12T23:10:56
+6228151	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	5045	1	h100	2026-10-12T23:59:30
+6228152	chv-eval-ha	5 dev evaluation	COMPLETED	892	1	h100	2026-10-13T03:49:57
+6228380	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	457	1	h100	2026-10-13T01:12:07
+6228381	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	12607	1	h100	2026-10-13T00:19:32
+6228382	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	95	1	h100	2026-10-13T01:19:07
+6228383	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	52	1	h100	2026-10-13T01:20:07
+6228384	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	53	1	h100	2026-10-13T01:21:07
+6228385	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	54	1	h100	2026-10-13T01:21:07
+6228386	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	51	1	h100	2026-10-13T01:22:08
+6228387	chv-writer	4 writer training (incl. pilot writer)	COMPLETED	90	1	h100	2026-10-13T01:23:38
+6235772	chv-controls	5 dev diagnostics	FAILED	410	1	h100	2026-10-13T09:37:50
+6235773	chv-controls	5 dev diagnostics	COMPLETED	728	1	h100	2026-10-13T09:37:50
+6235885	chv-controls	5 dev diagnostics	COMPLETED	241	1	h100	2026-10-13T09:50:51
+6235967	chv-banks	3 fork banks	COMPLETED	1357	1	h200	2026-10-13T14:45:41
+6236372	chv-diag-writers	5 dev diagnostics	COMPLETED	1347	1	h200	2026-10-13T11:48:57
+6236373	chv-candidates	5 dev diagnostics	COMPLETED	3311	1	h100	2026-10-13T10:22:52
+6238408	chv-diag-source	5 dev diagnostics	COMPLETED	733	1	h100	2026-10-13T12:46:02
+6238409	chv-reliability	5 dev diagnostics	COMPLETED	1496	1	h100	2026-10-13T12:46:02
+6239103	chv-diag-state	5 dev diagnostics	COMPLETED	841	1	h100	2026-10-13T13:23:04
+6275735	chv-knn	5 dev diagnostics	COMPLETED	975	1	h100	2026-10-14T22:00:00
+6283308	chv-audit-final	6 audit (once)	FAILED	371	1	h100	2026-10-15T13:38:15
+6283453	chv-audit-final	6 audit (once)	COMPLETED	1812	1	h100	2026-10-15T13:57:47
+6670302	chv-stage1-masked	7 post-audit diagnostics	FAILED	1109	1	h100	2026-10-30T05:57:22
+6670303	chv-stage1-power	7 post-audit diagnostics	COMPLETED	6421	0	-	2026-10-30T02:00:20
+6672278	chv-stage1-masked-an	7 post-audit diagnostics	COMPLETED	270	0	-	2026-10-30T06:23:54
+6673689	chv-writer-chv-17-fix	8 replication	COMPLETED	12288	1	h100	2026-10-30T13:09:54
+6673690	chv-writer-chv-29-fix	8 replication	COMPLETED	13084	1	h100	2026-10-30T13:30:55
+6673691	chv-writer-chv-43-fix	8 replication	COMPLETED	12795	1	h100	2026-10-30T17:10:44
+6673692	chv-writer-likelihood-17-fix	8 replication	COMPLETED	5006	1	h100	2026-10-30T17:25:45
+6673693	chv-writer-likelihood-29-fix	8 replication	COMPLETED	5555	1	h100	2026-10-30T20:44:01
+6673694	chv-writer-likelihood-43-fix	8 replication	COMPLETED	5242	1	h100	2026-10-30T21:38:05
+6673695	chv-stage1-rep-eval	8 replication	COMPLETED	1211	1	h100	2026-10-30T23:05:43

@@ -32,7 +32,9 @@ the preregistered rule classifies as evidence of harm (small effect, upper bound
 training reward stayed at about zero for all 100 updates in every seed. A replication on the corrected training
 bank gave the same decision ($-0.017$, $[-0.0307,-0.0038]$). Label-leaking control skills show that the measurement
 can detect a signal. The Stage-2 gate (dev $\dHA\ge0.05$) was not met, so the conditional policy-training stage
-did not start.
+did not start. HA measures how a skill reorders the frozen model's preferences over actions, not agent accuracy;
+downstream agent performance was not measured. Stage 1 was completed on its own, after a smoke test and pilots, in
+25 GPU-hours (40 with the replication), against an estimate of 150.
 \end{abstract}
 
 \section{Introduction}
@@ -92,6 +94,57 @@ for $R=4/8/16$), so $R=16$ was used and marked ``reliability insufficient''. Sib
 and HA were changed from EM to token F1, which raised the share of dev states with unequal returns from 45\% to
 70\%. EM results are reported as a sensitivity analysis.
 
+\section{Feasibility and scope}
+The proposal review asked for a smaller pilot first, for Stage~1 to be completable without the optional policy
+training, and for HA to be kept apart from downstream performance. This section reports how the project handled
+each point.
+
+\textbf{Pilots before scale.} Every expensive step was preceded by a small one, and throughput was measured on the
+way rather than assumed: a tiny end-to-end smoke run with the base model; the $R$ pilot on 64 training states,
+which fixed $R$ and led to Amendment~1 before any bank was built at scale; short pilot writer runs before the six
+100-update runs; and the dev evaluation with the Stage-2 gate before the audit, which was run once.
+
+\textbf{Measured compute.} Table~\ref{tab:compute} sums Slurm accounting for every Stage-1 job, including failed
+and cancelled attempts. Stage~1 used 24.8 GPU-hours (one H100 or H200 per job, two for warm-start annotation), about
+a sixth of the 150 H100-hours estimated in the proposal. Writer training dominated; building all fork banks took
+1.2 GPU-hours. The post-audit replication added 15.3.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrr}
+\toprule
+Phase & Jobs & GPU-hours \\
+\midrule
+Smoke test and setup & 5 & 1.1 \\
+Warm start (annotation, SFT) & 3 & 1.2 \\
+Fork banks (pilot, train, dev, audit, outcome continuations) & 4 & 1.2 \\
+Writer training (six full runs, two diagnostics, pilot runs) & 26 & 17.4 \\
+Dev evaluation and diagnostics & 10 & 3.0 \\
+Audit (once; one attempt failed at start-up) & 2 & 0.6 \\
+Post-audit diagnostics (answer masking; power simulation on CPU) & 3 & 0.3 \\
+\midrule
+Stage 1 total & 53 & 24.8 \\
+Corrected-bank replication (Sec.~5) & 7 & 15.3 \\
+\bottomrule
+\end{tabular}
+\caption{Measured GPU-hours of Stage 1 (\texttt{results/compute/stage1\_jobs.tsv}); proposal estimate 150
+H100-hours.}
+\label{tab:compute}
+\end{table}
+
+\textbf{Stage 1 is independent of policy training.} The actor and scorer are the frozen $\pi_0$ throughout
+Stage~1, so its question, data, training and audit need no policy update, and its conclusion does not depend on
+Stage~2. Stage~2 was conditional on the dev gate; the gate was not met and Stage~2 as proposed did not start.
+
+\textbf{HA is not downstream performance.} HA asks whether a skill shifts $\pi_0$'s likelihoods over sibling
+actions in the same order as their continuation returns. It is a property of the scorer's preferences at one
+decision, not the accuracy of an agent. We keep three levels apart: (i) the primary result is about HA only; (ii)
+the outcome check measures the return of the sibling a writer's skill would select, on continuations independent of
+the HA labels, which is closer to behaviour but still uses $\pi_0$ as the actor at a single decision; (iii) the
+accuracy of an agent trained or prompted with the skills was not measured, because that requires the policy
+training of Stage~2. A gain in HA would therefore not by itself have implied better agents, and the absence of a
+gain here does not show that no writer objective could improve downstream performance.
+
 \section{Results}
 \textbf{Labels.} On the audit, 72\% of states have an unequal-return pair under F1 (43\% under EM). Audit split-half
 agreement is 0.778 ($<0.8$), so practical equivalence cannot be concluded whatever the interval.
@@ -132,7 +185,7 @@ EM sensitivity & $-0.020$ $[-0.042,+0.0005]$, inconclusive & $-0.018$ $[-0.034,-
 Dev $\dHA$ (Stage-2 gate $\ge0.05$) & $+0.004$ $[-0.016,+0.025]$, not met & $+0.011$ $[-0.009,+0.027]$ \\
 \bottomrule
 \end{tabular}
-\caption{Primary analysis, 300 audit states, F1 returns. The replication (Sec.~4) reuses the audit labels and is
+\caption{Primary analysis, 300 audit states, F1 returns. The replication (Sec.~5) reuses the audit labels and is
 exploratory.}
 \label{tab:primary}
 \end{table}
@@ -226,7 +279,7 @@ causes.
 Limitations and deviations, all disclosed in the repository:
 \begin{enumerate}
 \item The original writers were trained on a HotpotQA-only bank; the corrected-bank replication gives the same
-result (Sec.~4).
+result (Sec.~5).
 \item 296 of 300 audit states are first search decisions, so the result concerns the effect of a skill on the
 first query, not the use of experience after retrieval feedback.
 \item Returns are token F1 instead of EM (Amendment 1, before training); EM is reported as sensitivity.
@@ -240,7 +293,8 @@ the conclusion is a classification under the preregistered rule with a small eff
 \section{Conclusion}
 The preregistered Stage-1 hypothesis (an HA gain of at least 0.08 over the SFT writer) was not supported; the
 audit result is evidence of a small harm, $\dHA=-0.016$ $[-0.0346,-0.0001]$, and it replicated on the corrected
-training bank. The Stage-2 gate was not met, so conditional policy training did not start. A future writer
+training bank. The result concerns HA, the ordering of actions under the frozen model; downstream agent
+performance was not measured. The Stage-2 gate was not met, so conditional policy training did not start. A future writer
 objective would need a reward that varies across skills far more than the gate--return covariance did here.
 
 \section{Reproducibility}

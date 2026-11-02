@@ -157,6 +157,28 @@ def return_gaps(R: Path) -> str:
             + "\n")
 
 
+def compute(R: Path) -> str:
+    import csv
+    rows = list(csv.DictReader((R / "compute/stage1_jobs.tsv").open(), delimiter="\t"))
+    agg: Dict[str, List[float]] = {}
+    for x in rows:
+        h = int(x["elapsed_s"]) * int(x["gpus"]) / 3600
+        a = agg.setdefault(x["phase"], [0, 0.0, 0, 0.0])
+        a[0] += 1
+        a[1] += h
+        if x["state"] != "COMPLETED":
+            a[2] += 1
+            a[3] += h
+    out = [[k, str(int(v[0])), f"{v[1]:.1f}", f"{int(v[2])} ({v[3]:.1f} GPU-h)"] for k, v in sorted(agg.items())]
+    tot = sum(v[1] for v in agg.values())
+    rep = sum(v[1] for k, v in agg.items() if "replication" in k)
+    out.append(["total", str(len(rows)), f"{tot:.1f}", ""])
+    return ("## Measured compute (Slurm accounting, results/compute/stage1_jobs.tsv)\n\nGPU-hours = elapsed x allocated "
+            "GPUs (H100 or H200), including failed and cancelled attempts. Proposal estimate for Stage 1: 150 H100-hours.\n\n"
+            + table(["Phase", "Jobs", "GPU-hours", "Not completed"], out)
+            + f"\nWithout the post-audit replication: {tot - rep:.1f} GPU-hours.\n\n")
+
+
 def audit_diag(R: Path) -> str:
     D = R / "audit_final/diag"
     rows = []
@@ -193,7 +215,7 @@ def main():
                           "Audit primary analysis (original = preregistered, confirmatory; corrected bank = exploratory "
                           "replication)", outcome=True),
              dev_primary(R),
-             dev(R), training(R), masked(R), power(R), audit_diag(R)]
+             dev(R), training(R), masked(R), power(R), audit_diag(R), compute(R)]
     text = "".join(parts)
     if args.out:
         Path(args.out).write_text(text)
