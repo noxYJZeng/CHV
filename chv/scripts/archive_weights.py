@@ -121,7 +121,8 @@ def gh(*args: str, capture: bool = False) -> str:
 
 def remote_assets(tag: str) -> Dict[str, dict]:
     repo = gh("repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner", capture=True).strip()
-    out = gh("api", "--paginate", f"repos/{repo}/releases/tags/{tag}", "-q", ".assets[] | @json", capture=True)
+    rid = gh("api", f"repos/{repo}/releases/tags/{tag}", "-q", ".id", capture=True).strip()
+    out = gh("api", "--paginate", f"repos/{repo}/releases/{rid}/assets?per_page=100", "-q", ".[] | @json", capture=True)
     return {a["name"]: a for a in map(json.loads, out.split())}
 
 
