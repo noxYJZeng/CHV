@@ -45,3 +45,29 @@ def test_stage1_figures_draw_all(tmp_path):
     names = {p.stem for p in tmp_path.glob("fig_*.pdf")}
     assert names == {"fig_training", "fig_delta_ha", "fig_ha_writers", "fig_return_gaps", "fig_power"}
     assert all((tmp_path / f"{n}.png").stat().st_size > 10_000 for n in names)
+
+
+def test_archive_weights_split_and_reassemble(tmp_path, monkeypatch):
+    import hashlib
+    import json
+
+    import chv.scripts.archive_weights as aw
+
+    data, stage = tmp_path / "data", tmp_path / "stage"
+    big = bytes(range(256)) * 41  # 10,496 bytes -> 3 parts of at most 4,096
+    (data / aw.PI0_DIR).mkdir(parents=True)
+    (data / aw.PI0_DIR / "model.safetensors").write_bytes(big)
+    for run, upd in aw.WRITERS.items():
+        (data / "chv/runs" / run / upd).mkdir(parents=True)
+        for n in ("config.json", "log.jsonl"):
+            (data / "chv/runs" / run / n).write_text(run)
+        (data / "chv/runs" / run / upd / "adapter_model.safetensors").write_bytes(run.encode())
+    monkeypatch.setattr(aw, "PART", 4096)
+    monkeypatch.setattr(aw, "recorded_hashes", lambda: {f"{aw.PI0_DIR}/model.safetensors": {hashlib.sha256(big).hexdigest()}})
+    aw.pack(data, stage)
+    m = json.loads((stage / "weights_manifest.json").read_text())
+    e = next(x for x in m["files"] if x["path"].endswith("model.safetensors"))
+    assert [p["asset"] for p in e["parts"]] == [f"pi0__model.safetensors.part{i:02d}" for i in range(3)]
+    assert b"".join((stage / p["asset"]).read_bytes() for p in e["parts"]) == big
+    assert len(m["files"]) == 1 + 3 * len(aw.WRITERS)
+    assert all("/" not in p["asset"] for x in m["files"] for p in x["parts"])
