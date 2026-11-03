@@ -18,9 +18,9 @@ Rules (PLAN.md Sec. 5, 7):
 ## 0. Prerequisites
 
 - GitHub access to `noxYJZeng/CHV` (private; Xilu adds you), and `git` on ICE with an SSH key or `gh auth login`.
-- About 120 GiB free in `~/scratch` (check with `pace-quota`). That covers the base model 8 GB, the annotator Qwen3-8B
-  16 GB, pi_0 16 GB (fp32), the SFT checkpoints about 50 GB (deleted in step 3) and the banks and runs. Add 80 GiB if
-  you download your own retrieval index (step 1, option B).
+- About 200 GiB free in `~/scratch` at the peak (check with `pace-quota`; the quota is 300 GiB). That covers
+  the environments 20 GB, the retrieval index and corpus 79 GB, the base model 8 GB, the annotator Qwen3-8B
+  16 GB, pi_0 16 GB (fp32), the SFT checkpoints about 50 GB (deleted in step 3) and the banks and runs.
 
 ## 1. Code and environments
 
@@ -29,32 +29,44 @@ cd ~/scratch && git clone git@github.com:noxYJZeng/CHV.git CHV_scale && cd CHV_s
 git checkout stage1 && git switch -c scale-4b
 ```
 
-Option A (recommended, same software as the 1.7B run): use Xilu's environments and retrieval index read-only. Xilu
-grants read access first. Add these lines to `~/.bashrc`, then log in again:
+Everything runs in your own account: your own environments, retrieval index and models.
+
+Environments (one CPU job, about 1-2 hours, about 20 GB in `~/scratch/conda-envs`). They get the exact package
+versions of the 1.7B run from `chv/scale/versions/`:
 
 ```bash
-export ENVS=/storage/ice1/2/8/xzeng97/conda-envs                  # sdar (vLLM 0.11.0, peft) and retriever (faiss)
-export SEARCHR1_DIR=/storage/ice1/2/8/xzeng97/data/searchR1       # e5_Flat.index, wiki-18.jsonl
-export HF_HOME=$HOME/scratch/.cache/huggingface                     # your own model cache
+sbatch -p ice-cpu -c 8 --mem=32G -t 03:00:00 -o slurm-envs-%j.out --wrap "bash chv/ice/build_envs.sh"
+# when the log ends with BUILD_ENVS_DONE:
+bash chv/ice/setup_envs.sh          # must print "ok: vllm 0.11.0 ..." and "verl from <this checkout>/verl/..."
 ```
 
-Option B: build your own environments with the package versions in `chv/scale/env/` (Xilu adds them from the
-1.7B environments) and download the index as in the top-level `README.md` ("Download the index"). Tell Xilu if you use option B, because it is a disclosed deviation.
-
-Check:
+Retrieval index and corpus (Search-R1's E5 index of wiki-18, 79 GB; login node, about 1 hour; the parts are
+appended and deleted one at a time so the peak stays near 100 GB):
 
 ```bash
-bash chv/ice/setup_envs.sh          # prints "ok: vllm 0.11.0 ..." and "verl from .../CHV_scale/verl/..."
-ls -l $SEARCHR1_DIR/e5_Flat.index $SEARCHR1_DIR/wiki-18.jsonl
+D=$HOME/scratch/data/searchR1 && mkdir -p $D
+~/scratch/conda-envs/retriever/bin/python examples/search/searchr1_download.py --local_dir $D
+cat $D/part_aa > $D/e5_Flat.index && rm $D/part_aa && cat $D/part_ab >> $D/e5_Flat.index && rm $D/part_ab
+gzip -d $D/wiki-18.jsonl.gz
+ls -l $D    # e5_Flat.index 64559075373 bytes, wiki-18.jsonl 14393579520 bytes (the sizes of the 1.7B run)
+```
+
+Add to `~/.bashrc`, then log in again:
+
+```bash
+export ENVS=$HOME/scratch/conda-envs SEARCHR1_DIR=$HOME/scratch/data/searchR1 HF_HOME=$HOME/scratch/.cache/huggingface
 ```
 
 Download the models once (login node, about 10 minutes):
 
 ```bash
 $ENVS/sdar/bin/huggingface-cli download Qwen/Qwen3-4B
-$ENVS/sdar/bin/huggingface-cli download Qwen/Qwen3-8B
+$ENVS/sdar/bin/huggingface-cli download Qwen/Qwen3-8B      # warm-start annotator
 $ENVS/sdar/bin/huggingface-cli download intfloat/e5-base-v2   # query encoder of the retriever (0.4 GB)
 ```
+
+If any of this fails and the AI cannot fix it without changing a version, tell Xilu: a different package version is
+a disclosed deviation.
 
 ## 2. Data and question pools (CPU, 5 minutes)
 

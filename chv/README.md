@@ -170,7 +170,8 @@ The tests check:
 ### D. Model-scale extension (ICE)
 
 `chv/scale/PLAN.md` fixes the design, and `chv/scale/README_4B.md` / `README_8B.md` are the step-by-step runbooks.
-`chv/ice/scale.sh` holds the per-scale settings (base model, `$DATA`, GPUs). `chv/ice/submit_scale.sh` submits
+`chv/ice/build_envs.sh` builds the two environments with the 1.7B package versions (`chv/scale/versions/`, from
+`chv/ice/export_envs.sh`). `chv/ice/scale.sh` holds the per-scale settings (base model, `$DATA`, GPUs). `chv/ice/submit_scale.sh` submits
 `PHASE=warmstart|main|writer|audit` with dependencies, two jobs at a time. `chv/scripts/scale_profile.py` projects
 the cost after the warm-start phase. `chv/ice/scale_audit.sbatch` is the one audit per scale.
 `chv/ice/collect_scale.sh` copies outputs into `results/scale_<scale>/`, and `chv/scripts/scale_tables.py` builds

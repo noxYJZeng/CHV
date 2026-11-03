@@ -7,6 +7,7 @@ source chv/ice/config.sh
 "$PY_CHV" - <<'PY'
 import vllm, peft, torch, transformers
 import chv.writer_trainer, seed.prompting, verl.trainer.ppo.core_algos as c
-assert "/CHV/" in c.__file__, c.__file__
+import os
+assert c.__file__.startswith(os.getcwd() + "/"), c.__file__  # this checkout's verl, not an installed copy
 print("ok: vllm", vllm.__version__, "peft", peft.__version__, "torch", torch.__version__, "verl from", c.__file__)
 PY
