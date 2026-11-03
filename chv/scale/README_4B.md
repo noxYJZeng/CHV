@@ -1,6 +1,6 @@
 # Stage 1 at Qwen3-4B: runbook
 
-Owner: ________ (fill in). Questions and anything unexpected: Xilu.
+Owner: Jiawen Chen. Questions and anything unexpected: Xilu Zeng.
 
 You run the complete Stage 1 with Qwen3-4B in place of Qwen3-1.7B, on your own ICE account. The design is fixed in
 `chv/scale/PLAN.md`; read it once before starting. You change no setting: every command below is complete. The 8B

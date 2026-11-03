@@ -1,6 +1,7 @@
 # Model-scale extension of Stage 1: plan (fixed 2026-11-02, before any scale job ran)
 
-Runbooks: `chv/scale/README_4B.md` (Qwen3-4B) and `chv/scale/README_8B.md` (Qwen3-8B). This plan is the same for
+Runbooks: `chv/scale/README_4B.md` (Qwen3-4B, run by Jiawen Chen) and `chv/scale/README_8B.md` (Qwen3-8B, run by
+Guohuan Feng). This plan is the same for
 both; it may be amended only by a dated entry at the end of this file, before the audit of the scale concerned.
 
 ## 1. Question
