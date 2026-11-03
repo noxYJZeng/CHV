@@ -48,11 +48,12 @@ bash chv/ice/setup_envs.sh          # prints "ok: vllm 0.11.0 ..." and "verl fro
 ls -l $SEARCHR1_DIR/e5_Flat.index $SEARCHR1_DIR/wiki-18.jsonl
 ```
 
-Download the two models once (login node, about 10 minutes):
+Download the models once (login node, about 10 minutes):
 
 ```bash
 $ENVS/sdar/bin/huggingface-cli download Qwen/Qwen3-4B
 $ENVS/sdar/bin/huggingface-cli download Qwen/Qwen3-8B
+$ENVS/sdar/bin/huggingface-cli download intfloat/e5-base-v2   # query encoder of the retriever (0.4 GB)
 ```
 
 ## 2. Data and question pools (CPU, 5 minutes)
