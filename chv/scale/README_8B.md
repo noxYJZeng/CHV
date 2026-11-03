@@ -33,8 +33,8 @@ Option A (recommended, same software as the 1.7B run): use Xilu's environments a
 grants read access first. Add these lines to `~/.bashrc`, then log in again:
 
 ```bash
-export ENVS=/home/hice1/xzeng97/scratch/conda-envs                  # sdar (vLLM 0.11.0, peft) and retriever (faiss)
-export SEARCHR1_DIR=/home/hice1/xzeng97/scratch/data/searchR1       # e5_Flat.index, wiki-18.jsonl
+export ENVS=/storage/ice1/2/8/xzeng97/conda-envs                  # sdar (vLLM 0.11.0, peft) and retriever (faiss)
+export SEARCHR1_DIR=/storage/ice1/2/8/xzeng97/data/searchR1       # e5_Flat.index, wiki-18.jsonl
 export HF_HOME=$HOME/scratch/.cache/huggingface                     # your own model cache
 ```
 
