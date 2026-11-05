@@ -1,0 +1,471 @@
+{
+ "n_pool": 640,
+ "n_forks": 564,
+ "max_tries": 4,
+ "tries_histogram": {
+  "1": 346,
+  "2": 129,
+  "3": 59,
+  "4": 30
+ },
+ "excluded": [
+  {
+   "qid": "hotpotqa-90403",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "hotpotqa-100626",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "hotpotqa-110360",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "hotpotqa-83236",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "hotpotqa-133234",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "hotpotqa-150920",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "hotpotqa-154217",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "hotpotqa-132978",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "hotpotqa-156663",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "hotpotqa-136275",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "hotpotqa-99953",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "hotpotqa-123185",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "hotpotqa-140527",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 2
+  },
+  {
+   "qid": "hotpotqa-111298",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "hotpotqa-87144",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "hotpotqa-139936",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "hotpotqa-116499",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "hotpotqa-129969",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-31973",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-26349",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-55123",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-50115",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-58803",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-48263",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-10084",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 2
+  },
+  {
+   "qid": "nq-64769",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-8494",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-26759",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-21710",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-15330",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-68434",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-56186",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-39643",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-33155",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-32818",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-69057",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-64352",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-26063",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-70523",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-1157",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-1457",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-22981",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-45640",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 2
+  },
+  {
+   "qid": "nq-73854",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-41589",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-54938",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-63157",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-46557",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-10894",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-31029",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-16378",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-1015",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-10095",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-109",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-45473",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-31291",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-14664",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-36033",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 3
+  },
+  {
+   "qid": "nq-45740",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-73371",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-14133",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-67418",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-26124",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-78057",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-71403",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-13835",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-47734",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-76071",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-11520",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-62097",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-57017",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-76361",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-36272",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-8575",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-48188",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-8363",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  }
+ ],
+ "fork_rule": "search",
+ "layer_availability": null
+}

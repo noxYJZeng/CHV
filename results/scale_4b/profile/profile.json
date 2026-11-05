@@ -1,0 +1,136 @@
+{
+ "scale": "4b",
+ "seconds_per_update_chv": 166.7059383392334,
+ "ref_seconds_per_update_chv_1p7b": 117.51584219932556,
+ "throughput_ratio_vs_1p7b": 1.4185826797417969,
+ "startup_s": 224.64638471603394,
+ "rows": [
+  {
+   "item": "smoke",
+   "kind": "measured",
+   "jobs": 1,
+   "gpus": 1,
+   "gpu_h": 0.3869444444444444
+  },
+  {
+   "item": "wsdata",
+   "kind": "measured",
+   "jobs": 1,
+   "gpus": 2,
+   "gpu_h": 0.6677777777777778
+  },
+  {
+   "item": "sft",
+   "kind": "measured",
+   "jobs": 1,
+   "gpus": 1,
+   "gpu_h": 2.628888888888889
+  },
+  {
+   "item": "bank-pilot",
+   "kind": "measured",
+   "jobs": 1,
+   "gpus": 1,
+   "gpu_h": 0.31666666666666665
+  },
+  {
+   "item": "bank-train",
+   "kind": "measured",
+   "jobs": 1,
+   "gpus": 1,
+   "gpu_h": 0.35805555555555557
+  },
+  {
+   "item": "profile",
+   "kind": "measured",
+   "jobs": 1,
+   "gpus": 1,
+   "gpu_h": 0.29583333333333334
+  },
+  {
+   "item": "bank-dev",
+   "kind": "projected",
+   "jobs": 1,
+   "gpus": 1,
+   "gpu_h": 0.14322222222222222,
+   "fits_limit": true
+  },
+  {
+   "item": "bank-audit",
+   "kind": "projected",
+   "jobs": 1,
+   "gpus": 1,
+   "gpu_h": 0.6713541666666667,
+   "fits_limit": true
+  },
+  {
+   "item": "writer-chv x3",
+   "kind": "projected",
+   "jobs": 3,
+   "gpus": 1,
+   "gpu_h": 14.079366848866144,
+   "hours_per_run": 4.693122282955382,
+   "links_per_run": 1
+  },
+  {
+   "item": "writer-likelihood x3",
+   "kind": "projected",
+   "jobs": 3,
+   "gpus": 1,
+   "gpu_h": 5.821347552445483,
+   "hours_per_run": 1.9404491841484945,
+   "links_per_run": 1
+  },
+  {
+   "item": "writer-same_question x1",
+   "kind": "projected",
+   "jobs": 1,
+   "gpus": 1,
+   "gpu_h": 1.1566223898402146,
+   "hours_per_run": 1.1566223898402146,
+   "links_per_run": 1
+  },
+  {
+   "item": "writer-trajectory x1",
+   "kind": "projected",
+   "jobs": 1,
+   "gpus": 1,
+   "gpu_h": 1.8796010377437276,
+   "hours_per_run": 1.8796010377437276,
+   "links_per_run": 1
+  },
+  {
+   "item": "eval-dev",
+   "kind": "projected",
+   "jobs": 1,
+   "gpus": 1,
+   "gpu_h": 0.3514932639804675
+  },
+  {
+   "item": "controls",
+   "kind": "projected",
+   "jobs": 1,
+   "gpus": 1,
+   "gpu_h": 0.2868689419033411
+  },
+  {
+   "item": "masked",
+   "kind": "projected",
+   "jobs": 1,
+   "gpus": 1,
+   "gpu_h": 1.4185826797417969
+  },
+  {
+   "item": "audit",
+   "kind": "projected",
+   "jobs": 1,
+   "gpus": 1,
+   "gpu_h": 0.47719545143536557
+  }
+ ],
+ "total_gpu_h": 30.939821221512098,
+ "budget_gpu_h": 100.0,
+ "writer_links": 1,
+ "wall_h_without_queue": 16.411789291530624,
+ "go": true
+}

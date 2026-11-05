@@ -1,0 +1,7 @@
+job_id	name	state	elapsed_s	alloc_tres	start
+6790740	chv4b-smoke	COMPLETED	1393	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=200G,node=1	2026-11-03T19:46:36
+6790741	chv4b-wsdata	COMPLETED	1202	billing=16,cpu=16,gres/gpu:h200=2,gres/gpu=2,mem=200G,node=1	2026-11-03T22:18:31
+6790742	chv4b-sft	COMPLETED	9464	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=96G,node=1	2026-11-04T00:30:31
+6790743	chv4b-bank-pilot	COMPLETED	1140	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=200G,node=1	2026-11-04T06:11:36
+6790744	chv4b-bank-train	COMPLETED	1289	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=200G,node=1	2026-11-04T06:43:13
+6790745	chv4b-profile	COMPLETED	1065	billing=16,cpu=16,gres/gpu:h100=1,gres/gpu=1,mem=96G,node=1	2026-11-04T07:06:17
