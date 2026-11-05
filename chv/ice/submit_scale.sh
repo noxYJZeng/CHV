@@ -15,7 +15,9 @@ mkdir -p "$DATA/logs" "$DATA/chv"
 log="$DATA/logs/scale_jobs.txt"; echo "== $(date) SCALE=$SCALE PHASE=${PHASE:-} $(git rev-parse --short HEAD)" >> "$log"
 sub() {  # name, sbatch args...: submit, log, print the id
   local name=$1; shift; local id
-  id=$(sbatch --parsable "${EXCLUDE[@]}" -J "chv${SCALE}-$name" "$@"); echo "$name $id" >> "$log"
+  id=$(sbatch --parsable "${EXCLUDE[@]}" -J "chv${SCALE}-$name" "$@") || return
+  [[ "$id" =~ ^[0-9]+$ ]] || { echo "Invalid sbatch job id: $id" >&2; return 1; }
+  echo "$name $id" >> "$log"
   { echo "$name $id" >&2; } 2>/dev/null || true; echo "$id"; }
 after() { [ -n "$1" ] && echo "--dependency=afterok:$1" || true; }
 reached() {  # step: true when the step is START_AT or comes after it
