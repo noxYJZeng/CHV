@@ -130,3 +130,9 @@ for both scales and all banks (train, dev, audit), without any HA result of a sc
   label is read) instead of 300;
 - disclosure: at a larger scale the analysed states are the questions on which that pi_0 still searches before
   answering. The scale comparison (Sec. 6) is therefore over partly different question sets and stays descriptive.
+
+**A2 (2026-11-05, 8B before the warm-start phase).** Infrastructure only. The 8B run uses Xilu's `sdar` and
+`retriever` environments of the 1.7B run (read access for the 8B account) instead of a rebuilt copy, because the
+scratch quota of that account cannot be raised. The package versions are those of `chv/scale/versions/` by
+construction. The SFT job deletes earlier epoch checkpoints once a later one is complete (commit 4d4d834); training
+and pi_0 are unchanged.

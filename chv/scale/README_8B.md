@@ -18,7 +18,7 @@ Rules (PLAN.md Sec. 5, 7):
 ## 0. Prerequisites
 
 - GitHub access to `noxYJZeng/CHV` (private; Xilu adds you), and `git` on ICE with an SSH key or `gh auth login`.
-- About 110 GiB free in `~/scratch` at the peak, plus 79 GB if you download the retrieval index and corpus (an
+- About 110 GiB free in `~/scratch` at the peak (about 90 GiB with the shared environments of step 1), plus 79 GB if you download the retrieval index and corpus (an
   existing copy with the sizes of step 1 can be reused: point `SEARCHR1_DIR` at it). Check with `pace-quota`; the
   quota is 300 GiB and cannot be raised.
   That covers the environments 20 GB, Qwen3-8B 16 GB (base model and annotator are the same model here), the SFT
@@ -35,7 +35,12 @@ git checkout stage1 && git switch -c scale-8b
 
 Everything runs in your own account: your own environments, retrieval index and models.
 
-Environments (one CPU job, about 1-2 hours, about 20 GB in `~/scratch/conda-envs`). They get the exact package
+Shared environments (8B, decided 2026-11-05 because of the scratch quota): Xilu's `sdar` and `retriever`
+environments, the ones of the 1.7B run, are readable by `gfeng46`. Use them instead of building your own: set
+`ENVS=/storage/ice1/2/8/xzeng97/conda-envs` in `~/.bashrc` below, skip the `build_envs.sh` job and run only
+`bash chv/ice/setup_envs.sh`. Do not install anything into them (they are read-only for you). This saves 20 GB.
+
+Environments, only if you build your own (one CPU job, about 1-2 hours, about 20 GB in `~/scratch/conda-envs`). They get the exact package
 versions of the 1.7B run from `chv/scale/versions/`:
 
 ```bash
