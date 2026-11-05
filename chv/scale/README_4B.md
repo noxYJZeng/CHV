@@ -18,9 +18,12 @@ Rules (PLAN.md Sec. 5, 7):
 ## 0. Prerequisites
 
 - GitHub access to `noxYJZeng/CHV` (private; Xilu adds you), and `git` on ICE with an SSH key or `gh auth login`.
-- About 200 GiB free in `~/scratch` at the peak (check with `pace-quota`; the quota is 300 GiB). That covers
-  the environments 20 GB, the retrieval index and corpus 79 GB, the base model 8 GB, the annotator Qwen3-8B
-  16 GB, pi_0 16 GB (fp32), the SFT checkpoints about 50 GB (deleted in step 3) and the banks and runs.
+- About 85 GiB free in `~/scratch` at the peak, plus 79 GB if you download the retrieval index and corpus (an
+  existing copy with the sizes of step 1 can be reused: point `SEARCHR1_DIR` at it). Check with `pace-quota`; the
+  quota is 300 GiB and cannot be raised.
+  That covers the environments 20 GB, the base model 8 GB, the annotator Qwen3-8B 16 GB, the SFT checkpoints at most 32 GB
+  (two fp32 epochs; the last one is pi_0, earlier ones are deleted during the job) and the banks and runs (a few GB).
+  The peak is during the SFT job; a full quota makes the checkpoint write fail.
 
 ## 1. Code and environments
 
@@ -103,7 +106,8 @@ If a job fails, read its log. For an infrastructure failure, resubmit from that 
 pilot, train and profile. An OOM in `sft` on one H200 is fixed by running on two GPUs: add `SFT_NPROC=2` and change
 `SFT_RES` in `chv/ice/scale.sh` to `gpu:h200:2`. That is an infrastructure change; commit it and tell Xilu.
 
-Free the SFT checkpoints once pi_0 exists (pi_0 is a separate export):
+The SFT job keeps only the last epoch checkpoint, and pi_0 is a hard link to it. Once pi_0 exists, remove the
+checkpoint directory (frees nothing while the hard link exists, but leaves one copy):
 
 ```bash
 ls $DATA/models/outputs/sft/ && rm -rf $DATA/models/outputs/sft/*/global_step_*

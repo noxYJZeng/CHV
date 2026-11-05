@@ -41,4 +41,5 @@ else
   $R install -q --extra-index-url https://download.pytorch.org/whl/cu124 -r <(pins retriever "faiss|numpy|mkl_fft|mkl_random|torch")
   "$ENVS/retriever/bin/python" -c "import faiss, torch; print('ok: faiss', faiss.__version__, 'torch', torch.__version__)"
 fi
+conda clean -y -q -a   # empty the package cache in $CONDA_PKGS_DIRS (several GB)
 echo BUILD_ENVS_DONE
