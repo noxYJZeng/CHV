@@ -95,7 +95,7 @@ Each job writes `slurm-chv8b-<step>-<id>.out` in the repository root. Checks:
 | wsdata | `$DATA/chv/sft/stats.json` exists (about 900 SFT examples; the annotator Qwen3-8B is also the base model at this scale, fixed in PLAN.md Sec. 2) |
 | sft | `$DATA/models/qwen3-8b-chv-sft/config.json` exists |
 | bank-pilot | `$DATA/chv/banks/r_choice.json` exists; note R and "reliable" |
-| bank-train | `$DATA/chv/banks/train.jsonl` has 640 lines (`wc -l`) |
+| bank-train | `$DATA/chv/banks/train.jsonl` exists; up to 640 lines (`wc -l`). Questions where pi_0 never searches before answering are excluded and listed in `train.exclusions.json` (PLAN.md Amendment A1): expected, not a failure |
 | profile | `$DATA/chv/runs/writer_chv_s17_profile/update_5/` exists |
 
 If a job fails, read its log. For an infrastructure failure, resubmit from that step:

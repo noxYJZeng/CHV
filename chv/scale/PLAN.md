@@ -115,4 +115,18 @@ archived like the 1.7B weights.
 
 ## Amendments
 
-(none)
+**A1 (2026-11-05, 4B after the warm-start phase, before any dev, audit or writer job of either scale).** Fork-state
+exclusions. The 4B training bank kept 564 of 640 questions (NQ 262, HotpotQA 302): for 76 questions (NQ 58,
+HotpotQA 18) pi_0 made no non-final search decision in 4 episodes (72 of them answered in the first turn), and they
+were excluded by the unchanged rule of `chv/fork.py` (re-sample up to `max_tries` = 4, then exclude). At 1.7B this
+rule never excluded a question (640 / 128 / 300 kept), so Sec. 2 stated the bank sizes as fixed numbers. Decided,
+for both scales and all banks (train, dev, audit), without any HA result of a scale seen:
+- the exclusions are accepted; no bank is topped up with other questions and `max_tries` is not changed. The audit
+  and dev pools are fixed question IDs, so topping up is not possible there, and the training bank follows the same
+  rule. "Bank sizes are never reduced" (Sec. 3) refers to the fallbacks, not to this rule;
+- each bank's kept count per data source and its excluded questions (`*.exclusions.json`) are committed and
+  reported next to the results;
+- the power and interval-width simulation uses the number of states of that scale's audit bank (a line count; no
+  label is read) instead of 300;
+- disclosure: at a larger scale the analysed states are the questions on which that pi_0 still searches before
+  answering. The scale comparison (Sec. 6) is therefore over partly different question sets and stays descriptive.
