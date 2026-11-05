@@ -123,7 +123,7 @@ else
     )
 fi
 
-torchrun --standalone --nnodes=1 --nproc_per_node="$NPROC_PER_NODE" \
+python -m torch.distributed.run --standalone --nnodes=1 --nproc_per_node="$NPROC_PER_NODE" \
     -m verl.trainer.fsdp_sft_trainer \
     "${trainer_args[@]}" \
     "$@" \

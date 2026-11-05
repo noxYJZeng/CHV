@@ -111,7 +111,7 @@ start_retriever() {  # [gpu index within the job, default 0]; exports SEARCH_URL
 
 start_annotator() {  # model, gpu index, [gpu memory fraction, default 0.9]; exports OPENAI_* for the annotators
   local model=$1 gpu=$2 util=${3:-0.9} port=$((40000 + SLURM_JOB_ID % 20000)) log="$DATA/logs/annotator-$SLURM_JOB_ID.log"
-  CUDA_VISIBLE_DEVICES=$gpu "$(dirname "$PY_CHV")/vllm" serve "$model" --port "$port" --max-model-len 16384 \
+  CUDA_VISIBLE_DEVICES=$gpu "$PY_CHV" "$(dirname "$PY_CHV")/vllm" serve "$model" --port "$port" --max-model-len 16384 \
       --gpu-memory-utilization "$util" > "$log" 2>&1 &
   ANNOTATOR_PID=$!
   export OPENAI_BASE_URL="http://127.0.0.1:$port/v1" OPENAI_MODEL="$model" OPENAI_API_KEY=EMPTY CHV_ANNOTATOR_NO_THINK=1
