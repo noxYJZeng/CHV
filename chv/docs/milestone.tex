@@ -1,0 +1,171 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\setlist{nosep,leftmargin=*}
+\captionsetup{font=small,labelfont=bf}
+\titleformat{\section}{\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{5pt}{1pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\graphicspath{{../../results/figures/}}
+\newcommand{\dHA}{\Delta_{\text{HA}}}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries Counterfactually Verified Hindsight:\\Learning Skills for Search Agents --- Milestone Report}\\[3pt]
+CSE 8803, Fall 2026 \quad --- \quad Xilu Zeng, Jiawen Chen, Guohuan Feng \quad --- \quad November 7, 2026
+\end{center}
+
+\section{1. Summary of progress}
+Stage~1 of the proposal (the core project) is complete, including the preregistered audit. The writer trained on
+counterfactual sibling returns (CHV) did not improve held-out hindsight alignment (HA) over the untrained SFT
+writer: $\dHA=-0.016$, 95\% CI $[-0.0346,-0.0001]$, which the preregistered rule classifies as \emph{evidence of
+harm} (a small effect, upper bound at the boundary). The hypothesised gain of 0.08 was not supported. A replication
+after fixing a training-bank bug gave the same decision. The Stage-2 gate (dev $\dHA\ge0.05$) was not met, so the
+conditional policy-training stage did not start, as the proposal specified. With the remaining time we are testing
+whether the Stage-1 result depends on model size: the same Stage~1, unchanged, with Qwen3-4B and Qwen3-8B in place
+of Qwen3-1.7B. Both runs are under way.
+
+\section{2. Status against the proposal timeline}
+\begin{center}\small
+\begin{tabular}{lp{0.47\linewidth}p{0.33\linewidth}}
+\toprule
+Week & Planned & Status \\
+\midrule
+W7 & retrieval server, prefix-fork replay checks, warm start & done \\
+W8 & $R$ pilot, train/dev banks, sealed audit inputs, final settings & done (Amendment 1, Sec.~4) \\
+W9 & writer training (three seeds), likelihood-gain baseline & done \\
+W10 & dev diagnostics, Oct 29 gate decision & done; gate not met \\
+W11--12 & Stage 2, or Stage-1 diagnostic runs & diagnostics done; Stage 2 not started \\
+W13 & final audit HA & done (run once, Oct 15) \\
+added & corrected-bank replication, answer masking, power simulation & done \\
+added & model-scale extension (Qwen3-4B, Qwen3-8B) & running (Sec.~5) \\
+W14--15 & analysis, report, reproduction scripts, video & report draft and scripts done; video pending \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{3. What was built}
+\textbf{Setting.} Search-QA in SEED's format on NQ and HotpotQA with the Search-R1 Wikipedia index (E5, top-3
+passages, at most four turns). The warm start $\pi_0$ is Qwen3-1.7B fine-tuned with SEED's SFT trainer on 910
+trajectory--skill pairs (1,024 base-model episodes annotated by Qwen3-8B). $\pi_0$ is the actor, the frozen scorer
+and the SFT writer.
+
+\textbf{Fork banks.} Disjoint train, dev and audit question pools; one non-final search decision per question; $K$
+sibling turns, each continued $R=16$ times by $\pi_0$. Banks: 640 training states ($K=4$), 128 dev and 300 audit
+states ($K=8$); audit states also carry independent outcome-check continuations.
+
+\textbf{Writers.} LoRA (rank 16) on $\pi_0$, 100 GRPO updates, 64 source episodes and four skills per episode per
+update, skills of at most 192 tokens. CHV is rewarded by the covariance between the skill's gate on sibling actions
+and their returns; the baseline is SEED's likelihood-gain writer with the same budget and seeds 17, 29, 43. Two
+single-seed diagnostics use a same-question and a trajectory-level reward.
+
+\textbf{Evaluation.} HA scores each pair of siblings with unequal returns 1 if the skill's likelihood shift orders
+them as the returns do (0.5 for ties). Paired, stratified bootstrap (10,000 draws), shared by all writers. Every
+analysis is recomputed from committed data by one script (75 of 75 reports match); weights are archived with a hash
+manifest.
+
+\section{4. Stage-1 results}
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+& Audit (preregistered) & Corrected-bank replication \\
+\midrule
+HA: SFT writer & 0.521 & 0.521 \\
+HA: CHV s17 / s29 / s43 & 0.501 / 0.501 / 0.514 & 0.513 / 0.506 / 0.493 \\
+HA: likelihood-gain s17 / s29 / s43 & 0.514 / 0.506 / 0.515 & 0.510 / 0.524 / 0.516 \\
+$\dHA$ (CHV $-$ SFT), 95\% CI & $-0.016$ $[-0.0346,-0.0001]$ & $-0.017$ $[-0.0307,-0.0038]$ \\
+Per seed & $-0.020$ / $-0.021$ / $-0.007$ & $-0.008$ / $-0.015$ / $-0.028$ \\
+Decision & evidence of harm & evidence of harm \\
+EM sensitivity & $-0.020$ $[-0.042,+0.0005]$ & $-0.018$ $[-0.034,-0.0027]$ \\
+Dev $\dHA$ (Stage-2 gate $\ge0.05$) & $+0.004$ $[-0.016,+0.025]$, not met & $+0.011$ $[-0.009,+0.027]$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+\item \textbf{Training signal.} The CHV reward stayed near zero for all 100 updates in every seed (first vs.\ last
+ten updates $0.0023\to0.0019$, $0.0011\to-0.0002$, $0.0011\to0.0000$): the writer did not increase the quantity it
+was trained on.
+\item \textbf{The measurement can detect a signal.} Control skills that leak the answer on purpose separate clearly:
+on dev, best-sibling control 0.684 vs.\ shuffled control 0.525 ($+0.160$ $[0.092,0.212]$); on the audit $+0.083$
+$[0.024,0.112]$. Every trained writer stays near 0.5.
+\item \textbf{Secondary comparisons.} CHV minus likelihood-gain: all three 95\% intervals include 0. Outcome check
+(return of the sibling each writer's skill ranks first, on independent continuations): CHV minus SFT $-0.004$,
+$-0.009$, $+0.008$, all intervals include 0.
+\item \textbf{Power.} Simulating the preregistered rule at 300 states, a true gain of exactly 0.08 is classified
+``supported'' in 41--52\% of simulated audits, because the rule requires the point estimate to reach 0.08. The
+observed result lies far below 0.08.
+\end{itemize}
+
+\textbf{Deviations, all disclosed.} (1) Returns are token F1 instead of EM (Amendment~1, Oct 12, before any writer
+was trained): the $R$ pilot met no reliability criterion under EM, and F1 raised the share of usable dev states from
+45\% to 70\%; EM is reported as sensitivity. (2) The original writers were trained on a HotpotQA-only bank (a
+bank-limit bug); the replication on the corrected bank gives the same result. (3) 296 of 300 audit states are first
+search decisions, so the result concerns the first query. (4) The answer-masked diagnostic and the power simulation
+ran after the audit. (5) Dev was used for exploration; only audit numbers are confirmatory. Audit split-half
+agreement was 0.778 ($<0.8$), so practical equivalence was unavailable by design.
+
+\textbf{Compute.} Stage~1 used 24.8 GPU-hours (one H100 or H200 per job) and the replication 15.3, against the
+proposal's estimate of 150 H100-hours.
+
+\section{5. In progress: does the result depend on model size?}
+\textbf{Question.} Does the Stage-1 result hold when $\pi_0$ (actor, scorer and writer base) is Qwen3-4B or
+Qwen3-8B? Everything else is identical to the 1.7B run: question pools (checked byte for byte), warm-start data
+procedure and annotator, banks, seeds, writer hyperparameters, evaluation and decision rule. Hyperparameters are
+\emph{not} retuned for the larger models; this keeps analyst choices fixed and is reported as a limitation. The plan
+was fixed in the repository on Nov 2, before any scale job ran, and is amended only by dated entries.
+
+\textbf{Design.} Each scale runs the complete Stage 1 on its own account: warm start, $R$ pilot, banks, eight writer
+runs, dev analyses, and one audit with the preregistered rule on that scale's own audit bank (same question IDs as
+1.7B, new states and returns). A 5-update throughput profile projects every remaining job before the main phase and
+gates it against a fixed budget (4B $\le100$, 8B $\le200$ GPU-hours) with a fixed fallback order. The scale results
+are compared side by side with 1.7B, descriptively: two separate tests, no pooled estimate or trend test across three
+model sizes.
+
+\textbf{Status (Nov 6).}
+\begin{itemize}
+\item \textbf{Qwen3-4B (Jiawen Chen).} Warm-start phase complete: smoke test passed, 898 SFT examples, $\pi_0$
+trained, $R$ pilot gives $R=16$ with reliability insufficient (as at 1.7B), profile done. Projected cost 30.9
+GPU-hours (within budget). The training bank kept 564 of 640 questions: for 76 questions the 4B model never made a
+non-final search decision in four tries (72 answered in the first turn), and the unchanged fork rule excludes them.
+At 1.7B this rule never fired. Amendment A1 (Nov 5, before any writer or HA result) accepts these exclusions in all
+banks without topping up, and reports the per-dataset counts. Larger models searching less is itself a finding to
+report, and it means the scales are compared on partly different state populations. The main phase is next.
+\item \textbf{Qwen3-8B (Guohuan Feng).} Code and data prepared; question pools verified identical to 1.7B.
+The warm start waits on scratch-disk space (300\,GiB per-user quota); we reduced the peak by pruning intermediate SFT
+checkpoints and sharing the 1.7B software environments, with no change to any experimental setting (Amendment A2).
+\end{itemize}
+
+\textbf{Risks.} 8B throughput and memory are unmeasured until its profile; if the projection exceeds the budget, the
+fixed fallback order applies (more chain links, then dropping the two single-seed diagnostics, then one seed for the
+likelihood baseline; CHV seeds, updates and bank sizes are never reduced). The cluster had an emergency outage in
+early November; jobs resume from checkpoints.
+
+\section{6. Plan to the final report (Dec 3)}
+\begin{itemize}
+\item Nov 7--16: 4B banks, writers, dev analyses, then the 4B audit (once).
+\item Nov 10--23: 8B warm start, profile, main phase and audit.
+\item Nov 24--30: scale comparison table (1.7B, 4B, 8B), final report from the existing Stage-1 draft, figures.
+\item Dec 1--3: video, final code release, archive of weights.
+\end{itemize}
+If either scale cannot finish in time, the final report presents Stage~1 with the scales completed and says so;
+the Stage-1 conclusion does not depend on them.
+
+\section{7. Team}
+Xilu Zeng: Stage-1 implementation, experiments, analysis and report draft; scale plan and runbooks.
+Jiawen Chen: Qwen3-4B Stage-1 run. Guohuan Feng: Qwen3-8B Stage-1 run. All three: final report and video.
+
+\textbf{Code and data.} \texttt{github.com/noxYJZeng/CHV}, branch \texttt{stage1}: entry point
+\texttt{chv/README.md}, results in \texttt{results/}, scale plan in \texttt{chv/scale/PLAN.md}.
+
+\end{document}
