@@ -1,0 +1,164 @@
+{
+ "sft": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 26.4,
+  "copied_any": 0.008695652173913044,
+  "source_gold_mentioned": 0.0
+ },
+ "chv_s17": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 26.565217391304348,
+  "copied_any": 0.10434782608695652,
+  "source_gold_mentioned": 0.008695652173913044
+ },
+ "chv_s29": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 25.278260869565216,
+  "copied_any": 0.11304347826086956,
+  "source_gold_mentioned": 0.017391304347826087
+ },
+ "chv_s43": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 27.747826086956522,
+  "copied_any": 0.08695652173913043,
+  "source_gold_mentioned": 0.0
+ },
+ "likelihood_s17": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 21.452173913043477,
+  "copied_any": 0.008695652173913044,
+  "source_gold_mentioned": 0.0
+ },
+ "likelihood_s29": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 21.991304347826087,
+  "copied_any": 0.0,
+  "source_gold_mentioned": 0.0
+ },
+ "likelihood_s43": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 22.565217391304348,
+  "copied_any": 0.0,
+  "source_gold_mentioned": 0.0
+ },
+ "same_question_s17": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 25.85217391304348,
+  "copied_any": 0.008695652173913044,
+  "source_gold_mentioned": 0.008695652173913044
+ },
+ "trajectory_s17": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 28.252173913043478,
+  "copied_any": 0.02608695652173913,
+  "source_gold_mentioned": 0.008695652173913044
+ },
+ "sft_masked": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 26.860869565217392,
+  "copied_any": 0.017391304347826087,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9826086956521739,
+  "masked_per_source": 7.3304347826086955
+ },
+ "chv_s17_masked": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 27.547826086956523,
+  "copied_any": 0.1565217391304348,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9826086956521739,
+  "masked_per_source": 7.3304347826086955
+ },
+ "chv_s29_masked": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 27.417391304347827,
+  "copied_any": 0.1391304347826087,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9826086956521739,
+  "masked_per_source": 7.3304347826086955
+ },
+ "chv_s43_masked": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 28.043478260869566,
+  "copied_any": 0.11304347826086956,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9826086956521739,
+  "masked_per_source": 7.3304347826086955
+ },
+ "likelihood_s17_masked": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 23.434782608695652,
+  "copied_any": 0.008695652173913044,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9826086956521739,
+  "masked_per_source": 7.3304347826086955
+ },
+ "likelihood_s29_masked": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 23.391304347826086,
+  "copied_any": 0.0,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9826086956521739,
+  "masked_per_source": 7.3304347826086955
+ },
+ "likelihood_s43_masked": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 23.217391304347824,
+  "copied_any": 0.0,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9826086956521739,
+  "masked_per_source": 7.3304347826086955
+ },
+ "same_question_s17_masked": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 26.469565217391306,
+  "copied_any": 0.017391304347826087,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9826086956521739,
+  "masked_per_source": 7.3304347826086955
+ },
+ "trajectory_s17_masked": {
+  "n": 115,
+  "parsed": 1.0,
+  "truncated": 0.0,
+  "words_mean": 27.721739130434784,
+  "copied_any": 0.02608695652173913,
+  "source_gold_mentioned": 0.0,
+  "sources_with_masking": 0.9826086956521739,
+  "masked_per_source": 7.3304347826086955
+ }
+}

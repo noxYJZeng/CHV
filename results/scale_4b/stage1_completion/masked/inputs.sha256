@@ -1,0 +1,11 @@
+6bd60630aae9c8cd99727be059114426448e8e7bbc1ee9a510b4ad42c2d8d369  /home/hice1/jchen3630/scratch/chv_data_4b/chv/banks/dev.jsonl
+1dca95a8aef2933fa3c4e135fb67ee6e64efc60f53279372d94c932b315d5037  /home/hice1/jchen3630/scratch/chv_data_4b/chv/banks/dev_sources.jsonl
+d9d682975521a47e5877e14b6b3c4ab964d77199f8c4b0f1ede767204573b820  /home/hice1/jchen3630/scratch/chv_data_4b/chv/eval/dev/sft.jsonl
+d2aa3dff1fdc70b4bc6c0e6cb0b513d7f75de7bda0305a5f4ea0db6e9aa0d46a  /home/hice1/jchen3630/scratch/chv_data_4b/chv/eval/dev/chv_s17.jsonl
+a7f2e86e5794983b881a84e0da34f6396f98b55c075a866e94b6c405bb912ac6  /home/hice1/jchen3630/scratch/chv_data_4b/chv/eval/dev/chv_s29.jsonl
+18787183e46755e5a27cdf5c2afa856fa1f9205cf87cdf469e001f9fefaf66a5  /home/hice1/jchen3630/scratch/chv_data_4b/chv/eval/dev/chv_s43.jsonl
+7361a452103f394190355385696429f692ba57fb748612ba6ac7d58178a3bf95  /home/hice1/jchen3630/scratch/chv_data_4b/chv/eval/dev/likelihood_s17.jsonl
+7f9ebfdbb2650380c9dbb3020d0af00fa05af5fd4295662159bd4201c9cbc858  /home/hice1/jchen3630/scratch/chv_data_4b/chv/eval/dev/likelihood_s29.jsonl
+3a11914a0f39006302a6980e53664ad89db0d9a43eb100a4f904988c1ac3b39d  /home/hice1/jchen3630/scratch/chv_data_4b/chv/eval/dev/likelihood_s43.jsonl
+690e9fb35c0cdf300b2fdb9e558d54a121b6d1aba598a8115fe43a96a1883c1e  /home/hice1/jchen3630/scratch/chv_data_4b/chv/eval/dev/controls_span/same_question_s17.jsonl
+1677f90df28d2418396730cab54c02b4754cd1cf64805ef6e755dbbd787d7c76  /home/hice1/jchen3630/scratch/chv_data_4b/chv/eval/dev/controls_span/trajectory_s17.jsonl

@@ -5,3 +5,17 @@ job_id	name	state	elapsed_s	alloc_tres	start
 6790743	chv4b-bank-pilot	COMPLETED	1140	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=200G,node=1	2026-11-04T06:11:36
 6790744	chv4b-bank-train	COMPLETED	1289	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=200G,node=1	2026-11-04T06:43:13
 6790745	chv4b-profile	COMPLETED	1065	billing=16,cpu=16,gres/gpu:h100=1,gres/gpu=1,mem=96G,node=1	2026-11-04T07:06:17
+6825504	chv4b-bank-dev	COMPLETED	1305	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=200G,node=1	2026-11-06T08:07:09
+6825505	chv4b-bank-audit	COMPLETED	2525	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=200G,node=1	2026-11-06T15:44:50
+6825506	chv4b-writer-chv-17-1	COMPLETED	16559	billing=16,cpu=16,gres/gpu:h100=1,gres/gpu=1,mem=96G,node=1	2026-11-06T17:06:38
+6825507	chv4b-writer-chv-29-1	COMPLETED	16368	billing=16,cpu=16,gres/gpu:h100=1,gres/gpu=1,mem=96G,node=1	2026-11-06T21:42:43
+6825508	chv4b-writer-chv-43-1	COMPLETED	16387	billing=16,cpu=16,gres/gpu:h100=1,gres/gpu=1,mem=96G,node=1	2026-11-07T02:15:49
+6825509	chv4b-writer-likelihood-17-1	COMPLETED	7977	billing=16,cpu=16,gres/gpu:h100=1,gres/gpu=1,mem=96G,node=1	2026-11-07T03:05:58
+6825510	chv4b-writer-likelihood-29-1	COMPLETED	7521	billing=16,cpu=16,gres/gpu:h100=1,gres/gpu=1,mem=96G,node=1	2026-11-07T06:49:00
+6825511	chv4b-writer-likelihood-43-1	COMPLETED	7795	billing=16,cpu=16,gres/gpu:h100=1,gres/gpu=1,mem=96G,node=1	2026-11-07T06:49:00
+6825512	chv4b-writer-same_question-17-1	COMPLETED	4548	billing=16,cpu=16,gres/gpu:h100=1,gres/gpu=1,mem=96G,node=1	2026-11-07T08:59:15
+6825513	chv4b-writer-trajectory-17-1	COMPLETED	6935	billing=16,cpu=16,gres/gpu:h100=1,gres/gpu=1,mem=96G,node=1	2026-11-07T10:15:24
+6825514	chv4b-eval-dev	COMPLETED	1065	billing=8,cpu=8,gres/gpu:h100=1,gres/gpu=1,mem=96G,node=1	2026-11-07T12:12:36
+6825515	chv4b-controls	COMPLETED	238	billing=8,cpu=8,gres/gpu:h100=1,gres/gpu=1,mem=96G,node=1	2026-11-07T12:30:38
+6825516	chv4b-masked	COMPLETED	705	billing=8,cpu=8,gres/gpu:h100=1,gres/gpu=1,mem=96G,node=1	2026-11-07T12:34:39
+6825517	chv4b-power	COMPLETED	6058	billing=4,cpu=4,mem=16G,node=1	2026-11-07T12:46:40
