@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "slurm_job": "6851744",
+  "questions": 128,
+  "rollouts_per_question": 8,
+  "annotation_request_errors": 0,
+  "stats": {
+    "episodes": 1024,
+    "kept": 966,
+    "train": 918,
+    "val": 48,
+    "parse_fail": 0,
+    "copied": 58,
+    "success_rate": 0.2119140625
+  },
+  "sha256": {
+    "annotations.jsonl": "10f3132976c9555b2e8898299e8198910e8db987d2d0b7f63e5635aeed06aeef",
+    "sft_episode_skill_train.parquet": "c837f555b96f887caec3a8e316318ada3c8adce87d7eee6aff8729c1895f84c3",
+    "sft_episode_skill_val.parquet": "5f9a2e4547effc4fd668bc2e45db06a10730ebddc7cc381ee895d66c69182939",
+    "stats.json": "9a8eb072cb1a4e9046a910db6b1e078a7afbe8616a1a6b93bb4936a49152b87e"
+  }
+}

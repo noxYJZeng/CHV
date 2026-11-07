@@ -1,0 +1,13 @@
+job_id	name	state	elapsed_s	alloc_tres	start
+6825988	chv8b-smoke	FAILED	1344	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=200G,node=1	2026-11-06T15:02:10
+6825989	chv8b-wsdata	CANCELLED by 3571715	0		None
+6825990	chv8b-sft	CANCELLED by 3571715	0		None
+6825991	chv8b-bank-pilot	CANCELLED by 3571715	0		None
+6825992	chv8b-bank-train	CANCELLED by 3571715	0		None
+6825993	chv8b-profile	CANCELLED by 3571715	0		None
+6851743	chv8b-smoke	COMPLETED	1241	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=200G,node=1	2026-11-06T20:31:56
+6851744	chv8b-wsdata	COMPLETED	1010	billing=16,cpu=16,gres/gpu:h200=2,gres/gpu=2,mem=200G,node=1	2026-11-07T00:30:54
+6851745	chv8b-sft	COMPLETED	8402	billing=16,cpu=16,gres/gpu:h200=2,gres/gpu=2,mem=200G,node=1	2026-11-07T01:38:40
+6851746	chv8b-bank-pilot	COMPLETED	1151	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=200G,node=1	2026-11-07T03:59:07
+6851747	chv8b-bank-train	COMPLETED	1025	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=200G,node=1	2026-11-07T04:18:40
+6851748	chv8b-profile	COMPLETED	1360	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=160G,node=1	2026-11-07T04:36:12
