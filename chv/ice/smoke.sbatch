@@ -16,8 +16,9 @@ export CHV_VLLM_GPU_UTIL=0.3
 S="$DATA/smoke"; rm -rf "$S"; mkdir -p "$S"
 bank() { "$PY_CHV" -m chv.scripts.build_bank --splits "$DATA/chv/splits.json" --questions "$DATA/chv/questions.jsonl" \
            --model "$BASE_MODEL" --search_url "$SEARCH_URL" "$@"; }
-echo "== bank"; bank --pool pilot --limit 16 --K 2 --R 2 --out "$S/bank.jsonl" --episodes_out "$S/episodes.jsonl"
-bank --pool dev_target --limit 8 --K 4 --R 2 --out "$S/dev.jsonl" --sources_out "$S/dev_sources.jsonl"
+# 2026-11-06: approved 8B engineering retry uses 64 candidates per pool; formal banks are unchanged.
+echo "== bank"; bank --pool pilot --limit 64 --K 2 --R 2 --out "$S/bank.jsonl" --episodes_out "$S/episodes.jsonl"
+bank --pool dev_target --limit 64 --K 4 --R 2 --out "$S/dev.jsonl" --sources_out "$S/dev_sources.jsonl"
 echo "== writer"; "$PY_CHV" -m chv.scripts.train_writer --model "$BASE_MODEL" --bank "$S/bank.jsonl" \
     --episodes "$S/episodes.jsonl" --updates 1 --sources_per_update 4 --targets_per_update 4 --targets_per_skill 2 \
     --M 2 --out "$S/writer"
