@@ -19,3 +19,4 @@ job_id	name	state	elapsed_s	alloc_tres	start
 6825515	chv4b-controls	COMPLETED	238	billing=8,cpu=8,gres/gpu:h100=1,gres/gpu=1,mem=96G,node=1	2026-11-07T12:30:38
 6825516	chv4b-masked	COMPLETED	705	billing=8,cpu=8,gres/gpu:h100=1,gres/gpu=1,mem=96G,node=1	2026-11-07T12:34:39
 6825517	chv4b-power	COMPLETED	6058	billing=4,cpu=4,mem=16G,node=1	2026-11-07T12:46:40
+6861166	chv4b-audit	COMPLETED	1095	billing=8,cpu=8,gres/gpu:h100=1,gres/gpu=1,mem=96G,node=1	2026-11-07T17:38:52
