@@ -1,0 +1,17 @@
+{
+ "n_states": 95,
+ "em": {
+  "eligible_fraction": 0.4105263157894737,
+  "split_half_R8": {
+   "agreement": 0.7208930751787894,
+   "coverage": 0.3684210526315789
+  }
+ },
+ "f1": {
+  "eligible_fraction": 0.6842105263157895,
+  "split_half_R8": {
+   "agreement": 0.6622881891623404,
+   "coverage": 0.6
+  }
+ }
+}

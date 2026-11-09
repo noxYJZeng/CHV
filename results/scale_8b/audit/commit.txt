@@ -1,0 +1,2 @@
+scale 8b base /home/hice1/gfeng46/scratch/chv_stage1_8b/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218
+d84d02c5b54f8314a85251fb4a9b9a1ece9022d1

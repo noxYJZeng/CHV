@@ -1,0 +1,16 @@
+557cafc867048c4151eec6fb4007521a3dc09a5e1d21b81f2f10f205dfecaf10  /home/hice1/gfeng46/scratch/chv_data_8b/chv/banks/audit.jsonl
+b17a25ee26fe5c356eb1fe46501f92acd218a5fae2d283cd543d2f91c35dd3d5  /home/hice1/gfeng46/scratch/chv_data_8b/chv/banks/audit_sources.jsonl
+6dcada5a37813718d99b3f54783892c54ce42668bd823e434c4503c73cedc42c  /home/hice1/gfeng46/scratch/chv_data_8b/models/qwen3-8b-chv-sft/config.json
+f00aad9ddd79920a87883a7c3ea212b4b3c55c8d2568af4bd44154c213171c40  /home/hice1/gfeng46/scratch/chv_data_8b/models/qwen3-8b-chv-sft/model-00001-of-00007.safetensors
+e03b3c905ce0c446de1a95d52fc1d6ea777ebe126fba8965ca4c261d34a09be1  /home/hice1/gfeng46/scratch/chv_data_8b/models/qwen3-8b-chv-sft/model-00002-of-00007.safetensors
+b95e510aa1d3aad434bb03e71fd9ae2a25baa41fd2ff28cd6679d61a8684bbdc  /home/hice1/gfeng46/scratch/chv_data_8b/models/qwen3-8b-chv-sft/model-00003-of-00007.safetensors
+a330de6e70a4b12c99e2d18c909e9be4bb0bb68a4ea361117cdf1e0eee4f2361  /home/hice1/gfeng46/scratch/chv_data_8b/models/qwen3-8b-chv-sft/model-00004-of-00007.safetensors
+ae1d82c90ab0692bda53bf50aa4558bb15df3a889e9dd75cfdf823d3277ddd67  /home/hice1/gfeng46/scratch/chv_data_8b/models/qwen3-8b-chv-sft/model-00005-of-00007.safetensors
+b78153993763eaaf4b7d65fa9245e75371bcfcbadaee086d6874ecb0eff33002  /home/hice1/gfeng46/scratch/chv_data_8b/models/qwen3-8b-chv-sft/model-00006-of-00007.safetensors
+8071146ec8748321a6ae8fd5f7ac25a015754b641dacfa1c69d3ffe3a03e511e  /home/hice1/gfeng46/scratch/chv_data_8b/models/qwen3-8b-chv-sft/model-00007-of-00007.safetensors
+f1e20c7e6bf96a5b44615cef65dbb99eef44a8ae64938c4c1be33f3f89b03a6f  /home/hice1/gfeng46/scratch/chv_data_8b/chv/runs/writer_chv_s17/update_100/adapter_model.safetensors
+d0704e4af3b8fc2de7d5d7ca42470821467a68b081d87a40f7a564b1305bbcd1  /home/hice1/gfeng46/scratch/chv_data_8b/chv/runs/writer_chv_s29/update_100/adapter_model.safetensors
+ed787466a52c13b783a7490e4d5b5285c5a87aa459420e11e76353de0270dd44  /home/hice1/gfeng46/scratch/chv_data_8b/chv/runs/writer_chv_s43/update_100/adapter_model.safetensors
+67abd0ff2ad7d2c705aa8c4c1126f7e8d817dd85953632baf90790035c2d9ff9  /home/hice1/gfeng46/scratch/chv_data_8b/chv/runs/writer_likelihood_s17/update_100/adapter_model.safetensors
+33106261f69ff86b43a68be0940efbdc9c78fab3d2f853ad9bd9592315fd31f0  /home/hice1/gfeng46/scratch/chv_data_8b/chv/runs/writer_likelihood_s29/update_100/adapter_model.safetensors
+cf9521c135d485785adcf85c95d94663cad054b3e1b22e4e62644a00945177f9  /home/hice1/gfeng46/scratch/chv_data_8b/chv/runs/writer_likelihood_s43/update_100/adapter_model.safetensors
