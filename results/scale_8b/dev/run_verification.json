@@ -1,0 +1,89 @@
+{
+  "writers": {
+    "chv_s17": {
+      "job_id": 6859128,
+      "scheduled_updates": 100,
+      "verified_optimizer_slots_at_final_step": 504,
+      "final_adapter_sha256": "f1e20c7e6bf96a5b44615cef65dbb99eef44a8ae64938c4c1be33f3f89b03a6f",
+      "mean_zero_advantage_group_fraction": 0.01203125
+    },
+    "chv_s29": {
+      "job_id": 6859129,
+      "scheduled_updates": 100,
+      "verified_optimizer_slots_at_final_step": 504,
+      "final_adapter_sha256": "d0704e4af3b8fc2de7d5d7ca42470821467a68b081d87a40f7a564b1305bbcd1",
+      "mean_zero_advantage_group_fraction": 0.01234375
+    },
+    "chv_s43": {
+      "job_id": 6859130,
+      "scheduled_updates": 100,
+      "verified_optimizer_slots_at_final_step": 504,
+      "final_adapter_sha256": "ed787466a52c13b783a7490e4d5b5285c5a87aa459420e11e76353de0270dd44",
+      "mean_zero_advantage_group_fraction": 0.0090625
+    },
+    "likelihood_s17": {
+      "job_id": 6859131,
+      "scheduled_updates": 100,
+      "verified_optimizer_slots_at_final_step": 504,
+      "final_adapter_sha256": "67abd0ff2ad7d2c705aa8c4c1126f7e8d817dd85953632baf90790035c2d9ff9",
+      "mean_zero_advantage_group_fraction": 0.82140625
+    },
+    "likelihood_s29": {
+      "job_id": 6859132,
+      "scheduled_updates": 100,
+      "verified_optimizer_slots_at_final_step": 504,
+      "final_adapter_sha256": "33106261f69ff86b43a68be0940efbdc9c78fab3d2f853ad9bd9592315fd31f0",
+      "mean_zero_advantage_group_fraction": 0.81890625
+    },
+    "likelihood_s43": {
+      "job_id": 6859133,
+      "scheduled_updates": 100,
+      "verified_optimizer_slots_at_final_step": 504,
+      "final_adapter_sha256": "cf9521c135d485785adcf85c95d94663cad054b3e1b22e4e62644a00945177f9",
+      "mean_zero_advantage_group_fraction": 0.8225
+    },
+    "same_question_s17": {
+      "job_id": 6859134,
+      "scheduled_updates": 50,
+      "verified_optimizer_slots_at_final_step": 504,
+      "final_adapter_sha256": "b5e6cf0c126e58d4bb891045e33c77332a45f6ee4ba0689a5fec49be95565cd2",
+      "mean_zero_advantage_group_fraction": 0.3328125
+    },
+    "trajectory_s17": {
+      "job_id": 6859135,
+      "scheduled_updates": 50,
+      "verified_optimizer_slots_at_final_step": 504,
+      "final_adapter_sha256": "211e0bf1259c4381cf5cd8d67a3edfb95b3697207234f67be0fec85f4a98bced",
+      "mean_zero_advantage_group_fraction": 0.02375
+    }
+  },
+  "dev_jobs": {
+    "eval_dev": {
+      "job_id": 6859136,
+      "elapsed_s": 1737
+    },
+    "controls": {
+      "job_id": 6859137,
+      "elapsed_s": 198
+    },
+    "masked": {
+      "job_id": 6859138,
+      "elapsed_s": 1680
+    },
+    "power": {
+      "job_id": 6859139,
+      "elapsed_s": 5087
+    }
+  },
+  "reports_sha256": {
+    "dev/report_f1.json": "68f78008cf74921756e4a2c132f7608c97eae69ae4307dbbab7e6978f7fb87ce",
+    "dev/controls_span/report_f1.json": "362a98714af997a2fbcc9182c044bd01ef5c31226707e26db6c4abaae2bce98b",
+    "stage1_completion/masked/report_masked_chv_vs_sft.json": "986c7d609c1d8c05bd04dc9ba292fc47d304a87a8492a62c68c62867090dbb95",
+    "stage1_completion/masked/report_unmasked_chv_vs_sft.json": "309c36fcd61724651278a6d6ef88a3c0011b7b05223a922c47ed9bd4f3f968cf",
+    "stage1_completion/power/power_pilot_em.json": "2e5fb1b77affca04e3cbcd1d8fac24e47efd2384037bfcb4fd6f59804d0df9b3",
+    "stage1_completion/power/power_dev_f1.json": "822bb1eda7da5ebab1728f0d076c2ba63599961b0336d92377e4e49c0c6e863d",
+    "return_gaps/return_gaps_dev_f1.json": "e4f4e91348fe8a56e07dbd8fbe4364e852efbfbac3df319bd4e5cb31fc8fe3f2",
+    "return_gaps/return_gaps_dev_em.json": "cfac7137cee4d2bcfdce0b4063a2c6e5a814cd504e02675cc1a403bc65453766"
+  },
+  "gpu_hours_before_audit": 43.64388888888889
+}

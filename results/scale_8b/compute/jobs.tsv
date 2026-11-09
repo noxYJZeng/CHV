@@ -11,3 +11,17 @@ job_id	name	state	elapsed_s	alloc_tres	start
 6851746	chv8b-bank-pilot	COMPLETED	1151	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=200G,node=1	2026-11-07T03:59:07
 6851747	chv8b-bank-train	COMPLETED	1025	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=200G,node=1	2026-11-07T04:18:40
 6851748	chv8b-profile	COMPLETED	1360	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=160G,node=1	2026-11-07T04:36:12
+6859126	chv8b-bank-dev	COMPLETED	1260	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=200G,node=1	2026-11-07T15:56:06
+6859127	chv8b-bank-audit	COMPLETED	1510	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=200G,node=1	2026-11-07T20:15:25
+6859128	chv8b-writer-chv-17-1	COMPLETED	19023	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=160G,node=1	2026-11-07T20:41:00
+6859129	chv8b-writer-chv-29-1	COMPLETED	18902	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=160G,node=1	2026-11-07T20:43:01
+6859130	chv8b-writer-chv-43-1	COMPLETED	36796	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=160G,node=1	2026-11-08T02:14:04
+6859131	chv8b-writer-likelihood-17-1	COMPLETED	8109	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=160G,node=1	2026-11-08T02:27:36
+6859132	chv8b-writer-likelihood-29-1	COMPLETED	16648	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=160G,node=1	2026-11-08T12:27:23
+6859133	chv8b-writer-likelihood-43-1	COMPLETED	8433	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=160G,node=1	2026-11-08T12:28:53
+6859134	chv8b-writer-same_question-17-1	COMPLETED	9087	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=160G,node=1	2026-11-08T17:05:07
+6859135	chv8b-writer-trajectory-17-1	COMPLETED	8790	billing=16,cpu=16,gres/gpu:h200=1,gres/gpu=1,mem=160G,node=1	2026-11-08T17:51:46
+6859136	chv8b-eval-dev	COMPLETED	1737	billing=8,cpu=8,gres/gpu:h200=1,gres/gpu=1,mem=160G,node=1	2026-11-08T20:27:44
+6859137	chv8b-controls	COMPLETED	198	billing=8,cpu=8,gres/gpu:h200=1,gres/gpu=1,mem=160G,node=1	2026-11-08T20:56:51
+6859138	chv8b-masked	COMPLETED	1680	billing=8,cpu=8,gres/gpu:h200=1,gres/gpu=1,mem=160G,node=1	2026-11-08T22:17:25
+6859139	chv8b-power	COMPLETED	5087	billing=4,cpu=4,mem=16G,node=1	2026-11-08T22:45:36

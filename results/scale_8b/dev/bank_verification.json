@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "job_id": "6859126",
+  "candidates": 128,
+  "kept": 39,
+  "excluded": 89,
+  "by_type": {
+    "hotpotqa": 19,
+    "nq": 20
+  },
+  "K": 8,
+  "R": 16,
+  "actual_gpu_h_inclusive": 7.279166666666666,
+  "projected_remaining_gpu_h": 30.305844868054557,
+  "total_estimated_gpu_h": 37.585011534721225,
+  "sha256": {
+    "dev.jsonl": "980c25b8e44c01b851de0ca802847203f38d9fa1482fb8be0d24c2b432e833f4",
+    "dev_sources.jsonl": "b0c691eeac5869c23ff90cc4ae3b724fe82c2acdbbf21927827931680f568e55",
+    "dev.exclusions.json": "e99824f51a63a5ceee0f85bc0f2c05fc543d7a48ea4669f1a315b84693f1df4e"
+  }
+}

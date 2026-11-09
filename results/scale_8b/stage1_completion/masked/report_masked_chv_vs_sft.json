@@ -1,0 +1,62 @@
+{
+ "returns": "f1",
+ "n_states": 39,
+ "ha": {
+  "chv_s17_masked": {
+   "ha": 0.5006233843500397,
+   "eligible_fraction": 0.7948717948717948
+  },
+  "chv_s29_masked": {
+   "ha": 0.5187788502134854,
+   "eligible_fraction": 0.7948717948717948
+  },
+  "chv_s43_masked": {
+   "ha": 0.47926204399888606,
+   "eligible_fraction": 0.7948717948717948
+  },
+  "sft_masked": {
+   "ha": 0.4689325049596696,
+   "eligible_fraction": 0.7948717948717948
+  },
+  "likelihood_s17_masked": {
+   "ha": 0.49042914012353733,
+   "eligible_fraction": 0.7948717948717948
+  },
+  "likelihood_s29_masked": {
+   "ha": 0.48190136562802094,
+   "eligible_fraction": 0.7948717948717948
+  },
+  "likelihood_s43_masked": {
+   "ha": 0.4938141673455765,
+   "eligible_fraction": 0.7948717948717948
+  },
+  "same_question_s17_masked": {
+   "ha": 0.455676335863093,
+   "eligible_fraction": 0.7948717948717948
+  },
+  "trajectory_s17_masked": {
+   "ha": 0.4639618483761098,
+   "eligible_fraction": 0.7948717948717948
+  }
+ },
+ "return_gap_quantiles": {
+  "p10": 0.0,
+  "p50": 0.06845238095238096,
+  "p90": 0.5875000000000004
+ },
+ "delta_ha": 0.030622254561134044,
+ "per_seed_diff": {
+  "chv_s17_masked": 0.031690879390370075,
+  "chv_s29_masked": 0.049846345253815705,
+  "chv_s43_masked": 0.010329539039216407
+ },
+ "ci95": [
+  -0.01316512496918112,
+  0.07754216306013809
+ ],
+ "ci90": [
+  -0.005921800332118051,
+  0.07052973442053896
+ ],
+ "decision": "inconclusive"
+}
