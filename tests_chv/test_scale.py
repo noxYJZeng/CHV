@@ -93,7 +93,7 @@ def test_scale_profile_projection(tmp_path):
 
 def test_scale_tables_adds_a_column_per_scale(tmp_path):
     R = tmp_path / "results"
-    shutil.copytree(ROOT / "results", R, ignore=shutil.ignore_patterns("figures", "*.parquet"))
+    shutil.copytree(ROOT / "results", R, ignore=shutil.ignore_patterns("figures", "*.parquet", "scale_*"))
     S = R / "scale_4b"  # a fake scale with the layout collect_scale.sh writes, filled with 1.7B replication reports
     shutil.copytree(R / "stage1_rep/audit", S / "audit/primary")
     shutil.copytree(R / "audit_final/diag", S / "audit/controls")
