@@ -1,0 +1,2 @@
+scale 4b base Qwen/Qwen3-4B
+3f665cdb019c3e1b617a1a83e4692b148d1df6ab

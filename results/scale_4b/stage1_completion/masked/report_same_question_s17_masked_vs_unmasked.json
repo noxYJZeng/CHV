@@ -1,0 +1,32 @@
+{
+ "returns": "f1",
+ "n_states": 115,
+ "ha": {
+  "same_question_s17_masked": {
+   "ha": 0.526754066945657,
+   "eligible_fraction": 0.6869565217391305
+  },
+  "same_question_s17": {
+   "ha": 0.5058050463154774,
+   "eligible_fraction": 0.6869565217391305
+  }
+ },
+ "return_gap_quantiles": {
+  "p10": 0.0,
+  "p50": 0.13020833333333334,
+  "p90": 1.0
+ },
+ "delta_ha": 0.02094902063017956,
+ "per_seed_diff": {
+  "same_question_s17_masked": 0.02094902063017956
+ },
+ "ci95": [
+  -0.02507564900756849,
+  0.0615286485065759
+ ],
+ "ci90": [
+  -0.018360337297388646,
+  0.05460278675801431
+ ],
+ "decision": "inconclusive"
+}

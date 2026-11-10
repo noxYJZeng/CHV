@@ -1,0 +1,13 @@
+520b57e49e7c99bbd71476d8d4e213fa1595da2093a9c2d4318c37ec7460ad36  /home/hice1/jchen3630/scratch/chv_data_4b/chv/banks/audit.jsonl
+cd1a9b5df31928a123a3087d0d7f7b1446a19c2f6e8283a2e441ae776f392573  /home/hice1/jchen3630/scratch/chv_data_4b/chv/banks/audit_sources.jsonl
+5ef8ab0396a0e7bdca392bba52df1a67f097411ba67e359a63e9d059304cea4e  /home/hice1/jchen3630/scratch/chv_data_4b/models/qwen3-4b-chv-sft/config.json
+e3d11ea0e47da1c9332588465bccbbc488ce35198e0d6f2d1269e9acfe7e56c3  /home/hice1/jchen3630/scratch/chv_data_4b/models/qwen3-4b-chv-sft/model-00001-of-00004.safetensors
+98f51a39f1847eff0b8121dcd6f1d9f38c019e6a2ad9563fa3ed641fc34593b8  /home/hice1/jchen3630/scratch/chv_data_4b/models/qwen3-4b-chv-sft/model-00002-of-00004.safetensors
+8b9170c133143ba3f7089653ce0fde38e437b3316cc7505cc4c9e848230d7d8d  /home/hice1/jchen3630/scratch/chv_data_4b/models/qwen3-4b-chv-sft/model-00003-of-00004.safetensors
+cbc5eb91d3cc2005741ff6f10a1189bace966c68c91b6ba80310ddb3cde1f6a8  /home/hice1/jchen3630/scratch/chv_data_4b/models/qwen3-4b-chv-sft/model-00004-of-00004.safetensors
+c75c84168df3c7b4673a1e1f5091378a279a19e346ba75cb8472df5d2c5e88d8  /home/hice1/jchen3630/scratch/chv_data_4b/chv/runs/writer_chv_s17/update_100/adapter_model.safetensors
+11bed2c7f7f731a8e11d407206718d0d7f1af75fcb1237b7bfc2fcbbf01e7784  /home/hice1/jchen3630/scratch/chv_data_4b/chv/runs/writer_chv_s29/update_100/adapter_model.safetensors
+977e0fe6aeebe24a957912565ac499ff124b1710e641f9d4256802b633aaabb9  /home/hice1/jchen3630/scratch/chv_data_4b/chv/runs/writer_chv_s43/update_100/adapter_model.safetensors
+a8a12c6c2f5bab308de7b300b1e5eb778b7f23bfcccaa1507f24c5c0c84407e6  /home/hice1/jchen3630/scratch/chv_data_4b/chv/runs/writer_likelihood_s17/update_100/adapter_model.safetensors
+5fadfc0c2448e45e491be3a18b635c45d7785ab5c93f0a644e97dfb3f68b6912  /home/hice1/jchen3630/scratch/chv_data_4b/chv/runs/writer_likelihood_s29/update_100/adapter_model.safetensors
+d77e90a2a04bbfd192f8a0b2595e782b1ee3aa445679881b6eaaca8a0fe11e1c  /home/hice1/jchen3630/scratch/chv_data_4b/chv/runs/writer_likelihood_s43/update_100/adapter_model.safetensors

@@ -1,0 +1,75 @@
+{
+ "n_pool": 64,
+ "n_forks": 54,
+ "max_tries": 4,
+ "tries_histogram": {
+  "1": 31,
+  "2": 12,
+  "3": 10,
+  "4": 1
+ },
+ "excluded": [
+  {
+   "qid": "hotpotqa-136510",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-31293",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-42679",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-69389",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-25438",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-13005",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-77277",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-4263",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-28799",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  },
+  {
+   "qid": "nq-45992",
+   "reason": "no non-final search decision",
+   "tries": 4,
+   "n_turns_last": 1
+  }
+ ],
+ "fork_rule": "search",
+ "layer_availability": null
+}
