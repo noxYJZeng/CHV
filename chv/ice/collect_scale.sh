@@ -35,14 +35,14 @@ case "${STEP:?set STEP=warmstart|dev|audit}" in
     runs
     copy "$E/dev" "$O/dev"; copy "$E/dev/controls_span" "$O/dev/controls_span"
     copy "$E/stage1_masked" "$O/stage1_completion/masked"; copy "$E/stage1_power" "$O/stage1_completion/power"
-    for r in f1 em; do
+    mkdir -p "$O/return_gaps"; for r in f1 em; do
       "$PY_CHV" -m chv.scripts.return_gaps --bank "$O/banks/dev.jsonl" --returns $r --out "$O/return_gaps/return_gaps_dev_$r.json"
     done ;;
   audit)
     [ -f "$E/scale_audit/DONE" ] || { echo "audit not finished"; exit 1; }
     copy "$E/scale_audit" "$O/audit"; copy "$E/scale_audit/primary" "$O/audit/primary"
     copy "$E/scale_audit/controls" "$O/audit/controls"
-    for r in f1 em; do
+    mkdir -p "$O/return_gaps"; for r in f1 em; do
       "$PY_CHV" -m chv.scripts.return_gaps --bank "$O/banks/audit.jsonl" --returns $r --out "$O/return_gaps/return_gaps_audit_$r.json"
     done ;;
   *) echo "unknown STEP=$STEP"; exit 1 ;;
