@@ -1,0 +1,68 @@
+{
+  "job_id": 6889145,
+  "exit_code": "0:0",
+  "state": "COMPLETED",
+  "dev_commit": "d84d02c5b54f8314a85251fb4a9b9a1ece9022d1",
+  "audit_elapsed_seconds": 944,
+  "audit_gpu_hours": 0.26222222222222225,
+  "total_gpu_hours": 43.90611111111111,
+  "banks": {
+    "train": {
+      "candidates": 640,
+      "kept": 211,
+      "kept_by_dataset": {
+        "hotpotqa": 115,
+        "nq": 96
+      },
+      "excluded": 429,
+      "excluded_by_dataset": {
+        "nq": 224,
+        "hotpotqa": 205
+      }
+    },
+    "dev": {
+      "candidates": 128,
+      "kept": 39,
+      "kept_by_dataset": {
+        "hotpotqa": 19,
+        "nq": 20
+      },
+      "excluded": 89,
+      "excluded_by_dataset": {
+        "hotpotqa": 45,
+        "nq": 44
+      }
+    },
+    "audit": {
+      "candidates": 300,
+      "kept": 95,
+      "kept_by_dataset": {
+        "hotpotqa": 54,
+        "nq": 41
+      },
+      "excluded": 205,
+      "excluded_by_dataset": {
+        "hotpotqa": 96,
+        "nq": 109
+      }
+    }
+  },
+  "audit_K": 8,
+  "audit_R": 16,
+  "primary_deltas": 665,
+  "control_deltas": 570,
+  "reports_sha256": {
+    "controls/report_span_ctrl_answer_vs_ctrl_shuffled.json": "b64ef8d713f5263cd784709c4c6b86ab3859f83d0c9bf066ffc105c971f23d23",
+    "controls/report_span_ctrl_best_vs_ctrl_shuffled.json": "2da92661b592d731cf876cc175eb8f43dd5df02f5b1d05244a9cdd5feee5b0d6",
+    "controls/report_span_ctrl_worst_vs_ctrl_shuffled.json": "0a43eb4cde3490fc222af350404199ebc90af9779c8afb4f568d1256f602694c",
+    "controls/report_span_sft_vs_none.json": "75410dc5c924f45992e3b8b9a1bc391fb4ce739ddc78225edb6ba1016ad61154",
+    "primary/report_primary_f1.json": "978e1e67c64fb8ec10c76a4d6de00e9af221c66c44386bf7ef7ecfca2e1f32f9",
+    "primary/report_secondary_vs_likelihood_s17.json": "75a9e09f32f79224bf6cbcf7205ab7ddd98fdae75860316cfe464bcd3218347f",
+    "primary/report_secondary_vs_likelihood_s29.json": "35389fc0715a50dc62bc9fb39aea50a7d185ed1fa9511eda948a6bf2f5cefa5f",
+    "primary/report_secondary_vs_likelihood_s43.json": "71f2ad2f94377ee3903694f70c6176fc98b95a85306ee359f14b8d961345398c",
+    "primary/report_sensitivity_em.json": "85dfa0d0c9fb373503564bd907783b76e8f8cb3f453587179ee30e0fb0a56c98",
+    "primary/outcome.json": "eb21b7f97b809f7d055cc2c334d413a8741827c8bacf9e6d3af5b3deb8d30b89",
+    "controls/outcome_vs_none.json": "a5ec630fbd3942497285f572fc751d250949ff1c51e38b64e0a7449566b51cca",
+    "primary/reliability.json": "37cad121a240e16188434f0efd8fa40905cf83f1573d81c64812d6b434814a53"
+  }
+}
