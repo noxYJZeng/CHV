@@ -84,6 +84,7 @@ Scripts (`python -m chv.scripts.<name> --help`):
 | `reliability`, `candidate_search`, `sample_target_episodes`, `state_upper_bound` | Dev diagnostics (label reliability, candidate search, same-question sources) |
 | `knn_selector` | kNN skill-selection diagnostic (`DIAG_KNN_PLAN.md`) |
 | `skill_stats` | Parse rate, length, copying, gold mentions, masking coverage |
+| `sibling_validity` | Share of audit siblings that are search / answer / empty actions, per scale (PLAN A3) |
 | `power_sim` | Power and interval width of the preregistered rule |
 | `return_gaps` | Eligible-state fraction and return-gap distribution of a bank (preregistration Sec. 1) |
 | `stage1_tables` | All report tables from `results/` |

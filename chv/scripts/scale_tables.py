@@ -19,6 +19,8 @@ import numpy as np
 from chv.scripts.stage1_tables import LIK, SEEDS, ci, load, s, table
 
 SCALES = ["4b", "8b"]
+# Columns that are reported but are not a test of CHV (chv/scale/PLAN.md A3).
+INVALID = {"Qwen3-8B": "pi_0 emits no parsable action for most siblings (PLAN A3)"}
 
 
 def opt(p: Path) -> Optional[dict]:
@@ -101,6 +103,20 @@ def build(R: Path) -> str:
                            S / "writer_runs", "", S / "audit/controls",
                            opt(S / "stage1_completion/masked/report_masked_chv_vs_sft.json"),
                            gpu_hours(S / "compute/jobs.tsv", False)))
+    from chv.scripts.sibling_validity import BANKS, validity
+    names = {"1.7B preregistered audit": "1.7B", "1.7B corrected bank": "1.7B", "Qwen3-4B": "4B", "Qwen3-8B": "8B"}
+    for c in cols:
+        p = R / BANKS[names[c[""]]]
+        if p.exists():
+            v = validity(p)
+            c["Audit siblings: search / answer / empty (pi_0 validity, A3)"] = (
+                f"{v['search']:.1%} / {v['answer']:.1%} / {v['empty']:.1%}")
+        if c[""] in INVALID:
+            c["Valid test of CHV"] = f"no: {INVALID[c['']]}"
+            if "Decision (preregistered rule)" in c:
+                c["Decision (preregistered rule)"] += " (invalid, A3)"
+        else:
+            c["Valid test of CHV"] = "yes"
     keys: List[str] = []
     for c in cols:
         keys += [k for k in c if k and k not in keys]

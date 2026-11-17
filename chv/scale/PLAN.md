@@ -136,3 +136,39 @@ for both scales and all banks (train, dev, audit), without any HA result of a sc
 scratch quota of that account cannot be raised. The package versions are those of `chv/scale/versions/` by
 construction. The SFT job deletes earlier epoch checkpoints once a later one is complete (commit 4d4d834); training
 and pi_0 are unchanged.
+
+**A3 (2026-11-17, after the 8B audit; a validity finding, not a design change).** The 8B run was completed as
+planned (audit 95 / 300 states after the A1 exclusions, Delta_HA +0.0006 [-0.0512, +0.0528], inconclusive), but it
+is **not a test of CHV** and is reported as invalid. HA compares sibling actions of pi_0; at 8B most siblings are
+not actions. Audit-bank siblings (`chv/scripts/sibling_validity.py`, reads no label; `results/sibling_validity.json`):
+
+| pi_0 | Audit states | Siblings | Search | Answer | Empty (no action parsed) | Repeated `</think>` or `"error"` JSON |
+|---|---|---|---|---|---|---|
+| Qwen3-1.7B | 300 | 2,400 | 92.8% | 6.5% | 0.7% | 0.0% |
+| Qwen3-4B | 257 | 2,056 | 56.5% | 37.4% | 6.1% | 0.4% |
+| Qwen3-8B | 95 | 760 | 7.2% | 16.1% | 76.7% | 63.6% |
+
+Cause, from the 8B runner's follow-up checks (2026-11-09/10, after the audit; reports kept by the 8B runner, not
+committed): on 64 pilot questions, one sample each, T = 1, first-step valid searches were 2 / 64 for base Qwen3-8B
+with thinking disabled, 15 / 64 with thinking enabled, and 1 / 64 for the 8B pi_0, which produced no parsable action
+in 47 / 64. Two factors:
+- by design (Sec. 2, unchanged since 1.7B), pi_0 is a full-parameter SFT of the base model on writer targets only:
+  every SFT target is an `{"episode_skill": ...}` JSON (8B: 918 train / 48 val; 1.7B: 864 / 46), none is a search
+  or answer action, and the same pi_0 is then the actor. After this SFT the 8B model answers the actor prompt with
+  JSON;
+- with thinking disabled the Qwen3 chat template pre-fills an empty `<think></think>`, while the actor prompt still
+  asks for a `<think>` block; base 8B closes the tag a second time in 52 / 64 responses, the 8B pi_0 in 64 / 64
+  (27 repeat it 2-4 times).
+The 8B SFT validation split also shared 34 / 48 prompt-target pairs with its training split (1.7B: 4 / 46), so its
+validation loss did not reveal the problem.
+
+Consequences, decided without rerunning anything:
+- 8B: results are committed (`results/scale_8b/`) and shown in `results/SCALE_TABLES.md` with "invalid, A3"; they
+  enter no conclusion. Not rerun: a fix (separate actor and writer weights, a consistent thinking setting) changes
+  pi_0 and is a different experiment, not a repair of this one; the course timeline does not allow it.
+- 1.7B and 4B: siblings are actions (empty 0.7% / 6.1%), so their HA results stand as measured. Both share the
+  writer-only SFT of pi_0; at 1.7B it lowered full-test EM from 24.9 (base) to 20.8 (pi_0; exploratory evaluation,
+  branch `stage2`). The Stage-1 result is therefore stated for a pi_0 that is a writer-SFT model; whether it holds
+  for a stronger actor is not tested. At 4B the label-leaking control does not separate on the audit
+  (ctrl_best - ctrl_shuffled -0.045 [-0.109, +0.010]; 1.7B +0.083 [+0.024, +0.112]), so the 4B result is weak evidence
+  either way.

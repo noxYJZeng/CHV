@@ -144,5 +144,11 @@ The training-bank deviation does not explain the result.
 3. Returns: token F1 instead of EM (Amendment 1, before any writer was trained).
 4. The answer-masked diagnostic and the power simulation were run after the audit (Sec. 5, 6), not before.
 5. Dev was opened many times for exploration; only audit numbers are confirmatory.
+6. pi_0 (actor, frozen scorer and writer base) is a full-parameter SFT of Qwen3-1.7B on writer targets only
+   (all 864 SFT targets are `{"episode_skill": ...}` JSON, none is an action), as in SEED's search warm start. It
+   still acts: 92.8% of audit siblings are searches, 6.5% answers, 0.7% empty (`results/sibling_validity.json`), but
+   it is a weaker actor than the base model (full-test EM 20.8 vs 24.9, exploratory, branch `stage2`). The result
+   holds for this pi_0; a stronger actor is not tested. The same SFT broke the Qwen3-8B actor (76.7% empty
+   siblings), so the 8B scale run is invalid (`chv/scale/PLAN.md` A3; `results/SCALE_TABLES.md`).
 
 Raw data: `results/audit_final/`, `results/stage1_completion/{masked,power}/`, `results/stage1_rep/`.
