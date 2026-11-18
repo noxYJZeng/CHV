@@ -1,0 +1,19 @@
+Skills,Parsed,Truncated,Words,Copied any,Source gold mentioned
+sft,1.00,0.00,27.5,2.3%,0.8%
+chv_s17,1.00,0.00,27.4,1.6%,0.0%
+chv_s29,1.00,0.00,28.5,1.6%,0.0%
+chv_s43,1.00,0.00,26.8,2.3%,0.0%
+likelihood_s17,1.00,0.00,25.0,0.8%,0.0%
+likelihood_s29,1.00,0.00,23.9,0.8%,0.0%
+likelihood_s43,1.00,0.00,23.9,0.8%,0.0%
+same_question_s17,1.00,0.00,27.6,1.6%,0.0%
+trajectory_s17,1.00,0.00,30.5,2.3%,0.8%
+sft_masked,1.00,0.00,28.7,1.6%,0.0%
+chv_s17_masked,1.00,0.00,29.2,1.6%,0.0%
+chv_s29_masked,1.00,0.00,28.5,3.1%,0.0%
+chv_s43_masked,1.00,0.00,27.7,2.3%,0.0%
+likelihood_s17_masked,1.00,0.00,27.2,0.8%,0.0%
+likelihood_s29_masked,1.00,0.00,25.6,0.8%,0.0%
+likelihood_s43_masked,1.00,0.00,26.1,0.8%,0.0%
+same_question_s17_masked,1.00,0.00,28.1,0.8%,0.0%
+trajectory_s17_masked,1.00,0.00,31.0,0.8%,0.0%

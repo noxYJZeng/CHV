@@ -1,0 +1,4 @@
+Writer,Seeds,"HA, audit (mean ± sd)",Per seed,"HA, corrected bank (mean ± sd)","HA, dev (mean ± sd)"
+SFT,-,0.521,0.521,0.521,0.490
+CHV,17 / 29 / 43,0.505 ± 0.007,0.501 / 0.501 / 0.514,0.504 ± 0.010,0.494 ± 0.021
+Likelihood gain,17 / 29 / 43,0.511 ± 0.005,0.514 / 0.506 / 0.515,0.517 ± 0.007,0.522 ± 0.018

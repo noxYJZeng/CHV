@@ -1,0 +1,6 @@
+Policy,HA
+none,0.500
+random,0.503
+best_fixed,0.488
+knn_select,0.499
+knn_load_best,0.485

@@ -1,0 +1,14 @@
+Writer / control,HA
+ctrl_best,0.684
+ctrl_shuffled,0.525
+ctrl_answer,0.549
+ctrl_worst,0.372
+sft,0.490
+chv_s17,0.494
+chv_s29,0.514
+chv_s43,0.473
+likelihood_s17,0.512
+likelihood_s29,0.542
+likelihood_s43,0.512
+same_question_s17,0.505
+trajectory_s17,0.500

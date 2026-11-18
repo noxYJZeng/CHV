@@ -1,0 +1,8 @@
+,Qwen3-1.7B,Qwen3-4B,Qwen3-8B
+Audit states,300,257,95
+Delta_HA (CHV - SFT) [95% CI],"-0.0161 [-0.0346, -0.0001]","+0.0099 [-0.0137, +0.0395]","+0.0006 [-0.0512, +0.0528]"
+Decision (preregistered rule),evidence_of_harm,inconclusive,"inconclusive (invalid, A3)"
+Audit ctrl_best - ctrl_shuffled [95% CI],"+0.083 [+0.024, +0.112]","-0.045 [-0.109, +0.010]","-0.014 [-0.073, +0.060]"
+GPU-hours (all jobs),40.1,29.9,43.9
+"Audit siblings: search / answer / empty (pi_0 validity, A3)",92.8% / 6.5% / 0.7%,56.5% / 37.4% / 6.1%,7.2% / 16.1% / 76.7%
+Valid test of CHV,yes,"yes, weak: the label-leaking control does not separate (PLAN A3)",no: pi_0 emits no parsable action for most siblings (PLAN A3)

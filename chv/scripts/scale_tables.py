@@ -21,6 +21,8 @@ from chv.scripts.stage1_tables import LIK, SEEDS, ci, load, s, table
 SCALES = ["4b", "8b"]
 # Columns that are reported but are not a test of CHV (chv/scale/PLAN.md A3).
 INVALID = {"Qwen3-8B": "pi_0 emits no parsable action for most siblings (PLAN A3)"}
+# Valid columns whose HA measurement is weak (positive control does not separate; PLAN A3).
+CAVEAT = {"Qwen3-4B": "weak: the label-leaking control does not separate (PLAN A3)"}
 
 
 def opt(p: Path) -> Optional[dict]:
@@ -116,7 +118,7 @@ def build(R: Path) -> str:
             if "Decision (preregistered rule)" in c:
                 c["Decision (preregistered rule)"] += " (invalid, A3)"
         else:
-            c["Valid test of CHV"] = "yes"
+            c["Valid test of CHV"] = f"yes, {CAVEAT[c['']]}" if c[""] in CAVEAT else "yes"
     keys: List[str] = []
     for c in cols:
         keys += [k for k in c if k and k not in keys]

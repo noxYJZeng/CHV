@@ -21,4 +21,4 @@ Each column is one model as actor, scorer and writer base (chv/scale/PLAN.md). F
 | CHV training signal, last 10 updates | +0.0019 / -0.0002 / +0.0000 | +0.0010 / +0.0012 / +0.0010 | +0.0029 / +0.0020 / +0.0036 | +0.0009 / +0.0003 / +0.0012 |
 | GPU-hours (all jobs) | 40.1 | n/a | 29.9 | 43.9 |
 | Audit siblings: search / answer / empty (pi_0 validity, A3) | 92.8% / 6.5% / 0.7% | 92.8% / 6.5% / 0.7% | 56.5% / 37.4% / 6.1% | 7.2% / 16.1% / 76.7% |
-| Valid test of CHV | yes | yes | yes | no: pi_0 emits no parsable action for most siblings (PLAN A3) |
+| Valid test of CHV | yes | yes | yes, weak: the label-leaking control does not separate (PLAN A3) | no: pi_0 emits no parsable action for most siblings (PLAN A3) |

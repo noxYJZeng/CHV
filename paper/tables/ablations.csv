@@ -1,0 +1,6 @@
+Variant,What changes vs CHV,Updates x seeds,Dev HA,Training signal (first -> last 10),"Dev HA, answer-masked sources"
+CHV (full),-,100 x 3,0.494 ± 0.021,+0.0023 -> +0.0019 ; +0.0011 -> -0.0002 ; +0.0011 -> +0.0000,0.518 ± 0.019
+Same-question reward,targets from the source's own question (no transfer),50 x 1,0.505,+0.0010 -> -0.0000,0.521
+Trajectory reward,episode-level return instead of sibling contrast,50 x 1,0.500,+0.0554 -> +0.0422,0.495
+Likelihood-gain reward,no counterfactual returns: source-action likelihood gain,100 x 3,0.522 ± 0.018,-0.0566 -> -0.0375 ; -0.0541 -> -0.0286 ; -0.0582 -> -0.0332,0.508 ± 0.010
+No writer training (SFT),no reward at all,0,0.490,-,0.536

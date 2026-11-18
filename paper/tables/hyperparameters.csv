@@ -1,0 +1,18 @@
+Setting,Value
+Base model / pi_0,Qwen3-1.7B; pi_0 = full-parameter SFT warm start (thinking disabled)
+Retrieval,"Search-R1 wiki-18 index, e5 dense (flat), top-3 passages, at most 4 agent turns"
+Data,NQ + HotpotQA; disjoint train / dev / audit question pools (results/banks/splits.json)
+Banks,train 640 states (K = 4); dev 128 and audit 300 (K = 8); pilot 64 (32 continuations)
+Continuations R,16 per sibling (pilot rule; reliability marked insufficient)
+Returns,token F1 (Amendment 1); EM as sensitivity
+Sampling,siblings and continuations temperature 1.0; skills for evaluation greedy
+Warm-start data,"1,024 base-model episodes annotated by Qwen3-8B (temperature 0); 910 kept -> 864 train / 46 val"
+SFT,"3 epochs (324 steps), batch 8, AdamW lr 5e-6, betas (0.9, 0.95), weight decay 0.01, cosine, warmup 10%, grad clip 1.0, fp32, FSDP2, seed 1"
+Writer,"LoRA r 16, alpha 32, dropout 0.0 on pi_0 (all linear)"
+Writer optimiser,"AdamW lr 2e-05, grad clip 1.0, KL to pi_0 0.01, micro-batch 4"
+Writer RL,"GRPO over M = 4 skills per source; 100 updates; 64 sources and 32 target states per update, 4 targets per skill"
+Skill generation,"temperature 1.0, max 192 skill tokens (generation budget 384)"
+CHV reward,centred covariance of sigmoid(5 x mean query/answer-token log-likelihood shift) with sibling return
+Training seeds,"17, 29, 43 (CHV, likelihood gain); 17 (same-question, trajectory)"
+Bank selection seed,42
+Bootstrap,"10,000 paired draws, stratified by dataset, continuation blocks resampled; seed 0"

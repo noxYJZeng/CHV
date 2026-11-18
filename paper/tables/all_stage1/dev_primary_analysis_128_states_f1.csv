@@ -1,0 +1,8 @@
+Writer,HA original bank,HA corrected bank
+sft,0.490,0.490
+chv_s17,0.494,0.492
+chv_s29,0.514,0.515
+chv_s43,0.473,0.497
+likelihood_s17,0.512,0.514
+likelihood_s29,0.542,0.510
+likelihood_s43,0.512,0.522

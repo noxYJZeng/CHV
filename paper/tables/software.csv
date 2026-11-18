@@ -1,0 +1,14 @@
+Environment,Package,Version
+training / inference,python,3.12.14
+retrieval server,datasets,5.0.1
+retrieval server,faiss,1.8.0
+retrieval server,torch,2.6.0+cu124
+retrieval server,transformers,5.16.1
+training / inference,accelerate,1.14.0
+training / inference,datasets,5.0.1
+training / inference,numpy,2.2.6
+training / inference,peft,0.20.0
+training / inference,ray,2.50.0
+training / inference,torch,2.8.0
+training / inference,transformers,4.57.3
+training / inference,vllm,0.11.0
