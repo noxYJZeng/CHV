@@ -46,7 +46,7 @@ def write_table(out: Path, name: str, header: Sequence[str], rows: Sequence[Sequ
                 note: str = "") -> str:
     """Write ``name``.csv and ``name``.tex (booktabs); return a Markdown rendering for the README."""
     with open(out / f"{name}.csv", "w", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(header)
         w.writerows(rows)
     cols = "l" + "c" * (len(header) - 1)
