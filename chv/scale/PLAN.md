@@ -148,8 +148,8 @@ not actions. Audit-bank siblings (`chv/scripts/sibling_validity.py`, reads no la
 | Qwen3-4B | 257 | 2,056 | 56.5% | 37.4% | 6.1% | 0.4% |
 | Qwen3-8B | 95 | 760 | 7.2% | 16.1% | 76.7% | 63.6% |
 
-Cause, from the 8B runner's follow-up checks (2026-11-09/10, after the audit; reports kept by the 8B runner, not
-committed): on 64 pilot questions, one sample each, T = 1, first-step valid searches were 2 / 64 for base Qwen3-8B
+Cause, from the 8B runner's follow-up checks (2026-11-09/10, after the audit; transcribed with a re-check from the
+committed data in `results/scale_8b/engineering/pi0_action_checks_20261110.md`): on 64 pilot questions, one sample each, T = 1, first-step valid searches were 2 / 64 for base Qwen3-8B
 with thinking disabled, 15 / 64 with thinking enabled, and 1 / 64 for the 8B pi_0, which produced no parsable action
 in 47 / 64. Two factors:
 - by design (Sec. 2, unchanged since 1.7B), pi_0 is a full-parameter SFT of the base model on writer targets only:
