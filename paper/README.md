@@ -46,7 +46,7 @@ Claim to make: *under this design and budget, a CHV-trained writer did not learn
 | Conclusion, limitations | Sec. 5 below | `chv/STAGE1_RESULTS.md` Sec. 7 |
 | Reproducibility: hyperparameters, seeds, compute, software, preprocessing | `tables/hyperparameters.*`, `tables/compute.*`, `tables/software.*` | `results/compute/stage1_jobs.tsv`, `chv/scale/versions/` |
 | Appendix (every Stage-1 table) | `tables/all_stage1/*` | `results/STAGE1_TABLES.md` |
-| Code, README, checkpoints | repo; `chv/README.md`; weights in GitHub release `stage1-weights` (pi_0 7.6 GiB; writer adapters 0.9 GiB) | `results/weights_manifest.json` |
+| Code, README, checkpoints | repo; `chv/README.md`; HF [writers](https://huggingface.co/YJZENG/chv-stage1-writers-qwen3-1.7b) and [pi_0](https://huggingface.co/YJZENG/chv-stage1-pi0-qwen3-1.7b) (bf16, 3.8 GB); fp32 originals in GitHub release `stage1-weights` | top of `README.md`, `results/weights_manifest.json` |
 
 Every table exists as `.tex` (booktabs, `\label{tab:<name>}`) and `.csv`; `tables/_preview.md` shows the curated
 ones in Markdown. Figures are PDF (for LaTeX) and PNG (for slides and the video). `key_numbers.json` holds the
@@ -98,7 +98,6 @@ headline numbers at full precision.
 - **Method diagram** (rubric and video ask for diagrams): source episode -> writer -> skill -> pi_0 scores sibling
   actions at a target state -> CHV reward = Cov(gate, sibling return). Not in the repo yet.
 - NeurIPS 2026 template conversion of `chv/docs/report_stage1.tex` (currently 11pt article, 8 pages).
-- Writer adapters (0.9 GiB, < 5 GB) on Hugging Face; currently only in the GitHub release.
 
 ## 7. Video (10 min, all three speak) -> material
 
