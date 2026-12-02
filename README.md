@@ -1,6 +1,20 @@
-> **CHV Stage 1 (CSE 8803, Fall 2026).** This branch adds the Stage-1 code, jobs, plans and results of
-> *Counterfactually Verified Hindsight* on top of SEED. Start at [`chv/README.md`](chv/README.md); the complete
-> results are in [`chv/STAGE1_RESULTS.md`](chv/STAGE1_RESULTS.md). Everything below this note is SEED's original README.
+# CHV Stage 1: Counterfactually Verified Hindsight (CSE 8803, Fall 2026)
+
+Xilu Zeng, Jiawen Chen, Guohuan Feng. This branch (`stage1`) adds the Stage-1 code, jobs, plans and results of
+*Counterfactually Verified Hindsight* on top of [SEED](https://github.com/jinyangwu/SEED).
+
+| What | Where |
+|---|---|
+| **Setup and commands that reproduce every number** | [`chv/README.md`](chv/README.md) |
+| Complete results | [`chv/STAGE1_RESULTS.md`](chv/STAGE1_RESULTS.md), tables [`results/STAGE1_TABLES.md`](results/STAGE1_TABLES.md), scale runs [`results/SCALE_TABLES.md`](results/SCALE_TABLES.md) |
+| Paper tables, figures and examples | [`paper/`](paper/README.md) |
+| **Trained writer adapters** (14 LoRA runs) | Hugging Face: [YJZENG/chv-stage1-writers-qwen3-1.7b](https://huggingface.co/YJZENG/chv-stage1-writers-qwen3-1.7b) |
+| **pi_0** (warm-start Qwen3-1.7B, actor / scorer / writer base) | Hugging Face: [YJZENG/chv-stage1-pi0-qwen3-1.7b](https://huggingface.co/YJZENG/chv-stage1-pi0-qwen3-1.7b) (bf16, 3.8 GB) |
+| Original fp32 weights with SHA-256 manifest | GitHub release [`stage1-weights`](https://github.com/noxYJZeng/CHV/releases/tag/stage1-weights) (8.5 GiB; restore with `python -m chv.scripts.archive_weights fetch`) |
+
+Everything below this line is SEED's original README.
+
+---
 
 <h1 align="center">
 <img src="figs/seed_icon.svg" alt="SEED icon" width="42" style="vertical-align:middle;">
