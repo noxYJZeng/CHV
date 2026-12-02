@@ -9,7 +9,7 @@ input data checksums are written to `eval/audit_final/inputs.sha256`.
 The git commit that adds this file and `chv/AUDIT_MANIFEST.sha256` (recorded in the report and in
 `logs/pipeline_jobs.txt`). The ICE copy has no git metadata; the manifest check ties it to that commit.
 
-## 1. Preregistered primary analysis (Stage-1 preregistration + Amendment 1)
+## 1. Preregistered primary analysis (preregistration + Amendment 1)
 - Bank: `banks/audit.jsonl` (300 states, K = 8, R = 16, plus 16 independent outcome continuations per
   sibling); sources: `banks/audit_sources.jsonl`.
 - Writers: SFT warm start (`models/qwen3-1.7b-chv-sft`, no adapter); CHV and likelihood-gain writers,

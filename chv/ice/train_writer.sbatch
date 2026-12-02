@@ -7,10 +7,10 @@
 #SBATCH --gres=gpu:h100:1
 #SBATCH --mem=96G
 # MODE=chv|likelihood (seeds 17/29/43) or same_question|trajectory (UPDATES=50). Resumes from <out>/ckpt.
-# TAG=<suffix> writes runs/writer_<mode>_s<seed><suffix> (Stage-1 corrected-bank replication: TAG=_fixbank,
-# chv/STAGE1_REPLICATION.md); the bank and episode hashes are recorded in <out>/inputs.sha256.
+# TAG=<suffix> writes runs/writer_<mode>_s<seed><suffix> (Corrected-bank replication: TAG=_fixbank,
+# chv/REPLICATION.md); the bank and episode hashes are recorded in <out>/inputs.sha256.
 # BANK=train (default) | train_hotpotqa_only: the training bank the original preregistered writers used (bank-limit
-# bug, chv/STAGE1_RESULTS.md Sec. 7); reproduce them with BANK=train_hotpotqa_only TAG=<suffix>.
+# bug, chv/RESULTS.md Sec. 7); reproduce them with BANK=train_hotpotqa_only TAG=<suffix>.
 set -euo pipefail
 source "$SLURM_SUBMIT_DIR/chv/ice/config.sh"; cd "$CHV_ROOT"
 export CHV_VLLM_GPU_UTIL=0.35   # vLLM samples skills; the HF writer and frozen scorer share the GPU

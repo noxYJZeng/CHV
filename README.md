@@ -8,11 +8,11 @@ result that was not met and was not run.
 | What | Where |
 |---|---|
 | **Setup and commands that reproduce every number** | [`chv/README.md`](chv/README.md) |
-| Complete results | [`chv/STAGE1_RESULTS.md`](chv/STAGE1_RESULTS.md), tables [`results/STAGE1_TABLES.md`](results/STAGE1_TABLES.md), scale runs [`results/SCALE_TABLES.md`](results/SCALE_TABLES.md) |
+| Complete results | [`chv/RESULTS.md`](chv/RESULTS.md), tables [`results/TABLES.md`](results/TABLES.md), scale runs [`results/SCALE_TABLES.md`](results/SCALE_TABLES.md) |
 | Paper tables, figures and examples | [`paper/`](paper/README.md) |
-| **Trained writer adapters** (14 LoRA runs) | Hugging Face: [YJZENG/chv-stage1-writers-qwen3-1.7b](https://huggingface.co/YJZENG/chv-stage1-writers-qwen3-1.7b) |
-| **pi_0** (warm-start Qwen3-1.7B, actor / scorer / writer base) | Hugging Face: [YJZENG/chv-stage1-pi0-qwen3-1.7b](https://huggingface.co/YJZENG/chv-stage1-pi0-qwen3-1.7b) (bf16, 3.8 GB) |
-| Original fp32 weights with SHA-256 manifest | GitHub release [`stage1-weights`](https://github.com/noxYJZeng/CHV/releases/tag/stage1-weights) (8.5 GiB; restore with `python -m chv.scripts.archive_weights fetch`) |
+| **Trained writer adapters** (14 LoRA runs) | Hugging Face: [YJZENG/chv-writers-qwen3-1.7b](https://huggingface.co/YJZENG/chv-writers-qwen3-1.7b) |
+| **pi_0** (warm-start Qwen3-1.7B, actor / scorer / writer base) | Hugging Face: [YJZENG/chv-pi0-qwen3-1.7b](https://huggingface.co/YJZENG/chv-pi0-qwen3-1.7b) (bf16, 3.8 GB) |
+| Original fp32 weights with SHA-256 manifest | GitHub release [`weights`](https://github.com/noxYJZeng/CHV/releases/tag/weights) (8.5 GiB; restore with `python -m chv.scripts.archive_weights fetch`) |
 
 Everything below this line is SEED's original README.
 

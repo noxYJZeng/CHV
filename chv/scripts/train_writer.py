@@ -1,4 +1,4 @@
-"""Train the Stage-1 writer (LoRA on pi_0) with GRPO.
+"""Train the writer (LoRA on pi_0) with GRPO.
 
   python -m chv.scripts.train_writer --model $PI0 --bank banks/train.jsonl --episodes banks/train_episodes.jsonl \
       --reward_mode chv --seed 17 --out runs/writer_chv_s17

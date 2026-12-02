@@ -1,5 +1,5 @@
 {
- "tag": "stage1-weights",
+ "tag": "weights",
  "files": [
   {
    "path": "models/qwen3-1.7b-chv-sft/added_tokens.json",

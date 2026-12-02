@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Submit the Stage-1 chain with dependencies (run from the repo root on the login node):
+# Submit the chain with dependencies (run from the repo root on the login node):
 #   smoke -> warm-start data -> SFT (pi_0) -> R pilot -> banks -> 8 writer runs (2 links each) -> dev HA report
 # afterok: a failed step stops everything after it. Job ids are appended to $DATA/logs/pipeline_jobs.txt.
 set -euo pipefail

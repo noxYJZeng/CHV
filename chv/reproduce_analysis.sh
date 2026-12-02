@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Recompute every Stage-1 analysis from the committed data in results/ (CPU only, no GPU, retriever or model) and
+# Recompute every analysis from the committed data in results/ (CPU only, no GPU, retriever or model) and
 # compare each recomputed report with the committed one (chv.scripts.compare_reports); then regenerate the report
-# tables (byte-compared with results/STAGE1_TABLES.md) and figures (results/figures).
+# tables (byte-compared with results/TABLES.md) and figures (results/figures).
 #
-#   bash chv/reproduce_stage1_analysis.sh                 # all analyses except the power simulation (~10-20 min)
-#   POWER=1 bash chv/reproduce_stage1_analysis.sh         # also the power simulation (about 1-2 CPU-hours)
-#   PY=/path/to/python OUT=/tmp/stage1_check bash chv/reproduce_stage1_analysis.sh
+#   bash chv/reproduce_analysis.sh                 # all analyses except the power simulation (~10-20 min)
+#   POWER=1 bash chv/reproduce_analysis.sh         # also the power simulation (about 1-2 CPU-hours)
+#   PY=/path/to/python OUT=/tmp/chv_check bash chv/reproduce_analysis.sh
 #
 # Inputs (all committed): fork banks with their continuation returns (results/banks), and the per-sibling Delta
 # scores of every writer (deltas*.jsonl next to each report). Writing skills and scoring them need the GPU jobs in
@@ -23,12 +23,12 @@ CMP() { [ -f "$1" ] || { echo "MISSING $1 (see $LOG)"; FAIL=1; return; }
 SEEDS=(chv_s17 chv_s29 chv_s43); LIK=(likelihood_s17 likelihood_s29 likelihood_s43)
 echo "output: $OUT"
 
-# ---- calibration: R pilot and split-half reliability (STAGE1_RESULTS.md Sec. 2) -------------
+# ---- calibration: R pilot and split-half reliability (RESULTS.md Sec. 2) -------------
 "$PY" -m chv.scripts.r_pilot --bank "$B/pilot.jsonl" --out "$OUT/r_choice.json" > /dev/null 2>> "$LOG"; CMP "$OUT/r_choice.json" "$B/r_choice.json"
 "$PY" -m chv.scripts.coverage_report --bank "$B/audit.jsonl" > "$OUT/reliability_audit.json" 2>> "$LOG"
 CMP "$OUT/reliability_audit.json" "$R/audit_final/primary/reliability.json"
 "$PY" -m chv.scripts.coverage_report --bank "$B/dev.jsonl" > "$OUT/reliability_dev.json" 2>> "$LOG"
-CMP "$OUT/reliability_dev.json" "$R/stage1_rep/dev/reliability.json"
+CMP "$OUT/reliability_dev.json" "$R/replication/dev/reliability.json"
 
 mkdir -p "$OUT/return_gaps"   # return-gap distribution of the HA labels (preregistration Sec. 1)
 for b in audit dev; do for ret in f1 em; do
@@ -82,7 +82,7 @@ L=$R/knn_dev; mkdir -p "$OUT/audit_final/knn"
     --returns f1 --split auto --out "$OUT/audit_final/knn/report_audit.json" > /dev/null 2>> "$LOG"
 CMP "$OUT/audit_final/knn/report_audit.json" "$R/audit_final/knn/report_audit.json"
 
-# ---- dev reports (STAGE1_RESULTS.md Sec. 4) --------------------------------------------------
+# ---- dev reports (RESULTS.md Sec. 4) --------------------------------------------------
 mkdir -p "$OUT/dev/controls_span"
 HA --bank "$B/dev.jsonl" --deltas "$R/dev/deltas.jsonl" --chv "${SEEDS[@]}" --baseline sft --extra "${LIK[@]}" --returns f1 \
    --out "$OUT/dev/report_f1.json"
@@ -92,8 +92,8 @@ HA --bank "$B/dev.jsonl" --deltas "$R/dev/controls_span/deltas.jsonl" --chv ctrl
    --out "$OUT/dev/controls_span/report_f1.json"
 CMP "$OUT/dev/controls_span/report_f1.json" "$R/dev/controls_span/report_f1.json"
 
-# ---- D1 answer-masked sources (STAGE1_RESULTS.md Sec. 5) -------------------------------------
-M=$R/stage1_completion/masked; OM=$OUT/masked; mkdir -p "$OM"
+# ---- D1 answer-masked sources (RESULTS.md Sec. 5) -------------------------------------
+M=$R/post_audit/masked; OM=$OUT/masked; mkdir -p "$OM"
 A=(--bank "$B/dev.jsonl" --deltas "$M/deltas.jsonl" --returns f1)
 HA "${A[@]}" --chv chv_s17_masked chv_s29_masked chv_s43_masked --baseline sft_masked \
    --extra likelihood_s17_masked likelihood_s29_masked likelihood_s43_masked same_question_s17_masked trajectory_s17_masked \
@@ -115,13 +115,13 @@ done
     --out "$OM/skill_stats.json" > /dev/null 2>> "$LOG"
 CMP "$OM/skill_stats.json" "$M/skill_stats.json"
 
-# ---- corrected-bank replication (STAGE1_REPLICATION_RESULTS.md) -----------------------------
-primary "$B/dev.jsonl" "$R/stage1_rep/dev/deltas.jsonl" "$R/stage1_rep/dev" "$OUT/stage1_rep/dev"
-primary "$B/audit.jsonl" "$R/stage1_rep/audit/deltas.jsonl" "$R/stage1_rep/audit" "$OUT/stage1_rep/audit" audit
+# ---- corrected-bank replication (REPLICATION_RESULTS.md) -----------------------------
+primary "$B/dev.jsonl" "$R/replication/dev/deltas.jsonl" "$R/replication/dev" "$OUT/replication/dev"
+primary "$B/audit.jsonl" "$R/replication/audit/deltas.jsonl" "$R/replication/audit" "$OUT/replication/audit" audit
 
-# ---- D2 power simulation (STAGE1_RESULTS.md Sec. 6), optional --------------------------------
+# ---- D2 power simulation (RESULTS.md Sec. 6), optional --------------------------------
 if [ "${POWER:-0}" = 1 ]; then
-  P=$R/stage1_completion/power
+  P=$R/post_audit/power
   "$PY" -m chv.scripts.power_sim --bank "$B/pilot.jsonl" --returns em --seed 0 --out "$OUT/power_pilot_em.json" > /dev/null 2>> "$LOG"
   CMP "$OUT/power_pilot_em.json" "$P/power_pilot_em.json"
   "$PY" -m chv.scripts.power_sim --bank "$B/dev.jsonl" --returns f1 --seed 0 --out "$OUT/power_dev_f1.json" > /dev/null 2>> "$LOG"
@@ -129,10 +129,10 @@ if [ "${POWER:-0}" = 1 ]; then
 fi
 
 # ---- tables and figures for the report -------------------------------------------------------
-"$PY" -m chv.scripts.stage1_tables --results "$R" --out "$OUT/STAGE1_TABLES.md" > /dev/null 2>> "$LOG" && \
-  { cmp -s "$OUT/STAGE1_TABLES.md" "$R/STAGE1_TABLES.md" && echo "same $R/STAGE1_TABLES.md" || { echo "DIFF $R/STAGE1_TABLES.md"; FAIL=1; }; }
+"$PY" -m chv.scripts.results_tables --results "$R" --out "$OUT/TABLES.md" > /dev/null 2>> "$LOG" && \
+  { cmp -s "$OUT/TABLES.md" "$R/TABLES.md" && echo "same $R/TABLES.md" || { echo "DIFF $R/TABLES.md"; FAIL=1; }; }
 
-"$PY" -m chv.scripts.stage1_figures --results "$R" --out "$OUT/figures" > /dev/null 2>> "$LOG"
+"$PY" -m chv.scripts.results_figures --results "$R" --out "$OUT/figures" > /dev/null 2>> "$LOG"
 n=$(ls "$OUT"/figures/fig_*.pdf 2>/dev/null | wc -l)
 [ "$n" -eq 5 ] && echo "figures: 5 drawn in $OUT/figures (compare visually with $R/figures)" || { echo "FIGURES FAILED ($n of 5, see $LOG)"; FAIL=1; }
 

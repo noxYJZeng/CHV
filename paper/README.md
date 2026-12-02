@@ -4,7 +4,7 @@ Everything needed to write the final report, generated from the committed result
 `chv/scripts/paper_kit.py`. Do not edit the generated files; change the script and rerun:
 
 ```
-python -m chv.scripts.stage1_tables && python -m chv.scripts.scale_tables && python -m chv.scripts.paper_kit
+python -m chv.scripts.results_tables && python -m chv.scripts.scale_tables && python -m chv.scripts.paper_kit
 ```
 
 Repository URL for page 1 of the report: **https://github.com/noxYJZeng/CHV** (default branch `project`).
@@ -22,7 +22,7 @@ Repository URL for page 1 of the report: **https://github.com/noxYJZeng/CHV** (d
 4. HA can detect a signal (label-leaking control +0.083), but the CHV reward stayed near 0 for all 100 updates in
    every seed, so the writer never learned the quantity it was trained on; ablations (likelihood gain,
    same-question, trajectory) and a stronger Qwen3-8B writer do not do better.
-5. Rerunning Stage 1 with Qwen3-4B / 8B as pi_0 did not give a usable test (4B: positive control fails; 8B: pi_0
+5. Rerunning the experiment with Qwen3-4B / 8B as pi_0 did not give a usable test (4B: positive control fails; 8B: pi_0
    emits no parsable action for 77% of siblings), because pi_0 is an SFT on writer targets only and is then used
    as the actor; the scale question stays open.
 
@@ -33,20 +33,20 @@ Claim to make: *under this design and budget, a CHV-trained writer did not learn
 
 | Rubric item | Material | Source documents |
 |---|---|---|
-| Abstract, Introduction (2-3 bulleted contributions) | Sec. 1 above; contributions suggested in Sec. 4 below | `chv/docs/report_stage1.tex` (11-02 draft), `proposal_chv/proposal_final.tex` |
+| Abstract, Introduction (2-3 bulleted contributions) | Sec. 1 above; contributions suggested in Sec. 4 below | `chv/docs/report.tex` (11-02 draft), `proposal_chv/proposal_final.tex` |
 | Related Work by theme | `refs.bib` (8 proposal references) | proposal Sec. 3 |
 | Method with math | CHV reward, HA definition, decision rule | proposal Sec. 4 and preregistration; draft Sec. 2 |
 | Datasets and preprocessing | `tables/hyperparameters.*` rows Data, Banks, Warm-start data, Returns | `chv/README.md`, `PREREG_AMENDMENTS.md` |
 | Baselines | SFT writer (primary), likelihood-gain writer (secondary) | preregistration Sec. 2 |
 | Implementation details | `tables/hyperparameters.*` | `results/writer_runs/*/config.json` |
 | Main results with sd over seeds | `tables/main_results.*`, `tables/main_contrasts.*`, `figures/fig_delta_ha`, `figures/fig_ha_writers` | `chv/AUDIT_RESULTS.md` |
-| Ablations | `tables/ablations.*`, `tables/controls.*`, `figures/fig_training` | `chv/STAGE1_RESULTS.md` Sec. 3-5 |
+| Ablations | `tables/ablations.*`, `tables/controls.*`, `figures/fig_training` | `chv/RESULTS.md` Sec. 3-5 |
 | Analysis: qualitative / error analysis | `qualitative_examples.md`, `figures/fig_return_gaps`, `figures/fig_power` | Sec. 3 below |
 | Analysis: scaling behaviour | `tables/scaling.*`, `figures/fig_scale_validity` | `chv/scale/PLAN.md` A3, `results/scale_8b/engineering/pi0_action_checks_20261110.md` |
-| Conclusion, limitations | Sec. 5 below | `chv/STAGE1_RESULTS.md` Sec. 7 |
-| Reproducibility: hyperparameters, seeds, compute, software, preprocessing | `tables/hyperparameters.*`, `tables/compute.*`, `tables/software.*` | `results/compute/stage1_jobs.tsv`, `chv/scale/versions/` |
-| Appendix (every Stage-1 table) | `tables/all_stage1/*` | `results/STAGE1_TABLES.md` |
-| Code, README, checkpoints | repo; `chv/README.md`; HF [writers](https://huggingface.co/YJZENG/chv-stage1-writers-qwen3-1.7b) and [pi_0](https://huggingface.co/YJZENG/chv-stage1-pi0-qwen3-1.7b) (bf16, 3.8 GB); fp32 originals in GitHub release `stage1-weights` | top of `README.md`, `results/weights_manifest.json` |
+| Conclusion, limitations | Sec. 5 below | `chv/RESULTS.md` Sec. 7 |
+| Reproducibility: hyperparameters, seeds, compute, software, preprocessing | `tables/hyperparameters.*`, `tables/compute.*`, `tables/software.*` | `results/compute/jobs.tsv`, `chv/scale/versions/` |
+| Appendix (every table) | `tables/all_tables/*` | `results/TABLES.md` |
+| Code, README, checkpoints | repo; `chv/README.md`; HF [writers](https://huggingface.co/YJZENG/chv-writers-qwen3-1.7b) and [pi_0](https://huggingface.co/YJZENG/chv-pi0-qwen3-1.7b) (bf16, 3.8 GB); fp32 originals in GitHub release `weights` | top of `README.md`, `results/weights_manifest.json` |
 
 Every table exists as `.tex` (booktabs, `\label{tab:<name>}`) and `.csv`; `tables/_preview.md` shows the curated
 ones in Markdown. Figures are PDF (for LaTeX) and PNG (for slides and the video). `key_numbers.json` holds the
@@ -97,7 +97,7 @@ headline numbers at full precision.
 
 - **Method diagram** (rubric and video ask for diagrams): source episode -> writer -> skill -> pi_0 scores sibling
   actions at a target state -> CHV reward = Cov(gate, sibling return). Not in the repo yet.
-- NeurIPS 2026 template conversion of `chv/docs/report_stage1.tex` (currently 11pt article, 8 pages).
+- NeurIPS 2026 template conversion of `chv/docs/report.tex` (currently 11pt article, 8 pages).
 
 ## 7. Video (10 min, all three speak) -> material
 

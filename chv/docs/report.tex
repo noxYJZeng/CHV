@@ -17,7 +17,7 @@
 \begin{document}
 
 \begin{center}
-{\large\bfseries Counterfactually Verified Hindsight:\\Learning Skills for Search Agents --- Stage 1 Report}\\[3pt]
+{\large\bfseries Counterfactually Verified Hindsight:\\Learning Skills for Search Agents}\\[3pt]
 CSE 8803, Fall 2026 \quad --- \quad Xilu Zeng, Jiawen Chen, Guohuan Feng
 \end{center}
 
@@ -33,7 +33,7 @@ training reward stayed at about zero for all 100 updates in every seed. A replic
 bank gave the same decision ($-0.017$, $[-0.0307,-0.0038]$). Label-leaking control skills show that the measurement
 can detect a signal. The Stage-2 gate (dev $\dHA\ge0.05$) was not met, so the conditional policy-training stage
 did not start. HA measures how a skill reorders the frozen model's preferences over actions, not agent accuracy;
-downstream agent performance was not measured. Stage 1 was completed on its own, after a smoke test and pilots, in
+downstream agent performance was not measured. The experiment was completed on its own, after a smoke test and pilots, in
 25 GPU-hours (40 with the replication), against an estimate of 150.
 \end{abstract}
 
@@ -43,7 +43,7 @@ reads a finished episode, writes a short reusable procedure, and the skill-condi
 agent's actions. Whether the skill-induced likelihood shift points toward better actions is usually assumed, not
 measured~[4]. Counterfactually Verified Hindsight (CHV) trains the writer directly on this property: a skill is
 rewarded when it raises the likelihood of sibling actions that, from the same state, lead to higher continuation
-returns. Stage 1 of the project asks a narrow question with the actor and scorer frozen: \emph{can a writer learn
+returns. The project asks a narrow question with the actor and scorer frozen: \emph{can a writer learn
 reusable skills that shift a frozen model's preferences toward actions with higher continuation returns on
 unseen questions?} The hypothesis, decision rule and analysis were preregistered (proposal, Sec.~5 and
 ``Preregistration: Stage~1'') before any writer was trained.
@@ -104,7 +104,7 @@ way rather than assumed: a tiny end-to-end smoke run with the base model; the $R
 which fixed $R$ and led to Amendment~1 before any bank was built at scale; short pilot writer runs before the six
 100-update runs; and the dev evaluation with the Stage-2 gate before the audit, which was run once.
 
-\textbf{Measured compute.} Table~\ref{tab:compute} sums Slurm accounting for every Stage-1 job, including failed
+\textbf{Measured compute.} Table~\ref{tab:compute} sums Slurm accounting for every job, including failed
 and cancelled attempts. Stage~1 used 24.8 GPU-hours (one H100 or H200 per job, two for warm-start annotation), about
 a sixth of the 150 H100-hours estimated in the proposal. Writer training dominated; building all fork banks took
 1.2 GPU-hours. The post-audit replication added 15.3.
@@ -123,16 +123,16 @@ Dev evaluation and diagnostics & 10 & 3.0 \\
 Audit (once; one attempt failed at start-up) & 2 & 0.6 \\
 Post-audit diagnostics (answer masking; power simulation on CPU) & 3 & 0.3 \\
 \midrule
-Stage 1 total & 53 & 24.8 \\
+Total & 53 & 24.8 \\
 Corrected-bank replication (Sec.~5) & 7 & 15.3 \\
 \bottomrule
 \end{tabular}
-\caption{Measured GPU-hours of Stage 1 (\texttt{results/compute/stage1\_jobs.tsv}); proposal estimate 150
+\caption{Measured GPU-hours (\texttt{results/compute/jobs.tsv}); proposal estimate 150
 H100-hours.}
 \label{tab:compute}
 \end{table}
 
-\textbf{Stage 1 is independent of policy training.} The actor and scorer are the frozen $\pi_0$ throughout
+\textbf{The experiment is independent of policy training.} The actor and scorer are the frozen $\pi_0$ throughout
 Stage~1, so its question, data, training and audit need no policy update, and its conclusion does not depend on
 Stage~2. Stage~2 was conditional on the dev gate; the gate was not met and Stage~2 as proposed did not start.
 
@@ -291,7 +291,7 @@ the conclusion is a classification under the preregistered rule with a small eff
 \end{enumerate}
 
 \section{Conclusion}
-The preregistered Stage-1 hypothesis (an HA gain of at least 0.08 over the SFT writer) was not supported; the
+The preregistered hypothesis (an HA gain of at least 0.08 over the SFT writer) was not supported; the
 audit result is evidence of a small harm, $\dHA=-0.016$ $[-0.0346,-0.0001]$, and it replicated on the corrected
 training bank. The result concerns HA, the ordering of actions under the frozen model; downstream agent
 performance was not measured. The Stage-2 gate was not met, so conditional policy training did not start. A future writer
@@ -299,10 +299,10 @@ objective would need a reward that varies across skills far more than the gate--
 
 \section{Reproducibility}
 Code, job scripts, banks, all per-sibling scores, reports, tables and figures: \texttt{github.com/noxYJZeng/CHV},
-branch \texttt{stage1} (entry point \texttt{chv/README.md}). \texttt{bash chv/reproduce\_stage1\_analysis.sh}
+branch \texttt{project} (entry point \texttt{chv/README.md}). \texttt{bash chv/reproduce\_analysis.sh}
 recomputes every analysis from the committed data on a CPU and compares it with the committed reports (all 75
 match). Model weights ($\pi_0$ and the evaluated writer adapters, 9.1\,GB) are assets of the release
-\texttt{stage1-weights} of the same repository; \texttt{python -m chv.scripts.archive\_weights fetch --data
+\texttt{weights} of the same repository; \texttt{python -m chv.scripts.archive\_weights fetch --data
 \$DATA} restores them and checks every file against \texttt{results/weights\_manifest.json}, whose sha256 hashes
 match those recorded by the evaluation jobs.
 

@@ -16,8 +16,8 @@ source "$SLURM_SUBMIT_DIR/chv/ice/config.sh"; cd "$CHV_ROOT"
 : "${SCALE:?submit through chv/ice/submit_scale.sh}"
 B="$DATA/chv/banks"; E="$DATA/chv/eval"; A="$E/scale_audit"; P="$A/primary"; D="$A/controls"; RUNS="$DATA/chv/runs"
 [ -e "$A" ] && { echo "REFUSED: $A exists (the audit evaluation runs once)"; exit 1; }
-for f in "$E/dev/report_f1.json" "$E/dev/controls_span/report_f1.json" "$E/stage1_masked/report_masked_chv_vs_sft.json" \
-         "$E/stage1_power/power_dev_f1.json"; do
+for f in "$E/dev/report_f1.json" "$E/dev/controls_span/report_f1.json" "$E/post_audit_masked/report_masked_chv_vs_sft.json" \
+         "$E/post_audit_power/power_dev_f1.json"; do
   [ -f "$f" ] || { echo "REFUSED: $f missing (dev analyses come first, PLAN.md Sec. 4)"; exit 1; }
 done
 git diff --quiet HEAD -- chv || { echo "REFUSED: uncommitted changes in chv/"; exit 1; }

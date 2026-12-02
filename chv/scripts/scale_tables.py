@@ -16,7 +16,7 @@ from typing import Dict, List, Optional
 
 import numpy as np
 
-from chv.scripts.stage1_tables import LIK, SEEDS, ci, load, s, table
+from chv.scripts.results_tables import LIK, SEEDS, ci, load, s, table
 
 SCALES = ["4b", "8b"]
 # Columns that are reported but are not a test of CHV (chv/scale/PLAN.md A3).
@@ -41,11 +41,11 @@ def last10(runs: Path, run: str) -> Optional[float]:
     return float(np.mean([x["downstream_mean"] for x in recs]))
 
 
-def gpu_hours(tsv: Path, stage1: bool) -> Optional[float]:
+def gpu_hours(tsv: Path, main: bool) -> Optional[float]:
     if not tsv.is_file():
         return None
     rows = [l.split("\t") for l in tsv.read_text().splitlines()[1:] if l.strip()]
-    if stage1:  # job_id name phase state elapsed_s gpus gpu_type start
+    if main:  # job_id name phase state elapsed_s gpus gpu_type start
         return sum(int(r[4]) * int(r[5]) for r in rows) / 3600
     from chv.scripts.scale_profile import gpus  # job_id name state elapsed_s alloc_tres start
     return sum(int(r[3] or 0) * gpus(r[4]) for r in rows) / 3600
@@ -93,9 +93,9 @@ def column(name: str, audit: Path, dev: Optional[dict], banks: Path, runs: Path,
 
 def build(R: Path) -> str:
     cols = [column("1.7B preregistered audit", R / "audit_final/primary", opt(R / "dev/report_f1.json"), R / "banks",
-                   R / "writer_runs", "", R / "audit_final/diag", opt(R / "stage1_completion/masked/report_masked_chv_vs_sft.json"),
-                   gpu_hours(R / "compute/stage1_jobs.tsv", True)),
-            column("1.7B corrected bank", R / "stage1_rep/audit", opt(R / "stage1_rep/dev/report_primary_f1.json"),
+                   R / "writer_runs", "", R / "audit_final/diag", opt(R / "post_audit/masked/report_masked_chv_vs_sft.json"),
+                   gpu_hours(R / "compute/jobs.tsv", True)),
+            column("1.7B corrected bank", R / "replication/audit", opt(R / "replication/dev/report_primary_f1.json"),
                    R / "banks", R / "writer_runs", "_fixbank", None, None, None)]
     for sc in SCALES:
         S = R / f"scale_{sc}"
@@ -103,7 +103,7 @@ def build(R: Path) -> str:
             continue
         cols.append(column(f"Qwen3-{sc.upper()}", S / "audit/primary", opt(S / "dev/report_f1.json"), S / "banks",
                            S / "writer_runs", "", S / "audit/controls",
-                           opt(S / "stage1_completion/masked/report_masked_chv_vs_sft.json"),
+                           opt(S / "post_audit/masked/report_masked_chv_vs_sft.json"),
                            gpu_hours(S / "compute/jobs.tsv", False)))
     from chv.scripts.sibling_validity import BANKS, validity
     names = {"1.7B preregistered audit": "1.7B", "1.7B corrected bank": "1.7B", "Qwen3-4B": "4B", "Qwen3-8B": "8B"}

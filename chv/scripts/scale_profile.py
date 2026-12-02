@@ -1,8 +1,8 @@
 """Throughput check of a model-scale extension before the main phase (chv/scale/PLAN.md Sec. 3).
 
 Measured: the jobs of `PHASE=warmstart` (Slurm accounting) and the 5-update CHV profile run. Projected: every job of
-`PHASE=main` and `PHASE=audit`, from the measured throughput and the per-job ratios of the 1.7B Stage 1
-(results/writer_runs/*/log.jsonl, results/compute/stage1_jobs.tsv). Prints the budget check of PLAN.md Sec. 3.
+`PHASE=main` and `PHASE=audit`, from the measured throughput and the per-job ratios of the 1.7B experiment
+(results/writer_runs/*/log.jsonl, results/compute/jobs.tsv). Prints the budget check of PLAN.md Sec. 3.
 
   python -m chv.scripts.scale_profile --scale 4b --data $DATA --out results/scale_4b/profile/profile.json
 """
@@ -22,9 +22,9 @@ ROOT = Path(__file__).resolve().parents[2]
 BUDGET = {"4b": 100.0, "8b": 200.0}         # GPU-hours for the whole scale, PLAN.md Sec. 3
 WRITER_LIMIT_H = {"4b": 8.0, "8b": 12.0}    # time limit of one writer link (chv/ice/scale.sh)
 BANK_LIMIT_H = {"4b": 12.0, "8b": 16.0}
-# 1.7B Stage 1, one GPU each (results/compute/stage1_jobs.tsv): dev evaluation, span controls, audit (primary and
+# 1.7B experiment, one GPU each (results/compute/jobs.tsv): dev evaluation, span controls, audit (primary and
 # controls, from the replication evaluation of dev + audit); the answer-masked job has no accounting row (planned at
-# 1 GPU-h, STAGE1_COMPLETION.md), so its planned value is used.
+# 1 GPU-h, PROPOSAL_COMPLETION.md), so its planned value is used.
 EVAL_REF_S = {"eval-dev": 892, "controls": 728, "masked": 3600, "audit": 1211}
 STATES = {"train": 640 * 4, "dev": 128 * 8, "audit": 300 * 8 * 2}  # states x K (x 2 for the outcome continuations)
 

@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-#SBATCH -J chv-stage1-masked-an
+#SBATCH -J chv-masked-an
 #SBATCH -p ice-cpu
 #SBATCH -c 4
 #SBATCH --mem=16G
 #SBATCH -t 02:00:00
 #SBATCH -o slurm-%x-%j.out
-# Analysis part of chv/ice/stage1_masked.sbatch on its existing skills and deltas (job 6670302 finished writing and
+# Analysis part of chv/ice/post_audit_masked.sbatch on its existing skills and deltas (job 6670302 finished writing and
 # scoring, then failed in skill_stats: older dev skill files have no source_qid). Same analyses, unchanged.
 set -euo pipefail
 source "$SLURM_SUBMIT_DIR/chv/ice/config.sh"; cd "$CHV_ROOT"
-B="$DATA/chv/banks"; E="$DATA/chv/eval/dev"; O="$DATA/chv/eval/stage1_masked"
+B="$DATA/chv/banks"; E="$DATA/chv/eval/dev"; O="$DATA/chv/eval/post_audit_masked"
 [ "$(wc -l < "$O/deltas.jsonl")" -eq $((18 * 128)) ] || { echo "deltas incomplete"; exit 1; }
 git rev-parse HEAD > "$O/commit_analysis.txt" 2>/dev/null || true
 writers=(sft chv_s17 chv_s29 chv_s43 likelihood_s17 likelihood_s29 likelihood_s43 same_question_s17 trajectory_s17)

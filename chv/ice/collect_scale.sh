@@ -34,7 +34,7 @@ case "${STEP:?set STEP=warmstart|dev|audit}" in
       copy "$C/banks/$f" "$O/banks/$f"; done
     runs
     copy "$E/dev" "$O/dev"; copy "$E/dev/controls_span" "$O/dev/controls_span"
-    copy "$E/stage1_masked" "$O/stage1_completion/masked"; copy "$E/stage1_power" "$O/stage1_completion/power"
+    copy "$E/post_audit_masked" "$O/post_audit/masked"; copy "$E/post_audit_power" "$O/post_audit/power"
     mkdir -p "$O/return_gaps"; for r in f1 em; do
       "$PY_CHV" -m chv.scripts.return_gaps --bank "$O/banks/dev.jsonl" --returns $r --out "$O/return_gaps/return_gaps_dev_$r.json"
     done ;;

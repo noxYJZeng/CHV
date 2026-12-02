@@ -1,6 +1,6 @@
 # Diagnostic plan: state-conditioned skill selection (fixed 2026-10-14, before any selector result)
 
-This is a diagnostic outside the Stage-1 preregistration. It is the last small test of the current
+This is a diagnostic outside the preregistration. It is the last small test of the current
 route; it does not change the preregistered CHV-vs-SFT audit analysis.
 
 ## Question

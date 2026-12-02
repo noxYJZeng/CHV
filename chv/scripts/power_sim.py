@@ -1,5 +1,5 @@
-"""Stage-1 power and interval-width simulation (preregistered "the pilot simulates power and interval width";
-implemented after the audit, 2026-10-30, see chv/STAGE1_COMPLETION.md).
+"""Power and interval-width simulation (preregistered "the pilot simulates power and interval width";
+implemented after the audit, 2026-10-30, see chv/PROPOSAL_COMPLETION.md).
 
 Model. For a bank state with continuation matrix M (K siblings x C continuations), the true sibling value is
 v = M.mean(1). A simulated writer's likelihood shift is Delta_k = beta * z(v)_k + eps_k, eps ~ N(0, 1) i.i.d. per

@@ -51,13 +51,13 @@ def test_submit_scale_main_keeps_two_jobs_and_waits_for_all_writers(tmp_path):
     ev = next(j for j in jobs if "chv/ice/eval_ha.sbatch" in j)
     finals = next(a for a in ev if a.startswith("--dependency=afterok:")).split(":")[1:]
     assert len(finals) == 8 and all(ids[f][ids[f].index("-J") + 1].endswith("-3") for f in finals)
-    assert any("chv/ice/stage1_masked.sbatch" in j for j in jobs) and any("chv/ice/stage1_power.sbatch" in j for j in jobs)
+    assert any("chv/ice/post_audit_masked.sbatch" in j for j in jobs) and any("chv/ice/post_audit_power.sbatch" in j for j in jobs)
 
 
 def test_submit_scale_start_at_and_audit(tmp_path):
     jobs = submit(tmp_path, "4b", "main", start_at="dev")
-    assert [j[-1] for j in jobs] == ["chv/ice/eval_ha.sbatch", "chv/ice/controls.sbatch", "chv/ice/stage1_masked.sbatch",
-                                     "chv/ice/stage1_power.sbatch"]
+    assert [j[-1] for j in jobs] == ["chv/ice/eval_ha.sbatch", "chv/ice/controls.sbatch", "chv/ice/post_audit_masked.sbatch",
+                                     "chv/ice/post_audit_power.sbatch"]
     jobs = submit(tmp_path, "4b", "warmstart")
     assert [j[-1] for j in jobs][-1] == "chv/ice/train_writer.sbatch" and "UPDATES=5" in jobs[-1] and "TAG=_profile" in jobs[-1]
     sft = next(j for j in jobs if j[-1] == "chv/ice/sft.sbatch")
@@ -95,10 +95,10 @@ def test_scale_tables_adds_a_column_per_scale(tmp_path):
     R = tmp_path / "results"
     shutil.copytree(ROOT / "results", R, ignore=shutil.ignore_patterns("figures", "*.parquet", "scale_*"))
     S = R / "scale_4b"  # a fake scale with the layout collect_scale.sh writes, filled with 1.7B replication reports
-    shutil.copytree(R / "stage1_rep/audit", S / "audit/primary")
+    shutil.copytree(R / "replication/audit", S / "audit/primary")
     shutil.copytree(R / "audit_final/diag", S / "audit/controls")
     (S / "dev").mkdir()
-    shutil.copy(R / "stage1_rep/dev/report_primary_f1.json", S / "dev/report_f1.json")
+    shutil.copy(R / "replication/dev/report_primary_f1.json", S / "dev/report_f1.json")
     shutil.copytree(R / "banks", S / "banks", ignore=shutil.ignore_patterns("*.jsonl"))
     for k in (17, 29, 43):
         shutil.copytree(R / f"writer_runs/writer_chv_s{k}_fixbank", S / f"writer_runs/writer_chv_s{k}")

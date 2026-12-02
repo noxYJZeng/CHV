@@ -1,4 +1,4 @@
-# Qwen3-8B Stage 1 results
+# Qwen3-8B results
 
 The one-time F1 audit compared CHV with the SFT baseline over 95 retained states. The preregistered decision was **inconclusive**. The mean CHV minus SFT HA difference was +0.00062 with 95% CI [−0.05120, +0.05276] and 90% CI [−0.04378, +0.04331]. Seed differences for 17, 29 and 43 were +0.00247, −0.00021 and −0.00039. [Primary audit report](audit/primary/report_primary_f1.json)
 
@@ -29,7 +29,7 @@ Amendment A1 applies the fixed four-try fork-state rule and retains the original
 
 The independent F1 outcome check found CHV minus SFT differences of +0.01043, +0.00395 and +0.01036 for seeds 17, 29 and 43. All three 95% intervals crossed zero. [Outcome check](audit/primary/outcome.json) · [Primary and secondary reports](audit/primary) · [Audit control reports](audit/controls)
 
-Dev F1 HA was −0.00017 [−0.06071, +0.04489] for CHV minus SFT. The answer-masked comparison was +0.03062 [−0.01317, +0.07754]. Both were inconclusive. The dev threshold of +0.05 was unmet. Stage 2 was outside the planned run. [Dev report](dev/report_f1.json) · [Masked report](stage1_completion/masked/report_masked_chv_vs_sft.json) · [Power simulation](stage1_completion/power/power_dev_f1.json)
+Dev F1 HA was −0.00017 [−0.06071, +0.04489] for CHV minus SFT. The answer-masked comparison was +0.03062 [−0.01317, +0.07754]. Both were inconclusive. The dev threshold of +0.05 was unmet. Stage 2 was outside the planned run. [Dev report](dev/report_f1.json) · [Masked report](post_audit/masked/report_masked_chv_vs_sft.json) · [Power simulation](post_audit/power/power_dev_f1.json)
 
 ## Run provenance
 

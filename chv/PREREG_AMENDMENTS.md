@@ -1,4 +1,4 @@
-# Preregistration amendments (Stage 1)
+# Preregistration amendments
 
 ## Amendment 1 — 2026-10-12: sibling return = token F1 instead of exact match
 

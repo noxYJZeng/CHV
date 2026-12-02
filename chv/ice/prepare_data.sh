@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CPU only (login node or ice-cpu): Search-R1 train/test parquet and the Stage-1 question pools.
+# CPU only (login node or ice-cpu): Search-R1 train/test parquet and the question pools.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 source chv/ice/config.sh

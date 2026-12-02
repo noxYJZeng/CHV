@@ -1,6 +1,6 @@
-"""Archive and restore the Stage-1 model weights as assets of a GitHub release of this repository.
+"""Archive and restore the model weights as assets of a GitHub release of this repository.
 
-Weights are not in git. The release (default tag `stage1-weights`) holds every model the Stage-1 reports were
+Weights are not in git. The release (default tag `weights`) holds every model the reports were
 computed with: pi_0 (warm-start SFT of Qwen3-1.7B; actor, scorer and SFT writer) and the evaluated LoRA adapter of
 each of the 14 writer runs (update_100; update_50 for same_question / trajectory) with the run's config and log.
 Release assets must be < 2 GiB, so larger files are split into byte ranges; `fetch` concatenates them, which
@@ -27,20 +27,20 @@ import tempfile
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-TAG = "stage1-weights"
+TAG = "weights"
 PART = 1900 * 1024 * 1024  # < 2 GiB per release asset
 PI0_DIR = "models/qwen3-1.7b-chv-sft"
 WRITERS = {**{f"writer_{m}_s{s}{t}": "update_100" for m in ("chv", "likelihood") for s in (17, 29, 43) for t in ("", "_fixbank")},
            "writer_same_question_s17": "update_50", "writer_trajectory_s17": "update_50"}
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "results/weights_manifest.json"
-NOTES = """Model weights of CHV Stage 1 (not in git). Restore with
+NOTES = """Model weights of CHV (not in git). Restore with
 `python -m chv.scripts.archive_weights fetch --data $DATA` (checks sha256 against results/weights_manifest.json).
 
 - pi0__*: pi_0, the warm-start SFT of Qwen3-1.7B (actor, frozen scorer and SFT writer); large files are split into
   .partNN byte ranges.
 - writer_<run>__<update>__*: the evaluated LoRA adapter of each writer run on pi_0, with the run's config.json and
-  log.jsonl. See chv/README.md and chv/STAGE1_RESULTS.md on branch project.
+  log.jsonl. See chv/README.md and chv/RESULTS.md on branch project.
 """
 
 
@@ -129,7 +129,7 @@ def remote_assets(tag: str) -> Dict[str, dict]:
 def upload(stage: Path, tag: str) -> None:
     m = json.loads((stage / "weights_manifest.json").read_text())
     if subprocess.run(["gh", "release", "view", tag], cwd=ROOT, capture_output=True).returncode != 0:
-        gh("release", "create", tag, "--title", "CHV Stage 1 model weights", "--notes", NOTES, "--target", "stage1")
+        gh("release", "create", tag, "--title", "CHV model weights", "--notes", NOTES, "--target", "project")
     have = remote_assets(tag)
     todo = [p["asset"] for e in m["files"] for p in e["parts"] if have.get(p["asset"], {}).get("size") != p["size"]]
     for a in todo:  # one at a time, so an interrupted upload resumes with the missing assets

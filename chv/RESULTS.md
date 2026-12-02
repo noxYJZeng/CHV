@@ -1,12 +1,12 @@
-# Stage 1: complete results (2026-10-30)
+# Complete results (2026-10-30)
 
-Everything the proposal (`proposal_final.tex`, Stage 1 and its preregistration) lists for Stage 1, in one place.
+Everything the proposal (`proposal_final.tex` and its preregistration) lists for the main experiment, in one place.
 The confirmatory result is the audit primary analysis (AUDIT_RESULTS.md, 2026-10-15); everything else is a
 diagnostic without a decision rule. Items run after the audit are marked.
 
-Tables: `results/STAGE1_TABLES.md`. Figures (`results/figures/`): `fig_delta_ha` (Sec. 1, 4, 5, 8), `fig_ha_writers`
+Tables: `results/TABLES.md`. Figures (`results/figures/`): `fig_delta_ha` (Sec. 1, 4, 5, 8), `fig_ha_writers`
 (Sec. 1, 4), `fig_return_gaps` (Sec. 2), `fig_training` (Sec. 3, 8), `fig_power` (Sec. 6). All are generated from the
-committed reports (`chv/scripts/stage1_tables.py`, `chv/scripts/stage1_figures.py`).
+committed reports (`chv/scripts/results_tables.py`, `chv/scripts/results_figures.py`).
 
 ## 1. Preregistered primary result (audit, opened once; AUDIT_RESULTS.md)
 
@@ -74,7 +74,7 @@ likelihood 0.512 / 0.542 / 0.512; **same-question s17 0.505, trajectory s17 0.50
 show that HA can detect a signal; no trained writer is far from 0.5. Audit-side diagnostics (8B writers,
 shuffled and generic skills, kNN selection): AUDIT_RESULTS.md Sec. 2-3.
 
-## 5. D1, answer-masked source episodes (run 2026-10-30, after the audit; STAGE1_COMPLETION.md)
+## 5. D1, answer-masked source episodes (run 2026-10-30, after the audit; PROPOSAL_COMPLETION.md)
 
 Jobs 6670302 (H100, skills and scoring; failed afterwards in skill_stats, older skill files have no source_qid)
 and 6672278 (CPU, the unchanged analyses on the same skills and deltas, commit b671948). Dev bank, 128 states.
@@ -103,7 +103,7 @@ dev report (Delta_HA +0.0036).
   answer copying; they show that HA moves by up to about 0.05 when the source text is perturbed. Under masking
   the CHV - SFT contrast has the same sign as the audit result.
 
-## 6. D2, power and interval width (run 2026-10-30, after the audit; STAGE1_COMPLETION.md)
+## 6. D2, power and interval width (run 2026-10-30, after the audit; PROPOSAL_COMPLETION.md)
 
 Job 6670303 (CPU), 500 simulated audits per scenario (300 states, R = 16, three CHV seeds, preregistered rule).
 
@@ -118,7 +118,7 @@ Job 6670303 (CPU), 500 simulated audits per scenario (300 states, R = 16, three 
   are strongly correlated, while the model draws independent noise per writer. Simulated power is approximate.
 - The observed result (-0.016, upper bound -0.0001) lies far below 0.08 under either interval width.
 
-## 8. Corrected-bank replication (run 2026-10-30/31, after the audit; STAGE1_REPLICATION_RESULTS.md)
+## 8. Corrected-bank replication (run 2026-10-30/31, after the audit; REPLICATION_RESULTS.md)
 
 All six writers were retrained on `banks/train.jsonl` (320 NQ + 320 HotpotQA) with everything else unchanged
 (jobs 6673689-6673695, commit 3fbe7b4). Exploratory, second use of the audit bank.
@@ -151,4 +151,4 @@ The training-bank deviation does not explain the result.
    holds for this pi_0; a stronger actor is not tested. The same SFT broke the Qwen3-8B actor (76.7% empty
    siblings), so the 8B scale run is invalid (`chv/scale/PLAN.md` A3; `results/SCALE_TABLES.md`).
 
-Raw data: `results/audit_final/`, `results/stage1_completion/{masked,power}/`, `results/stage1_rep/`.
+Raw data: `results/audit_final/`, `results/post_audit/{masked,power}/`, `results/replication/`.

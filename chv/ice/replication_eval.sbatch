@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-#SBATCH -J chv-stage1-rep-eval
+#SBATCH -J chv-rep-eval
 #SBATCH -p ice-gpu
 #SBATCH --gres=gpu:h100:1
 #SBATCH -c 8
 #SBATCH --mem=96G
 #SBATCH -t 04:00:00
 #SBATCH -o slurm-%x-%j.out
-# Stage-1 corrected-bank replication, evaluation (chv/STAGE1_REPLICATION.md, fixed before the writers were trained).
+# Corrected-bank replication, evaluation (chv/REPLICATION.md, fixed before the writers were trained).
 # Writers runs/writer_{chv,likelihood}_s{17,29,43}_fixbank/update_100 and the SFT writer; dev, then the audit primary
 # section of chv/ice/audit_final.sbatch unchanged (second use of the audit bank, exploratory). Runs once.
 set -euo pipefail
 source "$SLURM_SUBMIT_DIR/chv/ice/config.sh"; cd "$CHV_ROOT"
-B="$DATA/chv/banks"; RUNS="$DATA/chv/runs"; O="$DATA/chv/eval/stage1_rep"; TAG=_fixbank
+B="$DATA/chv/banks"; RUNS="$DATA/chv/runs"; O="$DATA/chv/eval/replication"; TAG=_fixbank
 [ -e "$O" ] && { echo "REFUSED: $O exists (runs once)"; exit 1; }
 for s in 17 29 43; do for m in chv likelihood; do
   [ -f "$RUNS/writer_${m}_s${s}${TAG}/update_100/adapter_model.safetensors" ] || { echo "missing writer ${m}_s${s}${TAG}"; exit 1; }

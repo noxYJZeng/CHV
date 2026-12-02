@@ -1,7 +1,7 @@
-# Stage 1 completion: the two preregistered diagnostics not yet run (plan fixed 2026-10-30, before running)
+# Proposal completion: the two preregistered diagnostics not yet run (plan fixed 2026-10-30, before running)
 
-The Stage-1 primary result is final and unchanged (AUDIT_RESULTS.md: Delta_HA -0.016 [-0.0346, -0.0001],
-evidence of harm). The proposal also listed two Stage-1 items that were not done (AUDIT_FINAL.md "Known
+The primary result is final and unchanged (AUDIT_RESULTS.md: Delta_HA -0.016 [-0.0346, -0.0001],
+evidence of harm). The proposal also listed two items that were not done (AUDIT_FINAL.md "Known
 deviations"). Both are run now, after the audit, as diagnostics without a decision rule. Neither can change the
 primary result. The audit bank is not used.
 
@@ -18,7 +18,7 @@ its source episode?
 - Writers: SFT; CHV s17/29/43 and likelihood-gain s17/29/43 (update 100); same-question and trajectory reward
   s17 (update 50). One greedy skill per masked source (`write_skills --mask_answers`), 192-token cap.
 - Scoring: frozen pi_0, query/answer span, masked and existing unmasked dev skills in one scoring job.
-- Analyses (job `chv/ice/stage1_masked.sbatch`, 10,000-draw paired bootstrap, seed 0):
+- Analyses (job `chv/ice/post_audit_masked.sbatch`, 10,000-draw paired bootstrap, seed 0):
   1. masked CHV (3 seeds) - masked SFT: Delta_HA, 95% and 90% intervals, per-seed differences;
   2. the same unmasked contrast, rescored in the same job (reference: dev report Delta_HA +0.0036);
   3. masked - unmasked HA for each of the nine writers;
@@ -35,7 +35,7 @@ its source episode?
 Question: with 300 audit states, R = 16, three seeds and the preregistered decision rule, how likely was
 "supported" if the true gain were 0.08, and how wide are the intervals?
 
-- Script `chv/scripts/power_sim.py`, job `chv/ice/stage1_power.sbatch` (CPU), seed 0, 500 simulated audits per
+- Script `chv/scripts/power_sim.py`, job `chv/ice/post_audit_power.sbatch` (CPU), seed 0, 500 simulated audits per
   scenario, 2,000 bootstrap draws each, decision by `chv.ha.decide` with reliability not met (as on the audit).
 - Value model: true sibling value v = mean of all continuations in the bank state; a writer's shift is
   beta * z(v) + N(0, 1) noise per writer, state and sibling. SFT beta = 0; the three CHV seeds share beta_alt
@@ -52,4 +52,4 @@ Question: with 300 audit states, R = 16, three seeds and the preregistered decis
 ## Also written up now (no new computation)
 
 Training curves, reward (gate-return covariance), copying rates of the writer runs, and the dev results of the
-same-question and trajectory reward diagnostics are summarized in STAGE1_RESULTS.md together with D1 and D2.
+same-question and trajectory reward diagnostics are summarized in RESULTS.md together with D1 and D2.

@@ -5,7 +5,7 @@ Writes ``paper/`` (tables as LaTeX + CSV, figures as PDF + PNG, qualitative exam
 ``results/``; the only new computations are means and standard deviations over seeds and per-state HA for picking
 the qualitative examples.
 
-  python -m chv.scripts.stage1_tables && python -m chv.scripts.scale_tables && python -m chv.scripts.paper_kit
+  python -m chv.scripts.results_tables && python -m chv.scripts.scale_tables && python -m chv.scripts.paper_kit
 """
 
 from __future__ import annotations
@@ -100,7 +100,7 @@ def ci(c: Sequence[float], d: int = 4) -> str:
 def main_results(R: Path, T: Path, md: Dict[str, str], key: Dict):
     hdr = ["Writer", "Seeds", "HA, audit (mean ± sd)", "Per seed", "HA, corrected bank (mean ± sd)", "HA, dev (mean ± sd)"]
     rep = {"orig": load(R / "audit_final/primary/report_primary_f1.json"),
-           "rep": load(R / "stage1_rep/audit/report_primary_f1.json"), "dev": load(R / "dev/report_f1.json")}
+           "rep": load(R / "replication/audit/report_primary_f1.json"), "dev": load(R / "dev/report_f1.json")}
     rows = []
     for w in ("sft", "chv", "likelihood"):
         ks = ["sft"] if w == "sft" else [f"{w}_s{s}" for s in SEEDS]
@@ -190,7 +190,7 @@ def scale_table(R: Path, T: Path, md: Dict[str, str], key: Dict):
     sel.insert(0, ["Audit states"] + [str(v) for v in states.values()])
     md["scaling"] = write_table(
         T, "scaling", ["", "Qwen3-1.7B", "Qwen3-4B", "Qwen3-8B"], sel,
-        "Stage 1 rerun unchanged with larger pi_0 (descriptive; no test across scales). Neither larger run is a "
+        "The experiment rerun unchanged with larger pi_0 (descriptive; no test across scales). Neither larger run is a "
         "usable test of CHV: at 4B the label-leaking control no longer separates, at 8B most siblings are not actions "
         "(chv/scale/PLAN.md A3).")
     key["sibling_validity"] = load(R / "sibling_validity.json")
@@ -218,7 +218,7 @@ def repro_tables(R: Path, T: Path, md: Dict[str, str], key: Dict):
         ["Bank selection seed", "42"],
         ["Bootstrap", "10,000 paired draws, stratified by dataset, continuation blocks resampled; seed 0"],
     ]
-    md["hyperparameters"] = write_table(T, "hyperparameters", ["Setting", "Value"], hp, "Settings of the Stage-1 runs.")
+    md["hyperparameters"] = write_table(T, "hyperparameters", ["Setting", "Value"], hp, "Settings of the runs.")
 
     vers = {}
     for env in ("sdar", "retriever"):
@@ -234,11 +234,11 @@ def repro_tables(R: Path, T: Path, md: Dict[str, str], key: Dict):
                                  "Software versions (pinned exports in chv/scale/versions/).")
 
     hdr = ["Phase", "Jobs", "GPU-hours", "Not completed"]
-    tabs = {h: (hd, r) for h, hd, r in md_tables(R / "STAGE1_TABLES.md")}
-    _, crow = tabs["Measured compute (Slurm accounting, results/compute/stage1_jobs.tsv)"]
+    tabs = {h: (hd, r) for h, hd, r in md_tables(R / "TABLES.md")}
+    _, crow = tabs["Measured compute (Slurm accounting, results/compute/jobs.tsv)"]
     md["compute"] = write_table(T, "compute", hdr, crow,
                                 "Measured compute (Slurm accounting; one NVIDIA H100 or H200 per job; failed and "
-                                "cancelled attempts included). Stage 1 without the post-audit replication: 24.8 GPU-hours.")
+                                "cancelled attempts included). Without the post-audit replication: 24.8 GPU-hours.")
 
 
 # ---------------------------------------------------------------- qualitative examples
@@ -346,18 +346,18 @@ def main():
     ap.add_argument("--out", default="paper")
     a = ap.parse_args()
     R, O = Path(a.results), Path(a.out)
-    T, F, X = O / "tables", O / "figures", O / "tables/all_stage1"
+    T, F, X = O / "tables", O / "figures", O / "tables/all_tables"
     for d in (T, F, X):
         d.mkdir(parents=True, exist_ok=True)
     md: Dict[str, str] = {}
     key: Dict = {}
-    S1 = {h: r for h, _, r in md_tables(R / "STAGE1_TABLES.md")}
+    S1 = {h: r for h, _, r in md_tables(R / "TABLES.md")}
     main_results(R, T, md, key)
     ablations(R, T, md, S1, key)
     scale_table(R, T, md, key)
     repro_tables(R, T, md, key)
     seen: Dict[str, int] = {}
-    for h, header, rows in md_tables(R / "STAGE1_TABLES.md"):  # every Stage-1 table, verbatim, for the appendix
+    for h, header, rows in md_tables(R / "TABLES.md"):  # every table, verbatim, for the appendix
         s = slug(h)
         seen[s] = seen.get(s, 0) + 1
         write_table(X, s + (f"_{seen[s]}" if seen[s] > 1 else ""), header, rows, h)

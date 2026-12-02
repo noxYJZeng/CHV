@@ -1,8 +1,8 @@
-# Stage 1 at Qwen3-8B: runbook
+# The experiment at Qwen3-8B: runbook
 
 Owner: Guohuan Feng. Questions and anything unexpected: Xilu Zeng.
 
-You run the complete Stage 1 with Qwen3-8B in place of Qwen3-1.7B, on your own ICE account. The design is fixed in
+You run the complete experiment with Qwen3-8B in place of Qwen3-1.7B, on your own ICE account. The design is fixed in
 `chv/scale/PLAN.md`; read it once before starting. You change no setting: every command below is complete. The 4B
 run (`README_4B.md`) is the same procedure on another account.
 
@@ -30,7 +30,7 @@ Rules (PLAN.md Sec. 5, 7):
 
 ```bash
 cd ~/scratch && git clone git@github.com:noxYJZeng/CHV.git CHV_scale && cd CHV_scale
-git checkout stage1 && git switch -c scale-8b
+git checkout project && git switch -c scale-8b
 ```
 
 Everything runs in your own account: your own environments, retrieval index and models.
@@ -164,7 +164,7 @@ shows fewer than 100 or 50 updates), do two things:
 
 ## 6. Collect and commit the dev results (before the audit)
 
-When `$DATA/chv/eval/stage1_power/power_dev_f1.json` exists:
+When `$DATA/chv/eval/post_audit_power/power_dev_f1.json` exists:
 
 ```bash
 SCALE=8b STEP=dev bash chv/ice/collect_scale.sh
@@ -189,7 +189,7 @@ $ENVS/sdar/bin/python -m chv.scripts.scale_tables --results results --out /tmp/$
 git add results/scale_8b && git commit -m "Scale 8B: audit" && git push
 ```
 
-Then open a pull request from `scale-8b` into `stage1` on GitHub and tell Xilu.
+Then open a pull request from `scale-8b` into `project` on GitHub and tell Xilu.
 
 If the audit job fails before writing any report, tell Xilu before resubmitting. It refuses to start while
 `$DATA/chv/eval/scale_audit` exists, and only Xilu decides whether a failed attempt may be removed.

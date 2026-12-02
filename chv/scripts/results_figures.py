@@ -1,6 +1,6 @@
-"""All Stage-1 report figures, drawn from the committed reports in results/ (no recomputation).
+"""All report figures, drawn from the committed reports in results/ (no recomputation).
 
-  python -m chv.scripts.stage1_figures --results results --out results/figures
+  python -m chv.scripts.results_figures --results results --out results/figures
 
 Writes PDF (for the report) and PNG (for the README) versions of:
   fig_training      writer training curves: training signal, copy rate, zero-advantage groups (100 / 50 updates)
@@ -87,13 +87,13 @@ def fig_training(R: Path, out: Path) -> None:
 
 
 def fig_delta_ha(R: Path, out: Path) -> None:
-    M = R / "stage1_completion/masked"
+    M = R / "post_audit/masked"
     rows = [("Audit, F1 (preregistered, confirmatory)", R / "audit_final/primary/report_primary_f1.json", ""),
-            ("Audit, F1, corrected bank (replication)", R / "stage1_rep/audit/report_primary_f1.json", ""),
+            ("Audit, F1, corrected bank (replication)", R / "replication/audit/report_primary_f1.json", ""),
             ("Audit, EM sensitivity", R / "audit_final/primary/report_sensitivity_em.json", ""),
-            ("Audit, EM, corrected bank", R / "stage1_rep/audit/report_sensitivity_em.json", ""),
+            ("Audit, EM, corrected bank", R / "replication/audit/report_sensitivity_em.json", ""),
             ("Dev, F1", R / "dev/report_f1.json", ""),
-            ("Dev, F1, corrected bank", R / "stage1_rep/dev/report_primary_f1.json", ""),
+            ("Dev, F1, corrected bank", R / "replication/dev/report_primary_f1.json", ""),
             ("Dev, F1, answer-masked sources (D1)", M / "report_masked_chv_vs_sft.json", "_masked")]
     fig, a = plt.subplots(figsize=(7.2, 3.3))
     a.axvspan(-EQUIV, EQUIV, color="0.92", zorder=0, label=f"equivalence margin (+/-{EQUIV})")
@@ -117,7 +117,7 @@ def fig_delta_ha(R: Path, out: Path) -> None:
 
 def fig_ha_writers(R: Path, out: Path) -> None:
     o = load(R / "audit_final/primary/report_primary_f1.json")["ha"]
-    r = load(R / "stage1_rep/audit/report_primary_f1.json")["ha"]
+    r = load(R / "replication/audit/report_primary_f1.json")["ha"]
     c = load(R / "dev/controls_span/report_f1.json")["ha"]
     fig, ax = plt.subplots(1, 2, figsize=(7.6, 2.6), gridspec_kw={"width_ratios": [1.2, 1]})
     ws = ["sft"] + SEEDS + LIK
@@ -164,7 +164,7 @@ def fig_return_gaps(R: Path, out: Path) -> None:
 
 
 def fig_power(R: Path, out: Path) -> None:
-    P = R / "stage1_completion/power"
+    P = R / "post_audit/power"
     obs = load(R / "audit_final/primary/report_primary_f1.json")["ci95"]
     obs_w = obs[1] - obs[0]
     fig, ax = plt.subplots(1, 2, figsize=(7.6, 2.6))

@@ -178,7 +178,7 @@ def answer_strings(ep: Episode) -> List[str]:
 
 
 def mask_answers(ep: Episode) -> Tuple[Episode, int]:
-    """Answer-masked copy of a source episode (preregistered Stage-1 diagnostic, implemented 2026-10-30).
+    """Answer-masked copy of a source episode (preregistered diagnostic, implemented 2026-10-30).
 
     Every case-insensitive, word-bounded occurrence of a gold answer or of an answer the agent gave is replaced
     by MASK_TOKEN in the question, the responses, the actions and the returned information, longest string

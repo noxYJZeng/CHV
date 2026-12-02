@@ -67,8 +67,8 @@ main)
     [ -n "$dev_bank" ] && [ ${#finals[@]} -eq 0 ] && d=(--dependency=afterok:$dev_bank)
     e=$(SPLIT=dev REQUIRE_ALL=1 sub eval-dev ${d[@]+"${d[@]}"} "${EVAL_RES[@]}" chv/ice/eval_ha.sbatch)
     c=$(SCOPE=span sub controls --dependency=afterok:$e "${EVAL_RES[@]}" chv/ice/controls.sbatch)
-    m=$(sub masked --dependency=afterok:$c "${EVAL_RES[@]}" chv/ice/stage1_masked.sbatch)
-    sub power --dependency=afterok:$m chv/ice/stage1_power.sbatch >/dev/null
+    m=$(sub masked --dependency=afterok:$c "${EVAL_RES[@]}" chv/ice/post_audit_masked.sbatch)
+    sub power --dependency=afterok:$m chv/ice/post_audit_power.sbatch >/dev/null
   fi ;;
 writer)  # more links for one unfinished run (resumes from its checkpoint): MODE=<mode> SEED=<seed> PHASE=writer
   u=100; case "${MODE:?set MODE}" in same_question|trajectory) u=50 ;; esac

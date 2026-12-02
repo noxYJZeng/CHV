@@ -1,4 +1,4 @@
-"""Stage-1 writer training: GRPO on a LoRA writer with the actor and the scorer frozen.
+"""Writer training: GRPO on a LoRA writer with the actor and the scorer frozen.
 
 Each update samples source episodes and target fork states from the training bank. The writer
 writes M skills per source episode; each skill's reward is computed by the frozen scorer pi_0

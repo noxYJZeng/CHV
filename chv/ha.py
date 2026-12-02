@@ -1,6 +1,6 @@
 """Hindsight alignment (HA), R-pilot reliability, bootstrap and the preregistered decision rule.
 
-Definitions follow the Stage-1 preregistration:
+Definitions follow the preregistration:
 - For a state with sibling returns G (mean of R continuations) and skill-induced shifts Delta,
   every pair with G_a != G_b scores 1 if sign(Delta_a - Delta_b) == sign(G_a - G_b), 0 if
   reversed, and 0.5 if |Delta_a - Delta_b| <= tol.
@@ -144,7 +144,7 @@ def interval(draws: np.ndarray, level: float) -> tuple:
 
 
 def decide(boot: Dict, reliability_ok: bool, threshold: float = 0.08, equiv_margin: float = 0.03) -> str:
-    """Preregistered Stage-1 decision rule."""
+    """Preregistered decision rule."""
     d, draws, per_seed = boot["delta_ha"], boot["draws"], boot["per_seed_diff"]
     lo95, hi95 = interval(draws, 0.95)
     lo90, hi90 = interval(draws, 0.90)

@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-#SBATCH -J chv-stage1-masked
+#SBATCH -J chv-masked
 #SBATCH -p ice-gpu
 #SBATCH --gres=gpu:h100:1
 #SBATCH -c 8
 #SBATCH --mem=96G
 #SBATCH -t 03:00:00
 #SBATCH -o slurm-%x-%j.out
-# Stage-1 answer-masked source diagnostic on the dev bank (chv/STAGE1_COMPLETION.md; analyses fixed there before
+# Answer-masked source diagnostic on the dev bank (chv/PROPOSAL_COMPLETION.md; analyses fixed there before
 # this job ran). All nine trained writers and the SFT writer write one greedy skill per answer-masked dev source;
 # masked and the existing unmasked dev skills are scored together by the frozen pi_0 (span scope).
 set -euo pipefail
 source "$SLURM_SUBMIT_DIR/chv/ice/config.sh"; cd "$CHV_ROOT"
-B="$DATA/chv/banks"; E="$DATA/chv/eval/dev"; O="$DATA/chv/eval/stage1_masked"
+B="$DATA/chv/banks"; E="$DATA/chv/eval/dev"; O="$DATA/chv/eval/post_audit_masked"
 [ -e "$O" ] && { echo "REFUSED: $O exists (one run only)"; exit 1; }
 mkdir -p "$O"
 git rev-parse HEAD > "$O/commit.txt" 2>/dev/null || true

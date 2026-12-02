@@ -1,9 +1,9 @@
-# Stage 1 corrected-bank replication: results (2026-10-31)
+# Corrected-bank replication: results (2026-10-31)
 
-Plan: `chv/STAGE1_REPLICATION.md` (fixed 2026-10-30, before training). Code commit 3fbe7b4. Raw reports and
-training logs: `results/stage1_rep/`. Nothing was changed after any result of this run was seen.
+Plan: `chv/REPLICATION.md` (fixed 2026-10-30, before training). Code commit 3fbe7b4. Raw reports and
+training logs: `results/replication/`. Nothing was changed after any result of this run was seen.
 
-**Status:** exploratory. The confirmatory Stage-1 result remains the original audit (AUDIT_RESULTS.md,
+**Status:** exploratory. The confirmatory result remains the original audit (AUDIT_RESULTS.md,
 2026-10-15). This is the second use of the audit bank.
 
 ## Jobs
@@ -117,10 +117,10 @@ The likelihood writers again increase their reward, with about 72% of groups car
 ## Conclusion (narrow)
 
 - Under the specified writer, scorer, tasks and budget, training the CHV writers on the bank the proposal
-  specifies (NQ + HotpotQA) does not change the Stage-1 conclusion.
+  specifies (NQ + HotpotQA) does not change the conclusion.
 - On the audit states the CHV writer's HA is slightly lower than that of the SFT writer: -0.017 [-0.031, -0.004],
   evidence of harm, effect small.
 - The CHV training reward does not move. The outcome check shows no difference in selected-sibling return.
-- The HotpotQA-only training bank (STAGE1_RESULTS.md, deviation 1) therefore does not explain the negative
+- The HotpotQA-only training bank (RESULTS.md, deviation 1) therefore does not explain the negative
   result.
 - This replication reuses the audit labels and is exploratory. The confirmatory result is the original audit.

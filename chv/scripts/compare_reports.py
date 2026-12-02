@@ -1,4 +1,4 @@
-"""Compare recomputed Stage-1 reports with the committed ones (used by chv/reproduce_stage1_analysis.sh).
+"""Compare recomputed reports with the committed ones (used by chv/reproduce_analysis.sh).
 
 Numbers must agree within --tol; strings must be equal, except strings that look like file paths (they depend on
 where the data lives). Keys present in only one report are differences.

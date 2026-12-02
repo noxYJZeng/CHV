@@ -1,7 +1,7 @@
 # Settings of the model-scale extension (chv/scale/PLAN.md). Sourced by chv/ice/submit_scale.sh and
 # chv/ice/collect_scale.sh with SCALE=4b|8b; the exported variables reach every job (sbatch exports the environment)
 # and take precedence over the defaults in chv/ice/config.sh. Only the base model, the data directory and the
-# GPU resources differ between scales; every experimental setting is the one of the 1.7B Stage 1.
+# GPU resources differ between scales; every experimental setting is the one of the 1.7B experiment.
 case "${SCALE:?set SCALE=4b or 8b}" in
   4b) export BASE_MODEL=Qwen/Qwen3-4B
       SFT_RES=(--gres=gpu:h200:1 -t 06:00:00); export SFT_NPROC=1
@@ -17,7 +17,7 @@ case "${SCALE:?set SCALE=4b or 8b}" in
 esac
 export DATA=${SCALE_DATA:-$HOME/scratch/chv_data_$SCALE}
 export PI0=$DATA/models/qwen3-$SCALE-chv-sft
-export RETURNS=f1                   # Amendment 1, as in the 1.7B Stage 1
+export RETURNS=f1                   # Amendment 1, as in the 1.7B experiment
 export ANNOTATOR_MODEL=${SCALE_ANNOTATOR_MODEL:-Qwen/Qwen3-8B}  # warm-start annotator, the same for every scale
 # Nodes that failed CHV jobs before (infrastructure); excluded for every job.
 EXCLUDE=(--exclude=atl1-1-03-013-3-0,atl1-1-03-017-16-0,atl1-1-03-018-2-0)

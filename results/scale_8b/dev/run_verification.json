@@ -78,10 +78,10 @@
   "reports_sha256": {
     "dev/report_f1.json": "68f78008cf74921756e4a2c132f7608c97eae69ae4307dbbab7e6978f7fb87ce",
     "dev/controls_span/report_f1.json": "362a98714af997a2fbcc9182c044bd01ef5c31226707e26db6c4abaae2bce98b",
-    "stage1_completion/masked/report_masked_chv_vs_sft.json": "986c7d609c1d8c05bd04dc9ba292fc47d304a87a8492a62c68c62867090dbb95",
-    "stage1_completion/masked/report_unmasked_chv_vs_sft.json": "309c36fcd61724651278a6d6ef88a3c0011b7b05223a922c47ed9bd4f3f968cf",
-    "stage1_completion/power/power_pilot_em.json": "2e5fb1b77affca04e3cbcd1d8fac24e47efd2384037bfcb4fd6f59804d0df9b3",
-    "stage1_completion/power/power_dev_f1.json": "822bb1eda7da5ebab1728f0d076c2ba63599961b0336d92377e4e49c0c6e863d",
+    "post_audit/masked/report_masked_chv_vs_sft.json": "986c7d609c1d8c05bd04dc9ba292fc47d304a87a8492a62c68c62867090dbb95",
+    "post_audit/masked/report_unmasked_chv_vs_sft.json": "309c36fcd61724651278a6d6ef88a3c0011b7b05223a922c47ed9bd4f3f968cf",
+    "post_audit/power/power_pilot_em.json": "2e5fb1b77affca04e3cbcd1d8fac24e47efd2384037bfcb4fd6f59804d0df9b3",
+    "post_audit/power/power_dev_f1.json": "822bb1eda7da5ebab1728f0d076c2ba63599961b0336d92377e4e49c0c6e863d",
     "return_gaps/return_gaps_dev_f1.json": "e4f4e91348fe8a56e07dbd8fbe4364e852efbfbac3df319bd4e5cb31fc8fe3f2",
     "return_gaps/return_gaps_dev_em.json": "cfac7137cee4d2bcfdce0b4063a2c6e5a814cd504e02675cc1a403bc65453766"
   },

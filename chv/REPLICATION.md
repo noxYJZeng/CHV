@@ -1,8 +1,8 @@
-# Stage 1 corrected-bank replication (plan fixed 2026-10-30, before any writer is trained)
+# Corrected-bank replication (plan fixed 2026-10-30, before any writer is trained)
 
 ## Why
 
-The preregistered Stage-1 writers (CHV and likelihood-gain, seeds 17/29/43) were trained on a HotpotQA-only
+The preregistered writers (CHV and likelihood-gain, seeds 17/29/43) were trained on a HotpotQA-only
 training bank: they finished on 2026-10-13 01:11, and the corrected `banks/train.jsonl` (640 states, 320 NQ +
 320 HotpotQA, as the proposal specifies) was rebuilt at 15:07 the same day. The old bank is kept as
 `banks/train_hotpotqa_only.jsonl`. The audit and dev banks and the warm start pi_0 were not affected. Half of
@@ -12,13 +12,13 @@ proposal specifies and repeats the primary analysis.
 ## Status of the result
 
 - The preregistered audit result (AUDIT_RESULTS.md, Delta_HA -0.016 [-0.0346, -0.0001], evidence of harm) stays
-  the confirmatory Stage-1 result and is reported unchanged.
+  the confirmatory result and is reported unchanged.
 - This replication is exploratory. Its audit evaluation is the **second use of the audit bank**: the audit
   labels were seen on 2026-10-15. Nothing in training reads the audit bank; configuration, scripts and the
   decision rule are those of the original audit and are not changed after seeing any result of this run.
 - The decision rule (`chv.ha.decide`) is applied and reported as the "replication decision".
 
-## Training (chv/ice/train_writer.sbatch, TAG=_fixbank; chv/ice/submit_stage1_rep.sh)
+## Training (chv/ice/train_writer.sbatch, TAG=_fixbank; chv/ice/submit_replication.sh)
 
 - Bank `banks/train.jsonl`, episodes `banks/train_episodes.jsonl`; hashes in `runs/writer_*_fixbank/inputs.sha256`
   (a resumed job refuses to continue if they changed).
@@ -30,7 +30,7 @@ proposal specifies and repeats the primary analysis.
 - Cost: about 3.4 GPU-h per CHV writer and 1.2 per likelihood writer (original runs), about 14 GPU-h; two jobs at
   a time.
 
-## Evaluation (chv/ice/stage1_rep_eval.sbatch, after all six writers succeeded; runs once)
+## Evaluation (chv/ice/replication_eval.sbatch, after all six writers succeeded; runs once)
 
 For dev (128 states) and then audit (300 states), unchanged from `chv/ice/audit_final.sbatch` Sec. 1:
 SFT writer and the six new writers, one greedy skill per paired source; frozen pi_0 scorer, query/answer span;
