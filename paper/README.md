@@ -7,7 +7,7 @@ Everything needed to write the final report, generated from the committed result
 python -m chv.scripts.stage1_tables && python -m chv.scripts.scale_tables && python -m chv.scripts.paper_kit
 ```
 
-Repository URL for page 1 of the report: **https://github.com/noxYJZeng/CHV** (branch `stage1`).
+Repository URL for page 1 of the report: **https://github.com/noxYJZeng/CHV** (default branch `project`).
 
 ## 1. The story in five sentences
 

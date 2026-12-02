@@ -40,7 +40,7 @@ NOTES = """Model weights of CHV Stage 1 (not in git). Restore with
 - pi0__*: pi_0, the warm-start SFT of Qwen3-1.7B (actor, frozen scorer and SFT writer); large files are split into
   .partNN byte ranges.
 - writer_<run>__<update>__*: the evaluated LoRA adapter of each writer run on pi_0, with the run's config.json and
-  log.jsonl. See chv/README.md and chv/STAGE1_RESULTS.md on branch stage1.
+  log.jsonl. See chv/README.md and chv/STAGE1_RESULTS.md on branch project.
 """
 
 

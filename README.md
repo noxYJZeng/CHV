@@ -1,7 +1,9 @@
-# CHV Stage 1: Counterfactually Verified Hindsight (CSE 8803, Fall 2026)
+# Counterfactually Verified Hindsight (CHV): CSE 8803 course project, Fall 2026
 
-Xilu Zeng, Jiawen Chen, Guohuan Feng. This branch (`stage1`) adds the Stage-1 code, jobs, plans and results of
-*Counterfactually Verified Hindsight* on top of [SEED](https://github.com/jinyangwu/SEED).
+Xilu Zeng, Jiawen Chen, Guohuan Feng. This branch (`project`, the default) holds the code, jobs, preregistered plans
+and results of the project, built on top of [SEED](https://github.com/jinyangwu/SEED). The documents call the
+experiment "Stage 1" after the proposal; the proposal's optional Stage 2 (policy training) was gated on a dev
+result that was not met and was not run.
 
 | What | Where |
 |---|---|
