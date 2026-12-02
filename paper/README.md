@@ -35,7 +35,7 @@ Claim to make: *under this design and budget, a CHV-trained writer did not learn
 |---|---|---|
 | Abstract, Introduction (2-3 bulleted contributions) | Sec. 1 above; contributions suggested in Sec. 4 below | `chv/docs/report.tex` (11-02 draft), `proposal_chv/proposal_final.tex` |
 | Related Work by theme | `refs.bib` (8 proposal references) | proposal Sec. 3 |
-| Method with math | CHV reward, HA definition, decision rule | proposal Sec. 4 and preregistration; draft Sec. 2 |
+| Method with math | `figures/fig_method` (Figure 1: fork, writer training, audit); CHV reward, HA definition, decision rule | proposal Sec. 4 and preregistration; draft Sec. 2 |
 | Datasets and preprocessing | `tables/hyperparameters.*` rows Data, Banks, Warm-start data, Returns | `chv/README.md`, `PREREG_AMENDMENTS.md` |
 | Baselines | SFT writer (primary), likelihood-gain writer (secondary) | preregistration Sec. 2 |
 | Implementation details | `tables/hyperparameters.*` | `results/writer_runs/*/config.json` |
@@ -95,8 +95,6 @@ headline numbers at full precision.
 
 ## 6. Still to make
 
-- **Method diagram** (rubric and video ask for diagrams): source episode -> writer -> skill -> pi_0 scores sibling
-  actions at a target state -> CHV reward = Cov(gate, sibling return). Not in the repo yet.
 - NeurIPS 2026 template conversion of `chv/docs/report.tex` (currently 11pt article, 8 pages).
 
 ## 7. Video (10 min, all three speak) -> material
