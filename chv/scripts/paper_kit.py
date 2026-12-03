@@ -237,8 +237,8 @@ def repro_tables(R: Path, T: Path, md: Dict[str, str], key: Dict):
     tabs = {h: (hd, r) for h, hd, r in md_tables(R / "TABLES.md")}
     _, crow = tabs["Measured compute (Slurm accounting, results/compute/jobs.tsv)"]
     md["compute"] = write_table(T, "compute", hdr, crow,
-                                "Measured compute (Slurm accounting; one NVIDIA H100 or H200 per job; failed and "
-                                "cancelled attempts included). Without the post-audit replication: 24.8 GPU-hours.")
+                                "Measured compute (Slurm accounting; one NVIDIA H100 or H200 per job, two for the warm-start data annotation; "
+                                "failed and cancelled attempts included; 41.9 wall-clock hours in total). Without the post-audit replication: 24.8 GPU-hours.")
 
 
 # ---------------------------------------------------------------- qualitative examples
