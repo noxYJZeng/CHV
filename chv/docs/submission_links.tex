@@ -1,0 +1,72 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.75in,top=0.7in,bottom=0.7in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,urlcolor={red!70!black},linkcolor=black]{hyperref}
+\definecolor{accent}{HTML}{FF3300}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\pagestyle{empty}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+{\color{accent}\rule{\linewidth}{2pt}}\\[4pt]
+{\LARGE\bfseries Counterfactually Verified Hindsight (CHV)}\\[3pt]
+{\large Code and model submission \quad$\cdot$\quad CSE 8803 LLM Agents, Georgia Tech, Fall 2026}\\[3pt]
+Xilu Zeng, Jiawen Chen, Guohuan Feng\\[-2pt]
+{\color{accent}\rule{\linewidth}{0.8pt}}
+
+\section*{Links}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Code repository} & \url{https://github.com/noxYJZeng/CHV} \\
+ & public, MIT license; default branch \code{project} \\
+\textbf{Setup and reproduction} & \href{https://github.com/noxYJZeng/CHV/blob/project/chv/README.md}{\code{chv/README.md}} \\
+\textbf{Complete results} & \href{https://github.com/noxYJZeng/CHV/blob/project/chv/RESULTS.md}{\code{chv/RESULTS.md}}, tables in \href{https://github.com/noxYJZeng/CHV/blob/project/results/TABLES.md}{\code{results/TABLES.md}} \\
+\textbf{Report tables and figures} & \href{https://github.com/noxYJZeng/CHV/tree/project/paper}{\code{paper/}} (LaTeX and CSV tables, PDF figures) \\
+\midrule
+\textbf{Trained writer adapters} & \url{https://huggingface.co/YJZENG/chv-writers-qwen3-1.7b} \\
+ & 14 LoRA adapters (CHV and likelihood-gain writers, seeds 17/29/43, ablations, corrected-bank replication), 0.9 GB \\
+\textbf{Warm-start policy $\pi_0$} & \url{https://huggingface.co/YJZENG/chv-pi0-qwen3-1.7b} \\
+ & Qwen3-1.7B after warm-start SFT; actor, frozen scorer and writer base; bfloat16, 3.8 GB \\
+\textbf{Original fp32 weights} & \url{https://github.com/noxYJZeng/CHV/releases/tag/weights} \\
+ & byte-exact training outputs with SHA-256 manifest (\code{results/weights\_manifest.json}), 8.5 GB \\
+\bottomrule
+\end{tabularx}
+
+\section*{Reproducing the results}
+\begin{enumerate}[leftmargin=*,itemsep=3pt]
+\item \textbf{All reported analyses, CPU only (about 10--20 minutes).} Every number in the report is recomputed from
+the committed fork banks and per-sibling scores and compared with the committed reports:
+\begin{quote}\footnotesize\ttfamily
+git clone https://github.com/noxYJZeng/CHV \&\& cd CHV\\
+pip install numpy torch transformers omegaconf pandas\\
+bash chv/reproduce\_analysis.sh
+\end{quote}
+\item \textbf{Tests (CPU):} \code{python -m pytest tests\_chv -q}.
+\item \textbf{Full pipeline (Slurm, GPUs):} warm start, fork banks, writer training, dev and the one-time audit, as
+job scripts in \code{chv/ice/}; the order and outputs are listed in \code{chv/README.md}, Section B.
+\end{enumerate}
+
+\section*{Loading a trained writer}
+\begin{quote}\footnotesize\ttfamily
+from transformers import AutoModelForCausalLM\\
+from peft import PeftModel\\
+base = AutoModelForCausalLM.from\_pretrained("YJZENG/chv-pi0-qwen3-1.7b",\\
+\hspace*{4em}torch\_dtype="bfloat16")\\
+writer = PeftModel.from\_pretrained(base, "YJZENG/chv-writers-qwen3-1.7b",\\
+\hspace*{4em}subfolder="writer\_chv\_s17")
+\end{quote}
+
+\vspace{10pt}
+{\color{accent}\rule{\linewidth}{0.8pt}}\\[-2pt]
+{\small The final report is submitted separately.}
+
+\end{document}
