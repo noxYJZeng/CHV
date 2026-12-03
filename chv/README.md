@@ -8,10 +8,12 @@ This branch (`project`) holds everything behind the report:
 - the frozen plans;
 - the raw results, plus a CPU script that recomputes every reported analysis from them.
 
-It is built on SEED ([jinyangwu/SEED](https://github.com/jinyangwu/SEED), Apache-2.0, commit `2cf2fad`). Everything
-outside `chv/`, `tests_chv/` and `results/` is SEED's code, unmodified; the only addition there is a short header at
-the top of `README.md` and two lines in `.gitignore`. Later exploratory work (counterfactual guidance, writer
-redesign, Stage 2, GRPO baselines) is on branch `stage2` and is not part of this branch.
+It is built on SEED ([jinyangwu/SEED](https://github.com/jinyangwu/SEED), MIT license with verl components under
+Apache-2.0, commit `2cf2fad`). Everything outside `chv/`, `tests_chv/`, `results/` and `paper/` is SEED's code,
+unmodified; the only changes there are our own top-level `README.md` (SEED's is kept unchanged as `SEED_README.md`),
+a few lines in `.gitignore`, and one launcher line in `scripts/sft/_common/trainer.sh` (`torchrun` →
+`python -m torch.distributed.run`, same arguments). Later exploratory work (counterfactual guidance, writer redesign, policy training,
+GRPO baselines) is on branch `stage2` and is not part of this branch.
 
 AI assistance (Claude) was used to write this code and will be disclosed in the report.
 

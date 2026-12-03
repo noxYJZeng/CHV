@@ -1,302 +1,81 @@
-# Counterfactually Verified Hindsight (CHV): CSE 8803 course project, Fall 2026
+# Counterfactually Verified Hindsight (CHV)
 
-Xilu Zeng, Jiawen Chen, Guohuan Feng. This branch (`project`, the default) holds the code, jobs, preregistered plans
-and results of the project, built on top of [SEED](https://github.com/jinyangwu/SEED). The documents call the
-experiment "Stage 1" after the proposal; the proposal's optional Stage 2 (policy training) was gated on a dev
-result that was not met and was not run.
+**Learning skills for search agents from the returns of alternative actions.**
+CSE 8803 LLM Agents course project, Georgia Tech, Fall 2026. Xilu Zeng, Jiawen Chen, Guohuan Feng.
+
+Hindsight self-distillation methods such as [SEED](https://github.com/jinyangwu/SEED) let a writer model turn a
+finished episode into a short *skill*, then treat "the skill makes this action more likely" as "this action is
+better". CHV tests that assumption directly. We train the skill writer with a counterfactual reward: at a decision
+state we sample sibling actions, measure each one's return by rolling it out, and reward a skill when it shifts the
+frozen policy toward the siblings that actually did better. A preregistered audit on held-out questions then asks
+whether the trained writer's skills rank actions better than the untrained (SFT) writer's.
+
+![Method overview: (a) fork and roll out, (b) train the writer, (c) audit the ordering](paper/figures/fig_method.png)
+
+## Result
+
+| | Hindsight alignment, CHV minus SFT writer |
+|---|---|
+| Preregistered audit (Qwen3-1.7B, 300 held-out states, opened once) | **−0.016**, 95% CI [−0.035, −0.0001]: evidence of harm (small) |
+| Replication with a corrected training bank | −0.017 [−0.031, −0.004]: same decision |
+| Label-leaking positive control (can the measure detect an effect?) | +0.083 [+0.024, +0.112]: yes |
+| CHV training reward over 100 updates | about 0 in every seed |
+
+Training the writer on counterfactual returns did not make its skills rank actions better. The writer never learned
+its reward, while the measurement itself can detect effects of the hypothesised size. Reruns with Qwen3-4B and
+Qwen3-8B were not usable tests (the positive control fails at 4B; the 8B warm-start policy emits no parsable action
+for 77% of siblings). Policy training, the proposal's conditional follow-up, was not run because the preregistered
+dev gate was not met. Full write-up: [`chv/RESULTS.md`](chv/RESULTS.md).
+
+## Code, models and data
 
 | What | Where |
 |---|---|
-| **Setup and commands that reproduce every number** | [`chv/README.md`](chv/README.md) |
-| Complete results | [`chv/RESULTS.md`](chv/RESULTS.md), tables [`results/TABLES.md`](results/TABLES.md), scale runs [`results/SCALE_TABLES.md`](results/SCALE_TABLES.md) |
-| Paper tables, figures and examples | [`paper/`](paper/README.md) |
-| **Trained writer adapters** (14 LoRA runs) | Hugging Face: [YJZENG/chv-writers-qwen3-1.7b](https://huggingface.co/YJZENG/chv-writers-qwen3-1.7b) |
-| **pi_0** (warm-start Qwen3-1.7B, actor / scorer / writer base) | Hugging Face: [YJZENG/chv-pi0-qwen3-1.7b](https://huggingface.co/YJZENG/chv-pi0-qwen3-1.7b) (bf16, 3.8 GB) |
-| Original fp32 weights with SHA-256 manifest | GitHub release [`weights`](https://github.com/noxYJZeng/CHV/releases/tag/weights) (8.5 GiB; restore with `python -m chv.scripts.archive_weights fetch`) |
+| Setup, every job, and how each number was produced | [`chv/README.md`](chv/README.md) |
+| Complete results and generated tables | [`chv/RESULTS.md`](chv/RESULTS.md), [`results/TABLES.md`](results/TABLES.md), scale runs [`results/SCALE_TABLES.md`](results/SCALE_TABLES.md) |
+| Report tables, figures and examples | [`paper/`](paper/README.md) |
+| Trained writer adapters (14 LoRA runs) | [YJZENG/chv-writers-qwen3-1.7b](https://huggingface.co/YJZENG/chv-writers-qwen3-1.7b) |
+| Warm-start policy pi_0 (actor, frozen scorer, writer base) | [YJZENG/chv-pi0-qwen3-1.7b](https://huggingface.co/YJZENG/chv-pi0-qwen3-1.7b) (bf16, 3.8 GB) |
+| Original fp32 weights with SHA-256 manifest | GitHub release [`weights`](https://github.com/noxYJZeng/CHV/releases/tag/weights) (8.5 GB) |
 
-Everything below this line is SEED's original README.
+## Reproduce
 
----
-
-<h1 align="center">
-<img src="figs/seed_icon.svg" alt="SEED icon" width="42" style="vertical-align:middle;">
-SEED: Self-Evolving On-Policy Distillation for Agentic Reinforcement Learning
-</h1>
-
-<p align="center">
-  <a href="https://jinyangwu.github.io/seed/">
-    <img src="https://img.shields.io/badge/Project-Page-1F6FEB?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Project Page">
-  </a>
-  <a href="https://huggingface.co/papers/2607.14777">
-    <img src="https://img.shields.io/badge/HF-Paper-FFD21E?style=for-the-badge&logo=huggingface&logoColor=111827" alt="Hugging Face Paper">
-  </a>
-  <a href="https://arxiv.org/abs/2607.14777">
-    <img src="https://img.shields.io/badge/arXiv-Paper-B31B1B?style=for-the-badge&logo=arxiv&logoColor=white" alt="arXiv Paper">
-  </a>
-  <a href="https://huggingface.co/Jinyang23/Seed-AlfWorld-3B">
-    <img src="https://img.shields.io/badge/Model-Checkpoint-F59E0B?style=for-the-badge&logo=huggingface&logoColor=white" alt="Model Checkpoint">
-  </a>
-</p>
-
-## News
-
-- **2026-07-16**: We have released our paper and code.
-
-If you have any questions ❓ or are interested in collaboration 🤝, please feel free to contact me at 
-wu-jy23@mails.tsinghua.edu.cn.
-
-## Overview
-
-**SEED** is a **Self-Evolving On-Policy Distillation** framework for long-horizon
-LLM agents. Its core idea is to make one policy checkpoint play two synchronized
-roles: it acts in the environment to collect on-policy trajectories, then analyzes
-its own completed trajectories into hindsight skills, and finally distills the
-skill-induced change in action probabilities back into the ordinary policy. After
-each update, the improved policy becomes the next analyzer and generates the next
-round of hindsight skills, so the decision policy and hindsight supervision
-evolve together.
-
-SEED has two stages:
-
-1. **Hindsight-skill SFT.** Collect ordinary agent trajectories, annotate each
-   completed trajectory with an episode-level hindsight skill, and fine-tune the
-   backbone so the same model can analyze trajectories.
-2. **Self-evolving OPD during RL.** At each RL update, the frozen current policy
-   both samples on-policy trajectories and serves as the synchronized analyzer
-   that extracts hindsight skills. The same sampled action tokens are re-scored
-   under ordinary and skill-augmented contexts. The skill-induced log-probability
-   shift gates a dense OPD loss, which is optimized jointly with GRPO.
-
-At inference time, SEED uses only the learned policy. It requires no analyzer,
-no skill bank, no retrieval module, and no skill-augmented prompt at deployment.
-
-<div align="center">
-  <img src="figs/pipeline.png" alt="SEED pipeline" style="width:100%;">
-  <br>
-  <em>Figure 1: Overview of SEED.</em>
-</div>
-
-## Main Results
-
-Across ALFWorld, Search-based QA, and WebShop, the experiments show three main
-findings:
-
-1. **Dense hindsight supervision improves outcome-only RL.** SEED consistently
-   outperforms GRPO by converting trajectory-level hindsight into token-level
-   OPD signals.
-2. **Internalizing skills is better than prompting with skills.** SEED uses
-   hindsight skills only during training and still outperforms skill-prompted
-   evaluation baselines.
-3. **Self-evolving distillation beats static distillation.** Refreshing the
-   analyzer from the latest policy keeps hindsight supervision aligned with the
-   policy's evolving behaviors and failure modes.
-
-<div align="center">
-  <img src="figs/results.png" alt="SEED results" style="width:100%;">
-  <br>
-  <em>Figure 2: Main results.</em>
-</div>
-
-## Installation
-
-### Install veRL
+Every reported analysis, recomputed on CPU from the committed fork banks and per-sibling scores and compared with
+the committed reports (about 10–20 minutes):
 
 ```bash
-conda create -n seed python==3.12 -y
-conda activate seed
-
-pip3 install vllm==0.11.0
-pip3 install flash-attn==2.7.4.post1 --no-build-isolation --no-cache-dir
-pip install -e .
+git clone https://github.com/noxYJZeng/CHV && cd CHV
+pip install numpy torch transformers omegaconf pandas
+bash chv/reproduce_analysis.sh
 ```
 
-### Install Supported Environments
+Tests: `python -m pytest tests_chv -q`. The full GPU pipeline (warm start, fork banks, writer training, dev, the
+one-time audit) is a chain of Slurm jobs in `chv/ice/`, listed in order in [`chv/README.md`](chv/README.md).
 
-#### 1. ALFWorld
+Loading a trained writer:
 
-```bash
-pip3 install gymnasium==0.29.1
-pip3 install stable-baselines3==2.6.0
-pip3 install alfworld
-```
-Download PDDL & Game files and pre-trained MaskRCNN detector (will be stored in ~/.cache/alfworld/):
-```bash
-alfworld-download -f
-```
-#### 2. WebShop
+```python
+from transformers import AutoModelForCausalLM
+from peft import PeftModel
 
-WebShop requires Python <= 3.10, so begin by creating a separate environment:
-
-```bash
-conda create -n seed-webshop python==3.10 -y
-conda activate seed-webshop
-
-cd ./agent_system/environments/env_package/webshop/webshop
-./setup.sh -d all
-
-cd repo_root/
-pip3 install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124
-pip3 install flash-attn==2.7.4.post1 --no-build-isolation
-pip3 install -e .
-pip3 install vllm==0.8.2
+base = AutoModelForCausalLM.from_pretrained("YJZENG/chv-pi0-qwen3-1.7b", torch_dtype="bfloat16")
+writer = PeftModel.from_pretrained(base, "YJZENG/chv-writers-qwen3-1.7b", subfolder="writer_chv_s17")
 ```
 
+## Repository layout
 
-#### 3. Search-Based QA
+| Path | Content |
+|---|---|
+| `chv/` | Our code: fork banks, the CHV writer trainer, scoring, hindsight alignment, analyses, Slurm jobs (`chv/ice/`), plans and result documents |
+| `results/` | Raw results: banks with continuation returns, per-sibling scores, every report, figures, compute accounting |
+| `paper/` | Tables (LaTeX and CSV), figures and qualitative examples for the report |
+| `tests_chv/` | Tests of our code |
+| everything else | SEED's code (search environment, prompts, SFT recipe, verl), unchanged except one launcher line in `scripts/sft/_common/trainer.sh` (`torchrun` → `python -m torch.distributed.run`) |
 
-```bash
-cd ./agent_system/environments/env_package/search/third_party
-pip install -e .
-pip install gym==0.26.2
-```
+## Acknowledgements and license
 
-Prepare the Search-R1 style dataset:
-
-```bash
-cd repo_root/
-python examples/data_preprocess/preprocess_search_r1_dataset.py
-```
-
-The processed data is saved under `~/data/searchR1_processed_direct` by default.
-
-Build a separate retrieval environment for the local search server:
-
-```bash
-conda create -n retriever python=3.10 -y
-conda activate retriever
-
-conda install numpy==1.26.4
-pip install torch==2.6.0 torchvision==0.21.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu124
-pip install transformers datasets pyserini huggingface_hub
-conda install faiss-gpu==1.8.0 -c pytorch -c nvidia -y
-pip install uvicorn fastapi
-```
-
-Download the index:
-
-```bash
-conda activate retriever
-
-local_dir=~/data/searchR1
-python examples/search/searchr1_download.py --local_dir $local_dir
-cat $local_dir/part_* > $local_dir/e5_Flat.index
-gzip -d $local_dir/wiki-18.jsonl.gz
-```
-
-Start the local flat e5 retrieval server:
-
-```bash
-conda activate retriever
-
-bash examples/search/retriever/retrieval_launch.sh > retrieval_server.log
-```
-
-## Training
-
-The training and data-construction scripts load environment variables from the
-repo-level `.env` file by default. Put model paths, analyzer endpoints, and
-optional logging keys there before running the scripts:
-
-```bash
-# Runtime devices and logging.
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
-WANDB_MODE=offline
-
-# Local model and data roots.
-MODELS_ROOT=/path/to/models # the parent dir of models
-DATA_ROOT=/path/to/data-root # used for search-qa data
-
-# Used by Stage 1 hindsight-skill annotation.
-OPENAI_API_KEY=your_key_here
-OPENAI_BASE_URL=https://your-openai-compatible-endpoint/v1
-OPENAI_MODEL=glm-5.2
-OPENAI_API_RETRIES=5
-OPENAI_API_RETRY_DELAY=1.0
-```
-
-
-
-### Stage 1: Build Hindsight-Skill SFT Checkpoints
-
-The paper-style workflow first builds episode-level skill SFT data and trains an
-analyzer-capable policy checkpoint.
-
-```bash
-# ALFWorld
-bash scripts/sft/alfworld/prepare_data.sh
-bash scripts/sft/alfworld/train_sft.sh
-
-# WebShop
-bash scripts/sft/webshop/prepare_data.sh
-bash scripts/sft/webshop/train_sft.sh
-
-# Search-based QA
-bash scripts/sft/search/prepare_data.sh
-bash scripts/sft/search/train_sft.sh
-
-# EZPoints
-bash scripts/sft/ezpoints/prepare_data.sh
-bash scripts/sft/ezpoints/train_sft.sh
-
-# Sokoban
-bash scripts/sft/sokoban/prepare_data.sh
-bash scripts/sft/sokoban/train_sft.sh
-```
-
-The default scale follows the paper: 180 tasks and 8 rollouts per task. The SFT
-scripts train for 3 epochs and export Hugging Face checkpoints under
-`$MODELS_ROOT`. All five datasets use the same
-`prepare_data.sh` / `train_sft.sh` interface; see
-[`scripts/sft/README.md`](scripts/sft/README.md) for defaults and overrides.
-
-### Stage 2: Run Self-Evolving OPD RL
-
-All SEED RL scripts live under `examples/seed_trainer/` and assume the repo root
-as the working directory.
-
-```bash
-bash examples/seed_trainer/run_alfworld_sft_glm_self.sh
-bash examples/seed_trainer/run_webshop_sft_glm_self.sh
-bash examples/seed_trainer/run_search_sft_glm_self.sh
-```
-
-Other teacher-self SFT entrypoints use the same naming convention:
-
-```bash
-bash examples/seed_trainer/run_alfworld_sft_qwen_self.sh
-bash examples/seed_trainer/run_ezpoints_sft_gemini_self.sh
-bash examples/seed_trainer/run_sokoban_sft_gemini_self.sh
-```
-
-
-
-
-## Merge Checkpoints
-
-See `scripts/model_merger.py` for FSDP/Megatron merge examples using paths under
-`./checkpoints/...`.
-
-## ⭐ Citation
-
-If you find this project useful, welcome to cite us.
-
-```bibtex
-@article{wu2026seed,
-  title={SEED: Self-Evolving On-Policy Distillation for Agentic Reinforcement Learning},
-  author={Wu, Jinyang and Yang, Shuo and Lu, Zhengxi and Zhang, Fan and
-          Shen, Yuhao and Feng, Lang and Luo, Haoran and Lian, Zheng and
-          Zhang, Shuai and Wen, Zhengqi and Tao, Jianhua},
-  journal={arXiv preprint arXiv:2607.14777},
-  year={2026}
-}
-```
-
-## Acknowledgement
-
-This project builds on
-[veRL](https://github.com/volcengine/verl),
-[verl-agent](https://github.com/langfengQ/verl-agent),
-[SDAR](https://github.com/ZJU-REAL/SDAR),
-and
-[OPID](https://github.com/jinyangwu/OPID). We thank the authors of those
-projects.
+Built on [SEED](https://github.com/jinyangwu/SEED) (Wu et al., arXiv 2607.14777, commit `2cf2fad`), whose
+original README is kept in [`SEED_README.md`](SEED_README.md). SEED is released under the MIT license
+([`LICENSE`](LICENSE)) and includes code from verl under Apache-2.0 ([`Notice.txt`](Notice.txt)). We use the
+Search-R1 retrieval setting and Qwen3 models. AI assistance (Claude) was used to write this code and is disclosed in
+the report.
