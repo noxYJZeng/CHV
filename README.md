@@ -15,7 +15,7 @@ whether the trained writer's skills rank actions better than the untrained (SFT)
 | Deliverable | Link |
 |---|---|
 | Final report (PDF) | submitted on Canvas (Final Project Submission) |
-| Video presentation (10 min) | link on page 1 of the report |
+| Video presentation (10 min) | [Watch on Georgia Tech MediaSpace](https://mediaspace.gatech.edu/media/Group+8+Video/1_yhyd5q5b) |
 | Code (this repository, public) | https://github.com/noxYJZeng/CHV (default branch `project`) |
 | Trained writer adapters (14 LoRA runs, 0.9 GB) | [YJZENG/chv-writers-qwen3-1.7b](https://huggingface.co/YJZENG/chv-writers-qwen3-1.7b) |
 | Warm-start policy pi_0 (bf16, 3.8 GB) | [YJZENG/chv-pi0-qwen3-1.7b](https://huggingface.co/YJZENG/chv-pi0-qwen3-1.7b) |
