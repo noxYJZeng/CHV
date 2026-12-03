@@ -10,6 +10,19 @@ state we sample sibling actions, measure each one's return by rolling it out, an
 frozen policy toward the siblings that actually did better. A preregistered audit on held-out questions then asks
 whether the trained writer's skills rank actions better than the untrained (SFT) writer's.
 
+## Submission
+
+| Deliverable | Link |
+|---|---|
+| Final report (PDF) | to be added |
+| Video presentation (10 min) | to be added |
+| Code (this repository, public) | https://github.com/noxYJZeng/CHV (default branch `project`) |
+| Trained writer adapters (14 LoRA runs, 0.9 GB) | [YJZENG/chv-writers-qwen3-1.7b](https://huggingface.co/YJZENG/chv-writers-qwen3-1.7b) |
+| Warm-start policy pi_0 (bf16, 3.8 GB) | [YJZENG/chv-pi0-qwen3-1.7b](https://huggingface.co/YJZENG/chv-pi0-qwen3-1.7b) |
+| Original fp32 weights with SHA-256 manifest (8.5 GB) | GitHub release [`weights`](https://github.com/noxYJZeng/CHV/releases/tag/weights) |
+| How to reproduce every number | [Reproduce](#reproduce) below and [`chv/README.md`](chv/README.md) |
+| All links on one page (PDF) | [`chv/docs/submission_links.pdf`](chv/docs/submission_links.pdf) |
+
 ![Method overview: (a) fork and roll out, (b) train the writer, (c) audit the ordering](paper/figures/fig_method.png)
 
 ## Result
@@ -27,16 +40,13 @@ Qwen3-8B were not usable tests (the positive control fails at 4B; the 8B warm-st
 for 77% of siblings). Policy training, the proposal's conditional follow-up, was not run because the preregistered
 dev gate was not met. Full write-up: [`chv/RESULTS.md`](chv/RESULTS.md).
 
-## Code, models and data
+## Documentation and results
 
 | What | Where |
 |---|---|
 | Setup, every job, and how each number was produced | [`chv/README.md`](chv/README.md) |
 | Complete results and generated tables | [`chv/RESULTS.md`](chv/RESULTS.md), [`results/TABLES.md`](results/TABLES.md), scale runs [`results/SCALE_TABLES.md`](results/SCALE_TABLES.md) |
 | Report tables, figures and examples | [`paper/`](paper/README.md) |
-| Trained writer adapters (14 LoRA runs) | [YJZENG/chv-writers-qwen3-1.7b](https://huggingface.co/YJZENG/chv-writers-qwen3-1.7b) |
-| Warm-start policy pi_0 (actor, frozen scorer, writer base) | [YJZENG/chv-pi0-qwen3-1.7b](https://huggingface.co/YJZENG/chv-pi0-qwen3-1.7b) (bf16, 3.8 GB) |
-| Original fp32 weights with SHA-256 manifest | GitHub release [`weights`](https://github.com/noxYJZeng/CHV/releases/tag/weights) (8.5 GB) |
 
 ## Reproduce
 
