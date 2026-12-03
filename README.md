@@ -80,7 +80,7 @@ all tables and figures regenerated (about 10–20 minutes; prints `same <file>` 
 bash chv/reproduce_analysis.sh
 ```
 
-In a fresh environment built from `requirements-cpu.txt`, 74 of 75 reports and `results/TABLES.md` match exactly.
+In a fresh environment built from `requirements-cpu.txt`, 73 of 74 reports and `results/TABLES.md` match exactly.
 The one exception is `results/audit_final/knn/report_audit.json`, an exploratory kNN skill-selection diagnostic that
 is not part of the headline or the report's tables: its values move in the third decimal across software
 environments (the committed file is from the cluster environment), its conclusions do not change, and the script
