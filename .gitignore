@@ -168,3 +168,6 @@ ray_results/
 # CHV local
 .venv-local/
 __pycache__/
+
+# output of the README headline command
+headline.json

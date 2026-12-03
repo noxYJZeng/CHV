@@ -1,11 +1,17 @@
 """chv/ice/lib.sh need_space with a fake lfs on PATH."""
 
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
+
 LIB = Path(__file__).resolve().parents[1] / "chv/ice/lib.sh"
 GIB = 1048576  # KiB
+
+# lib.sh runs on the Linux cluster and calls coreutils `timeout`, which macOS lacks.
+pytestmark = pytest.mark.skipif(shutil.which("timeout") is None, reason="needs coreutils timeout (Linux)")
 
 
 def sh(tmp_path, script, used_kib=None, limit_kib=300 * GIB, star=""):

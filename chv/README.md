@@ -99,7 +99,7 @@ Scripts (`python -m chv.scripts.<name> --help`):
 ### A. Analyses from the committed data (CPU, no GPU)
 
 ```bash
-pip install numpy torch transformers omegaconf pandas   # or SEED's environment (requirements.txt)
+pip install -r requirements-cpu.txt                # CPU-only, verified in a fresh venv
 bash chv/reproduce_analysis.sh                     # ~10-20 min; POWER=1 adds the power simulation
 ```
 

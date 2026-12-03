@@ -1,0 +1,14 @@
+# CPU-only environment for the headline number, chv/reproduce_analysis.sh and tests_chv
+# (verified in a fresh venv with Python 3.14.2 on 2026-12-02).
+numpy==2.5.5
+torch==2.15.0
+transformers==5.25.1
+omegaconf==2.4.0
+pandas==3.1.2
+pyarrow==26.0.1
+matplotlib==3.11.2
+gym==0.26.2
+requests==2.34.2
+fastapi==0.165.0
+httpx==0.29.0
+pytest==9.2.0
